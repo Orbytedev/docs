@@ -68,6 +68,48 @@ fn a_chain_of_renames_ends_at_the_current_name() {
 }
 
 #[test]
+fn anchor_aliases_survive_a_later_rename_of_their_page() {
+    for anchor_alias in [
+        ("old-format#head", "old-format#header"),
+        ("old-format#head", "02-format#header"),
+        ("02-format#head", "old-format#header"),
+        ("older-format#head", "old-format#header"),
+    ] {
+        let mut pages = pages();
+        let aliases =
+            aliases(&[("older-format", "old-format"), ("old-format", "02-format"), anchor_alias]);
+        apply_aliases(&aliases, &mut pages).unwrap();
+        assert_eq!(pages[1].anchors[0].aliases, ["head"], "{anchor_alias:?}");
+    }
+}
+
+#[test]
+fn the_same_old_anchor_under_two_page_names_is_recorded_once() {
+    let mut pages = pages();
+    let aliases = aliases(&[
+        ("old-format", "02-format"),
+        ("old-format#head", "old-format#header"),
+        ("02-format#head", "02-format#header"),
+    ]);
+    apply_aliases(&aliases, &mut pages).unwrap();
+    assert_eq!(pages[1].anchors[0].aliases, ["head"]);
+}
+
+#[test]
+fn the_same_old_anchor_cannot_become_two_anchors() {
+    assert_eq!(
+        errors(&[
+            ("old-format", "02-format"),
+            ("old-format#head", "old-format#header"),
+            ("02-format#head", "02-format#footer"),
+        ]),
+        [
+            "aliases 02-format#head and old-format#head are the same anchor but point to different ones"
+        ]
+    );
+}
+
+#[test]
 fn bad_aliases_are_errors() {
     for (pairs, expected) in [
         (vec![("old", "missing")], "alias old points to missing, which does not exist"),
@@ -124,7 +166,7 @@ fn an_address_is_a_page_with_an_optional_anchor() {
     let address = PageAddress::new("api/clock").unwrap();
     assert_eq!(address.anchor(), None);
     assert!(PageAddress::new("02-format#định-dạng").is_ok());
-    for bad in ["", "#x", "a#", "../a#x", "a#x y"] {
+    for bad in ["", "#x", "a#", "../a#x", "a#x y", "a#x\u{a0}y", "a#x\u{2003}y"] {
         assert!(PageAddress::new(bad).is_err(), "{bad:?}");
     }
 }

@@ -28,13 +28,10 @@
       "$ref": "#/$defs/SchemaVersion"
     },
     "uses": {
-      "description": "Versions of other docspaces released together with this one. Links try\nthem in the order written.",
-      "type": "object",
-      "additionalProperties": false,
-      "patternProperties": {
-        "^[a-z0-9]+(-[a-z0-9]+)*$": {
-          "$ref": "#/$defs/Version"
-        }
+      "description": "Versions of other docspaces released together with this one. Links try\nthem in this order, so it is a list: many JSON readers lose the order of\nkeys in an object.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/LockedDocspace"
       }
     },
     "version": {
@@ -70,6 +67,22 @@
       "required": [
         "version",
         "package"
+      ]
+    },
+    "LockedDocspace": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "version": {
+          "$ref": "#/$defs/Version"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version"
       ]
     },
     "NavItem": {

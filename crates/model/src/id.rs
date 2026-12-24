@@ -15,7 +15,7 @@ pub struct InvalidValue {
 }
 
 macro_rules! string_type {
-    ($(#[$doc:meta])* $name:ident, $kind:literal, $pattern:literal, $expected:literal $(, not $reserved:literal)?) => {
+    ($(#[$doc:meta])* $name:ident, $kind:literal, $pattern:literal, $expected:literal $(, not $reserved:literal)? $(, only if $valid:path)?) => {
         $(#[$doc])*
         #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
         #[serde(try_from = "String")]
@@ -26,7 +26,7 @@ macro_rules! string_type {
                 static PATTERN: LazyLock<Regex> =
                     LazyLock::new(|| Regex::new($pattern).expect("pattern is valid"));
                 let value = value.into();
-                if PATTERN.is_match(&value) $(&& value != $reserved)? {
+                if PATTERN.is_match(&value) $(&& value != $reserved)? $(&& $valid(&value))? {
                     Ok(Self(value))
                 } else {
                     Err(InvalidValue { kind: $kind, value, expected: $expected })
@@ -90,8 +90,12 @@ string_type!(
     /// `02-format#header`.
     PageAddress, "page address",
     "^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*(#\\S+)?$",
-    "a page ID, optionally followed by # and an anchor without spaces"
+    "a page ID, optionally followed by # and an anchor without spaces", only if has_no_whitespace
 );
+
+fn has_no_whitespace(value: &str) -> bool {
+    !value.contains(char::is_whitespace)
+}
 
 impl PageAddress {
     pub fn page(&self) -> PageId {
@@ -100,6 +104,15 @@ impl PageAddress {
 
     pub fn anchor(&self) -> Option<&str> {
         self.split().1
+    }
+
+    pub(crate) fn without_anchor(&self) -> Self {
+        Self(self.split().0.to_owned())
+    }
+
+    pub(crate) fn on_page(&self, page: &Self) -> Self {
+        let page = page.split().0;
+        Self(self.anchor().map_or_else(|| page.to_owned(), |anchor| format!("{page}#{anchor}")))
     }
 
     fn split(&self) -> (&str, Option<&str>) {

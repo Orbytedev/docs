@@ -14,6 +14,8 @@ pub enum AliasError {
     KindChanged { old: PageAddress, new: PageAddress },
     #[error("alias {old} points to {new}: an anchor cannot move to another page")]
     PageChanged { old: PageAddress, new: PageAddress },
+    #[error("aliases {first} and {second} are the same anchor but point to different ones")]
+    Conflict { first: PageAddress, second: PageAddress },
 }
 
 fn kind(address: &PageAddress) -> &'static str {
@@ -30,24 +32,20 @@ fn join(chain: &[PageAddress]) -> String {
 
 /// Records each old name from `docleaf.yaml` on the page or anchor it became.
 ///
-/// An alias may point to another alias. On error, every bad alias is returned
-/// and `pages` is left unchanged.
+/// An alias may point to another alias, and an anchor alias may use an old name
+/// of its page. On error, every bad alias is returned and `pages` is left
+/// unchanged.
 pub fn apply_aliases(
     aliases: &BTreeMap<PageAddress, PageAddress>,
     pages: &mut [XrefPage],
 ) -> Result<(), Vec<AliasError>> {
-    let mut current_names = Vec::new();
     let mut errors = Vec::new();
-    for (old, new) in aliases {
-        match current_name(aliases, pages, old, new) {
-            Ok(current) => current_names.push((old, current)),
-            Err(error) => errors.push(error),
-        }
-    }
+    let page_names = current_page_names(aliases, pages, &mut errors);
+    let anchor_names = current_anchor_names(aliases, pages, &page_names, &mut errors);
     if !errors.is_empty() {
         return Err(errors);
     }
-    for (old, current) in current_names {
+    for (old, current) in page_names.iter().chain(&anchor_names) {
         let Some(page) = find_page(pages, current) else { continue };
         let page = &mut pages[page];
         match (old.anchor(), current.anchor()) {
@@ -62,20 +60,76 @@ pub fn apply_aliases(
     Ok(())
 }
 
-fn current_name<'a>(
-    aliases: &'a BTreeMap<PageAddress, PageAddress>,
+type Names = BTreeMap<PageAddress, PageAddress>;
+
+fn current_page_names(aliases: &Names, pages: &[XrefPage], errors: &mut Vec<AliasError>) -> Names {
+    let mut names = Names::new();
+    for (old, new) in aliases.iter().filter(|(old, _)| old.anchor().is_none()) {
+        let current = if new.anchor().is_some() {
+            Err(AliasError::KindChanged { old: old.clone(), new: new.clone() })
+        } else {
+            follow(aliases, pages, old, new, old)
+        };
+        match current {
+            Ok(current) => {
+                names.insert(old.clone(), current);
+            }
+            Err(error) => errors.push(error),
+        }
+    }
+    names
+}
+
+fn current_anchor_names(
+    aliases: &Names,
     pages: &[XrefPage],
-    old: &'a PageAddress,
-    new: &'a PageAddress,
-) -> Result<&'a PageAddress, AliasError> {
-    if old.anchor().is_some() != new.anchor().is_some() {
-        return Err(AliasError::KindChanged { old: old.clone(), new: new.clone() });
+    page_names: &Names,
+    errors: &mut Vec<AliasError>,
+) -> Names {
+    let on_current_page = |address: &PageAddress| {
+        page_names
+            .get(&address.without_anchor())
+            .map_or_else(|| address.clone(), |page| address.on_page(page))
+    };
+    let mut anchors = Names::new();
+    let mut written: BTreeMap<PageAddress, &PageAddress> = BTreeMap::new();
+    for (old, new) in aliases.iter().filter(|(old, _)| old.anchor().is_some()) {
+        let (current_old, current_new) = (on_current_page(old), on_current_page(new));
+        if new.anchor().is_none() {
+            errors.push(AliasError::KindChanged { old: old.clone(), new: new.clone() });
+        } else if current_old.page() != current_new.page() {
+            errors.push(AliasError::PageChanged { old: old.clone(), new: new.clone() });
+        } else if let Some(first) = written.get(&current_old) {
+            if anchors.get(&current_old) != Some(&current_new) {
+                errors.push(AliasError::Conflict { first: (*first).clone(), second: old.clone() });
+            }
+        } else {
+            anchors.insert(current_old.clone(), current_new);
+            written.insert(current_old, old);
+        }
     }
-    if old.anchor().is_some() && old.page() != new.page() {
-        return Err(AliasError::PageChanged { old: old.clone(), new: new.clone() });
+
+    let mut names = Names::new();
+    for (old, new) in &anchors {
+        match follow(&anchors, pages, old, new, written[old]) {
+            Ok(current) => {
+                names.insert(old.clone(), current);
+            }
+            Err(error) => errors.push(error),
+        }
     }
+    names
+}
+
+fn follow(
+    aliases: &Names,
+    pages: &[XrefPage],
+    old: &PageAddress,
+    new: &PageAddress,
+    written: &PageAddress,
+) -> Result<PageAddress, AliasError> {
     if exists(pages, old) {
-        return Err(AliasError::NameInUse { old: old.clone() });
+        return Err(AliasError::NameInUse { old: written.clone() });
     }
     let mut chain = vec![old];
     let mut name = new;
@@ -86,11 +140,11 @@ fn current_name<'a>(
             return Err(AliasError::Loop { chain: chain.into_iter().cloned().collect() });
         }
         name = aliases.get(name).ok_or_else(|| AliasError::TargetNotFound {
-            old: old.clone(),
+            old: written.clone(),
             missing: name.clone(),
         })?;
     }
-    Ok(name)
+    Ok(name.clone())
 }
 
 fn find_page(pages: &[XrefPage], address: &PageAddress) -> Option<usize> {

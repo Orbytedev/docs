@@ -67,7 +67,7 @@ fn links() -> Value {
 
 fn lock() -> Value {
     json!({
-        "schema": 1, "id": "zigbee", "version": "9.1.0", "uses": { "btmesh": "12.0.0" },
+        "schema": 1, "id": "zigbee", "version": "9.1.0", "uses": [{ "id": "btmesh", "version": "12.0.0" }],
         "nav": [
             { "title": "Bootloading", "items": [{ "leaf": "bootloader-guide", "version": "0.2" }] }
         ],

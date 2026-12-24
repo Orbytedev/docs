@@ -106,30 +106,31 @@ impl Docspace {
 
     /// Every docleaf in the menu, at any depth, with its version.
     pub fn docleafs(&self) -> Result<BTreeMap<Id, Version>, ConfigError> {
-        fn collect(
-            items: &[NavItem],
-            found: &mut BTreeMap<Id, Version>,
-        ) -> Result<(), ConfigError> {
-            for item in items {
-                match item {
-                    NavItem::Group { items, .. } => collect(items, found)?,
-                    NavItem::Leaf { leaf, version } => {
-                        let first = found.entry(leaf.clone()).or_insert_with(|| version.clone());
-                        if first != version {
-                            return Err(ConfigError::ConflictingVersions {
-                                docleaf: leaf.clone(),
-                                first: first.clone(),
-                                second: version.clone(),
-                            });
-                        }
+        docleafs_in(&self.nav)
+    }
+}
+
+pub(crate) fn docleafs_in(nav: &[NavItem]) -> Result<BTreeMap<Id, Version>, ConfigError> {
+    fn collect(items: &[NavItem], found: &mut BTreeMap<Id, Version>) -> Result<(), ConfigError> {
+        for item in items {
+            match item {
+                NavItem::Group { items, .. } => collect(items, found)?,
+                NavItem::Leaf { leaf, version } => {
+                    let first = found.entry(leaf.clone()).or_insert_with(|| version.clone());
+                    if first != version {
+                        return Err(ConfigError::ConflictingVersions {
+                            docleaf: leaf.clone(),
+                            first: first.clone(),
+                            second: version.clone(),
+                        });
                     }
                 }
             }
-            Ok(())
         }
-
-        let mut found = BTreeMap::new();
-        collect(&self.nav, &mut found)?;
-        Ok(found)
+        Ok(())
     }
+
+    let mut found = BTreeMap::new();
+    collect(nav, &mut found)?;
+    Ok(found)
 }

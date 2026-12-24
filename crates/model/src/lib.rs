@@ -14,7 +14,7 @@ mod reference;
 pub use aliases::{AliasError, apply_aliases};
 pub use config::{ConfigError, Docleaf, Docspace, NavItem, Source, SourceKind};
 pub use id::{Id, InvalidValue, PageAddress, PageId, SchemaVersion, Sha256, Version};
-pub use lock::{Lock, LockedDocleaf};
+pub use lock::{Lock, LockError, LockedDocleaf, LockedDocspace};
 pub use package::{
     Git, Links, Manifest, Nav, NavPage, PageLink, Symbol, Symbols, Xref, XrefAnchor, XrefPage,
     XrefSymbol,

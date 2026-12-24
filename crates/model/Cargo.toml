@@ -15,8 +15,8 @@ regex-lite.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde-saphyr.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
 jsonschema.workspace = true
-serde_json.workspace = true
