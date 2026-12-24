@@ -339,9 +339,29 @@ fn ignored_files_in_the_package_are_warnings() {
 
 #[test]
 fn remote_can_use_a_shortcut_from_the_git_config() {
+    for shortcut in ["gh:", "git@gh:", "https://gh/"] {
+        let checkout = Checkout::new(&[("docleaf.yaml", &markdown_config()), ("docs/p.md", "# P")]);
+        checkout.git(&["config", "url.https://github.com/.insteadOf", shortcut]);
+        checkout.git(&["remote", "set-url", "origin", &format!("{shortcut}example/docs")]);
+        let package = checkout.build_package();
+        assert_eq!(json(&package, "manifest.json")["git"]["repository"], REMOTE, "{shortcut}");
+    }
+}
+
+#[test]
+fn server_name_without_a_dot_is_kept_when_it_is_not_a_shortcut() {
     let checkout = Checkout::new(&[("docleaf.yaml", &markdown_config()), ("docs/p.md", "# P")]);
-    checkout.git(&["config", "url.https://github.com/.insteadOf", "gh:"]);
-    checkout.git(&["remote", "set-url", "origin", "gh:example/docs"]);
+    checkout.git(&["remote", "set-url", "origin", "git@stash:example/docs"]);
+    let package = checkout.build_package();
+    let repository = &json(&package, "manifest.json")["git"]["repository"];
+    assert_eq!(repository, "https://stash/example/docs");
+}
+
+#[test]
+fn first_address_of_the_remote_is_used_like_git_fetch_does() {
+    let checkout = Checkout::new(&[("docleaf.yaml", &markdown_config()), ("docs/p.md", "# P")]);
+    let mirror = "https://mirror.example.com/example/docs";
+    checkout.git(&["remote", "set-url", "--add", "origin", mirror]);
     let package = checkout.build_package();
     assert_eq!(json(&package, "manifest.json")["git"]["repository"], REMOTE);
 }
@@ -368,8 +388,8 @@ fn ignored_file_behind_a_symlink_is_a_warning() {
     let run = checkout.build();
     assert_eq!(run.code, Some(0));
     assert_eq!(
-        run.stderr.lines().take(2).collect::<Vec<_>>(),
-        ["warning: git ignores this file, but it is in the package", "  --> docs/a.png"]
+        run.stderr,
+        "warning: git ignores cache/a.png, but this link puts it in the package\n  --> docs/a.png\n  help: commit cache/a.png with git add --force, or remove the link\n"
     );
 }
 

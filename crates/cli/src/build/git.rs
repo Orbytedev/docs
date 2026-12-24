@@ -31,16 +31,17 @@ pub(super) fn read(root: &Path, out: &Path) -> Result<Checkout, Problem> {
 }
 
 fn origin(root: &Path) -> Result<String, Problem> {
-    let written = git(root, &["config", "--get", "remote.origin.url"])?;
+    let written = git(root, &["config", "--get-all", "remote.origin.url"])?;
     if !written.status.success() {
         return Err(Problem::error("the git repository has no remote \"origin\"")
             .help("the package records where its source is, run git remote add origin <url>"));
     }
-    if let Some(repository) = repository_url(&text(&written.stdout)) {
-        return Ok(repository);
+    let written = text(&written.stdout).lines().next().and_then(repository_url);
+    if let Some(repository) = written.as_ref().filter(|url| has_full_host(url)) {
+        return Ok(repository.clone());
     }
     let expanded = git(root, &["remote", "get-url", "origin"])?;
-    repository_url(&text(&expanded.stdout)).ok_or_else(|| {
+    repository_url(&text(&expanded.stdout)).or(written).ok_or_else(|| {
         Problem::error("the git remote \"origin\" is not the address of a server")
             .help("the package records where its source is, use an https:// or ssh address, and write / in a password as %2F and @ as %40")
     })
@@ -134,6 +135,10 @@ fn repository_url(remote: &str) -> Option<String> {
     let path = path.strip_suffix(".git").unwrap_or(path);
     (!may_hold_a_password && !host.is_empty() && !path.is_empty())
         .then(|| format!("{scheme}://{host}/{path}"))
+}
+
+fn has_full_host(url: &str) -> bool {
+    url.split('/').nth(2).is_some_and(|host| host.contains('.'))
 }
 
 fn without_port(host: &str) -> &str {

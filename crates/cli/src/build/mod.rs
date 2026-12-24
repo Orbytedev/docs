@@ -59,16 +59,18 @@ fn keep<T>(result: Result<T, Problem>, problems: &mut Vec<Problem>) -> Option<T>
 fn warn_about_ignored_files(root: &Path, files: &BTreeSet<String>, problems: &mut Vec<Problem>) {
     let Some(ignored) = keep(git::ignored_files(root), problems) else { return };
     for file in files {
-        let real = git::path_inside(root, &root.join(file));
-        let names = [Some(file), real.as_ref()];
-        if !names.into_iter().flatten().any(|name| ignored.contains(name)) {
-            continue;
-        }
-        problems.push(
+        let real = git::path_inside(root, &root.join(file)).filter(|real| real != file);
+        let problem = if ignored.contains(file) {
             Problem::warning("git ignores this file, but it is in the package")
-                .at(file)
-                .help("commit it with git add --force, or remove it"),
-        );
+                .help("commit it with git add --force, or remove it")
+        } else if let Some(real) = real.filter(|real| ignored.contains(real)) {
+            let message = format!("git ignores {real}, but this link puts it in the package");
+            Problem::warning(message)
+                .help(format!("commit {real} with git add --force, or remove the link"))
+        } else {
+            continue;
+        };
+        problems.push(problem.at(file));
     }
 }
 
