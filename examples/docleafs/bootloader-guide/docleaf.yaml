@@ -1,0 +1,9 @@
+schema: 1
+id: bootloader-guide
+version: "0.2"
+title: Bootloader guide
+owner: team-bootloader
+primary_docspace: zigbee
+sources:
+  - type: markdown
+    path: docs/

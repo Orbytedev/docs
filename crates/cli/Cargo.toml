@@ -1,0 +1,17 @@
+[package]
+name = "suds-cli"
+description = "The docs command"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "docs"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true

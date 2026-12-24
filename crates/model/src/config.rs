@@ -1,0 +1,118 @@
+use std::collections::BTreeMap;
+
+use indexmap::IndexMap;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+use crate::{Id, SchemaVersion, Version};
+
+#[derive(Debug, thiserror::Error)]
+pub enum ConfigError {
+    #[error(transparent)]
+    Yaml(#[from] serde_saphyr::Error),
+    #[error("docleaf {docleaf} appears in the menu with two versions: {first} and {second}")]
+    ConflictingVersions { docleaf: Id, first: Version, second: Version },
+}
+
+/// Contents of `docleaf.yaml`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Docleaf {
+    pub schema: SchemaVersion,
+    pub id: Id,
+    pub version: Version,
+    pub title: String,
+    /// Team that owns this docleaf.
+    pub owner: Id,
+    /// Docspace that holds the canonical URL, and the fallback target of links.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub primary_docspace: Option<Id>,
+    #[schemars(length(min = 1))]
+    pub sources: Vec<Source>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Source {
+    #[serde(rename = "type")]
+    pub kind: SourceKind,
+    /// Relative to `docleaf.yaml`. A directory for Markdown, a Doxyfile for
+    /// Doxygen, a ditamap for DITA.
+    pub path: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum SourceKind {
+    Markdown,
+    Doxygen,
+    Dita,
+}
+
+/// Contents of `docspace.yaml`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Docspace {
+    pub schema: SchemaVersion,
+    pub id: Id,
+    pub version: Version,
+    /// Team that approves upgrades of this docspace.
+    pub owner: Id,
+    /// Versions of other docspaces released together with this one. Links try
+    /// them in the order written.
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub uses: IndexMap<Id, Version>,
+    pub nav: Vec<NavItem>,
+}
+
+/// An entry in the menu: a group of entries or a docleaf.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum NavItem {
+    Group { title: String, items: Vec<NavItem> },
+    Leaf { leaf: Id, version: Version },
+}
+
+impl Docleaf {
+    pub fn from_yaml(text: &str) -> Result<Self, ConfigError> {
+        Ok(serde_saphyr::from_str(text)?)
+    }
+}
+
+impl Docspace {
+    /// Reads `docspace.yaml` and checks that each docleaf has a single version.
+    pub fn from_yaml(text: &str) -> Result<Self, ConfigError> {
+        let docspace: Self = serde_saphyr::from_str(text)?;
+        docspace.docleafs()?;
+        Ok(docspace)
+    }
+
+    /// Every docleaf in the menu, at any depth, with its version.
+    pub fn docleafs(&self) -> Result<BTreeMap<Id, Version>, ConfigError> {
+        fn collect(
+            items: &[NavItem],
+            found: &mut BTreeMap<Id, Version>,
+        ) -> Result<(), ConfigError> {
+            for item in items {
+                match item {
+                    NavItem::Group { items, .. } => collect(items, found)?,
+                    NavItem::Leaf { leaf, version } => {
+                        let first = found.entry(leaf.clone()).or_insert_with(|| version.clone());
+                        if first != version {
+                            return Err(ConfigError::ConflictingVersions {
+                                docleaf: leaf.clone(),
+                                first: first.clone(),
+                                second: version.clone(),
+                            });
+                        }
+                    }
+                }
+            }
+            Ok(())
+        }
+
+        let mut found = BTreeMap::new();
+        collect(&self.nav, &mut found)?;
+        Ok(found)
+    }
+}

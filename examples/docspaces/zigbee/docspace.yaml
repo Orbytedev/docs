@@ -1,0 +1,15 @@
+schema: 1
+id: zigbee
+version: 9.1.0
+owner: team-zigbee
+uses:
+  btmesh: 12.0.0
+nav:
+  - title: Bootloading
+    items:
+      - leaf: bootloader-guide
+        version: "0.2"
+  - title: API reference
+    items:
+      - leaf: zigbee-api
+        version: 9.1.0

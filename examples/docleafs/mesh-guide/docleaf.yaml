@@ -1,0 +1,9 @@
+schema: 1
+id: mesh-guide
+version: 12.0.0
+title: Bluetooth Mesh guide
+owner: team-btmesh
+primary_docspace: btmesh
+sources:
+  - type: dita
+    path: mesh-guide.ditamap

@@ -1,0 +1,725 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Page",
+  "description": "Contents of `pages/<id>.json`. An unknown block type is an error.",
+  "type": "object",
+  "properties": {
+    "content": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Block"
+      }
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "id": {
+      "$ref": "#/$defs/PageId"
+    },
+    "schema": {
+      "$ref": "#/$defs/SchemaVersion"
+    },
+    "title": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "title",
+    "content"
+  ],
+  "$defs": {
+    "Block": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "anchor": {
+              "type": "string"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Inline"
+              }
+            },
+            "level": {
+              "type": "integer",
+              "format": "uint8",
+              "maximum": 6,
+              "minimum": 1
+            },
+            "type": {
+              "type": "string",
+              "const": "heading"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "level",
+            "anchor",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Inline"
+              }
+            },
+            "type": {
+              "type": "string",
+              "const": "paragraph"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ListItem"
+              }
+            },
+            "ordered": {
+              "type": "boolean"
+            },
+            "type": {
+              "type": "string",
+              "const": "list"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "ordered",
+            "items"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Cell"
+                }
+              }
+            },
+            "type": {
+              "type": "string",
+              "const": "table"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "rows"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "language": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": {
+              "type": "string",
+              "const": "code"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "alt": {
+              "type": "string"
+            },
+            "src": {
+              "description": "Path under `assets/`.",
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "const": "image"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "src",
+            "alt"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Block"
+              }
+            },
+            "kind": {
+              "$ref": "#/$defs/NoteKind"
+            },
+            "type": {
+              "type": "string",
+              "const": "note"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "kind",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tabs": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Tab"
+              }
+            },
+            "type": {
+              "type": "string",
+              "const": "tabs"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "tabs"
+          ]
+        },
+        {
+          "description": "A function, struct, enum or macro in an API reference.",
+          "type": "object",
+          "properties": {
+            "anchor": {
+              "type": "string"
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Block"
+              }
+            },
+            "chip": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "kind": {
+              "$ref": "#/$defs/SymbolKind"
+            },
+            "name": {
+              "type": "string"
+            },
+            "signature": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "const": "symbol"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "name",
+            "kind",
+            "anchor",
+            "signature",
+            "children"
+          ]
+        },
+        {
+          "description": "Sanitized HTML.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "html"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "value"
+          ]
+        }
+      ]
+    },
+    "Cell": {
+      "type": "object",
+      "properties": {
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Block"
+          }
+        },
+        "colspan": {
+          "type": "integer",
+          "format": "uint32",
+          "default": 1,
+          "minimum": 1
+        },
+        "header": {
+          "type": "boolean"
+        },
+        "rowspan": {
+          "type": "integer",
+          "format": "uint32",
+          "default": 1,
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "header",
+        "children"
+      ]
+    },
+    "Id": {
+      "description": "Expected lowercase letters, digits and single hyphens.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "Inline": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "text"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Inline"
+              }
+            },
+            "type": {
+              "type": "string",
+              "const": "emphasis"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Inline"
+              }
+            },
+            "type": {
+              "type": "string",
+              "const": "strong"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "children"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "code"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "value"
+          ]
+        },
+        {
+          "description": "Empty `children` means the link shows the title of its target.",
+          "type": "object",
+          "properties": {
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Inline"
+              }
+            },
+            "ref": {
+              "$ref": "#/$defs/Ref"
+            },
+            "source": {
+              "$ref": "#/$defs/SourcePos"
+            },
+            "type": {
+              "type": "string",
+              "const": "link"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "ref",
+            "children",
+            "source"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "alt": {
+              "type": "string"
+            },
+            "src": {
+              "description": "Path under `assets/`.",
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "const": "image"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "src",
+            "alt"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "break"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "description": "Sanitized HTML.",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "html"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "value"
+          ]
+        }
+      ]
+    },
+    "ListItem": {
+      "type": "object",
+      "properties": {
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Block"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "children"
+      ]
+    },
+    "NoteKind": {
+      "type": "string",
+      "enum": [
+        "note",
+        "tip",
+        "important",
+        "warning",
+        "danger"
+      ]
+    },
+    "PageId": {
+      "description": "Expected a relative path of letters, digits, dots, hyphens and underscores.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$"
+    },
+    "Ref": {
+      "description": "Where a link points, before a target is picked for the docspace being read.\n\n`Display` writes the address form used in `data-ref`, such as\n`leaf://bootloader-guide/02-format#header`.",
+      "oneOf": [
+        {
+          "description": "`leaf://<docleaf>/<page>#<anchor>`",
+          "type": "object",
+          "properties": {
+            "anchor": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "kind": {
+              "type": "string",
+              "const": "leaf"
+            },
+            "leaf": {
+              "$ref": "#/$defs/Id"
+            },
+            "page": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/PageId"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "leaf"
+          ]
+        },
+        {
+          "description": "`space://<docspace>@<version>/<docleaf>/<page>#<anchor>`",
+          "type": "object",
+          "properties": {
+            "anchor": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "kind": {
+              "type": "string",
+              "const": "space"
+            },
+            "leaf": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "page": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/PageId"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "space": {
+              "$ref": "#/$defs/Id"
+            },
+            "version": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Version"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "space"
+          ]
+        },
+        {
+          "description": "`sym://<docleaf>/<name>?chip=<chip>`",
+          "type": "object",
+          "properties": {
+            "chip": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "kind": {
+              "type": "string",
+              "const": "sym"
+            },
+            "leaf": {
+              "$ref": "#/$defs/Id"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "leaf",
+            "name"
+          ]
+        },
+        {
+          "description": "A link out of the docs, kept as written.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "external"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "url"
+          ]
+        }
+      ]
+    },
+    "SchemaVersion": {
+      "description": "Format version of this file.",
+      "const": 1
+    },
+    "SourcePos": {
+      "description": "Place in the source, shown in link errors.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "line"
+      ]
+    },
+    "SymbolKind": {
+      "type": "string",
+      "enum": [
+        "function",
+        "struct",
+        "union",
+        "enum",
+        "macro",
+        "typedef",
+        "variable"
+      ]
+    },
+    "Tab": {
+      "type": "object",
+      "properties": {
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Block"
+          }
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "children"
+      ]
+    },
+    "Version": {
+      "description": "Expected letters, digits, dots, hyphens and underscores, other than \"latest\".",
+      "type": "string",
+      "not": {
+        "const": "latest"
+      },
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    }
+  }
+}

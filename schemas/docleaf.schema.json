@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Docleaf",
+  "description": "Contents of `docleaf.yaml`.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Id"
+    },
+    "owner": {
+      "description": "Team that owns this docleaf.",
+      "$ref": "#/$defs/Id"
+    },
+    "primary_docspace": {
+      "description": "Docspace that holds the canonical URL, and the fallback target of links.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "schema": {
+      "$ref": "#/$defs/SchemaVersion"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "minItems": 1
+    },
+    "title": {
+      "type": "string"
+    },
+    "version": {
+      "$ref": "#/$defs/Version"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "version",
+    "title",
+    "owner",
+    "sources"
+  ],
+  "$defs": {
+    "Id": {
+      "description": "Expected lowercase letters, digits and single hyphens.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "SchemaVersion": {
+      "description": "Format version of this file.",
+      "const": 1
+    },
+    "Source": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "Relative to `docleaf.yaml`. A directory for Markdown, a Doxyfile for\nDoxygen, a ditamap for DITA.",
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/SourceKind"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "path"
+      ]
+    },
+    "SourceKind": {
+      "type": "string",
+      "enum": [
+        "markdown",
+        "doxygen",
+        "dita"
+      ]
+    },
+    "Version": {
+      "description": "Expected letters, digits, dots, hyphens and underscores, other than \"latest\".",
+      "type": "string",
+      "not": {
+        "const": "latest"
+      },
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE concept PUBLIC "-//OASIS//DTD DITA Concept//EN" "concept.dtd">
+<concept id="networks">
+  <title>Networks</title>
+  <conbody>
+    <p>Nodes in a mesh network relay messages for each other.</p>
+    <p>To upgrade a node, read the <xref href="leaf://bootloader-guide/01-overview" scope="external" format="html">bootloader guide</xref> and the <xref keyref="boot-format"/>.</p>
+    <note type="tip">Zigbee has its own <xref href="space://zigbee/zigbee-api" scope="external" format="html">API reference</xref>.</note>
+  </conbody>
+</concept>

@@ -1,0 +1,15 @@
+[package]
+name = "suds-link"
+description = "Parses leaf://, space:// and sym:// addresses and picks their target"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+indexmap.workspace = true
+suds-model.workspace = true
+thiserror.workspace = true

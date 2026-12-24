@@ -1,0 +1,9 @@
+schema: 1
+id: zigbee-api
+version: 9.1.0
+title: Zigbee API
+owner: team-zigbee
+primary_docspace: zigbee
+sources:
+  - type: doxygen
+    path: Doxyfile

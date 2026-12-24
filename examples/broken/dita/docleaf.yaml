@@ -1,0 +1,8 @@
+schema: 1
+id: broken-dita
+version: "1.0"
+title: Broken dita links
+owner: team-docs
+sources:
+  - type: dita
+    path: broken.ditamap

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE concept PUBLIC "-//OASIS//DTD DITA Concept//EN" "concept.dtd">
+<concept id="broken">
+  <title>Broken links</title>
+  <conbody>
+    <p>Read the <xref keyref="missing-key"/> and <xref href="leaf://bootloader-guide/09-missing" scope="external" format="html">a page</xref>.</p>
+  </conbody>
+</concept>

@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Manifest",
+  "description": "Contents of `manifest.json`. It holds no build time, so that building the\nsame source twice gives identical packages.",
+  "type": "object",
+  "properties": {
+    "chip": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "files": {
+      "description": "Hash of every other file in the package, by path.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Sha256"
+      }
+    },
+    "git": {
+      "$ref": "#/$defs/Git"
+    },
+    "id": {
+      "$ref": "#/$defs/Id"
+    },
+    "owner": {
+      "$ref": "#/$defs/Id"
+    },
+    "primary_docspace": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "schema": {
+      "$ref": "#/$defs/SchemaVersion"
+    },
+    "title": {
+      "type": "string"
+    },
+    "tools": {
+      "description": "Tool versions, such as `docs` and `doxygen`.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "version": {
+      "$ref": "#/$defs/Version"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "version",
+    "title",
+    "owner",
+    "git",
+    "tools",
+    "files"
+  ],
+  "$defs": {
+    "Git": {
+      "type": "object",
+      "properties": {
+        "commit": {
+          "type": "string"
+        },
+        "repository": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "commit"
+      ]
+    },
+    "Id": {
+      "description": "Expected lowercase letters, digits and single hyphens.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "SchemaVersion": {
+      "description": "Format version of this file.",
+      "const": 1
+    },
+    "Sha256": {
+      "description": "Expected 64 lowercase hex digits.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "Version": {
+      "description": "Expected letters, digits, dots, hyphens and underscores, other than \"latest\".",
+      "type": "string",
+      "not": {
+        "const": "latest"
+      },
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    }
+  }
+}

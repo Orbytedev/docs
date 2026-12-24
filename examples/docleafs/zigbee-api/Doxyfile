@@ -1,0 +1,6 @@
+# The CLI adds the @leaf and @space aliases when it runs Doxygen.
+PROJECT_NAME = "Zigbee API"
+INPUT = include
+GENERATE_HTML = NO
+GENERATE_LATEX = NO
+GENERATE_XML = YES
