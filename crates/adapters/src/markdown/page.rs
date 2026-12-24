@@ -125,6 +125,7 @@ impl Reader<'_, '_> {
                 self.block(node, &mut blocks);
             }
         }
+        self.source.complete &= !sanitizer.is_removing();
         sanitizer.finish(self);
         blocks
     }
@@ -267,6 +268,7 @@ impl Reader<'_, '_> {
             if is_tab(child) {
                 tabs.extend(self.tab_and_following(child));
             } else {
+                self.source.complete = false;
                 self.error(
                     child,
                     "only :::tab can be directly inside :::tabs",
@@ -414,6 +416,7 @@ impl Reader<'_, '_> {
     }
 
     fn unknown(&mut self, node: Node, value: &NodeValue) {
+        self.source.complete = false;
         let message = format!("{} is not supported", value.xml_node_name());
         self.report(Diagnostic::error(self.position(node), message));
     }

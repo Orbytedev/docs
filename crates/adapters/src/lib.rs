@@ -20,8 +20,8 @@ pub struct Adapted {
     pub assets: Vec<Asset>,
     /// Every file that was read, as a path in the docleaf.
     pub files: BTreeSet<String>,
-    /// Whether every page was read. When `false`, a page that is not in `pages`
-    /// may still exist.
+    /// Whether all content was read. When `false`, a page or anchor that is not in
+    /// `pages` may still exist in the source.
     pub complete: bool,
     pub diagnostics: Vec<Diagnostic>,
 }

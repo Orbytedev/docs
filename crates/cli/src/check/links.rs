@@ -74,13 +74,15 @@ impl<'a> Reading<'a> {
     fn check(&self, link: &Ref) -> Result<(), Wrong> {
         let target = match resolve(&self.workspace.catalog, &self.reader, link) {
             Ok(target) => target,
-            Err(error) if self.is_reported_for_the_docspace(link, &error) => return Ok(()),
             Err(error) => return Err(self.no_target(link, &error)),
         };
         let Some(id) = target.as_ref().and_then(|target| target.docleaf()) else {
             return Ok(());
         };
         let Some(docleaf) = self.local(id) else {
+            if let Some(file) = self.workspace.docleafs_with_errors.get(id) {
+                return Err(cannot_check(link, &format!("docleaf \"{id}\" has errors"), file));
+            }
             let root = &self.workspace.root;
             let message =
                 format!("cannot check {link}: docleaf \"{id}\" was not found in \"{root}\"");
@@ -91,13 +93,8 @@ impl<'a> Reading<'a> {
             if content.is_complete {
                 Wrong { message: error.to_string(), help: error.suggestion() }
             } else {
-                Wrong {
-                    message: format!("cannot check {link}: docleaf \"{id}\" has errors"),
-                    help: Some(format!(
-                        "fix the errors in {} and its sources first",
-                        docleaf.shown_file()
-                    )),
-                }
+                let place = format!("{} and its sources", docleaf.shown_file());
+                cannot_check(link, &format!("docleaf \"{id}\" has errors"), &place)
             }
         })
     }
@@ -109,18 +106,36 @@ impl<'a> Reading<'a> {
         self.workspace.docleaf(id).map(|index| &self.workspace.docleafs[index])
     }
 
-    fn is_reported_for_the_docspace(&self, link: &Ref, error: &ResolveError) -> bool {
-        let (ResolveError::DocspaceNotFound(docspace)
-        | ResolveError::VersionNotFound { docspace, .. }) = error
-        else {
-            return false;
-        };
+    fn blocked_by_errors(&self, link: &Ref, error: &ResolveError) -> Option<Wrong> {
+        match error {
+            ResolveError::DocleafNotFound(id) if self.local(id).is_none() => {
+                let file = self.workspace.docleafs_with_errors.get(id)?;
+                Some(cannot_check(link, &format!("docleaf \"{id}\" has errors"), file))
+            }
+            ResolveError::DocspaceNotFound(id)
+            | ResolveError::VersionNotFound { docspace: id, .. } => {
+                self.blocked_by_uses(link, id).or_else(|| {
+                    let file = self.workspace.docspaces_with_errors.get(id)?;
+                    Some(cannot_check(link, &format!("docspace \"{id}\" has errors"), file))
+                })
+            }
+            _ => None,
+        }
+    }
+
+    fn blocked_by_uses(&self, link: &Ref, docspace: &Id) -> Option<Wrong> {
         let names_a_version = matches!(link, Ref::Space { version: Some(_), .. });
-        !names_a_version
-            && self.docspace.is_some_and(|reading| reading.missing_uses.contains(docspace))
+        let reading = self
+            .docspace
+            .filter(|reading| !names_a_version && reading.missing_uses.contains(docspace))?;
+        let file = &reading.shown_file;
+        Some(cannot_check(link, &format!("the uses in {file} have errors"), file))
     }
 
     fn no_target(&self, link: &Ref, error: &ResolveError) -> Wrong {
+        if let Some(wrong) = self.blocked_by_errors(link, error) {
+            return wrong;
+        }
         let look_elsewhere = || {
             format!(
                 "docleafs and docspaces are looked up in \"{}\", use --root to choose another directory",
@@ -155,5 +170,12 @@ impl<'a> Reading<'a> {
                     .or_else(|| Some(look_elsewhere())),
             },
         }
+    }
+}
+
+fn cannot_check(link: &Ref, reason: &str, place: &str) -> Wrong {
+    Wrong {
+        message: format!("cannot check {link}: {reason}"),
+        help: Some(format!("fix the errors in {place} first")),
     }
 }

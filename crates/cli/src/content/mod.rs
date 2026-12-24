@@ -61,7 +61,8 @@ pub(crate) fn index(docleaf: &Docleaf, content: &Adapted, problems: &mut Vec<Pro
     let pages = content.pages.iter().map(|page| page_file(&page.id));
     let assets = content.assets.iter().map(|asset| asset_file(&asset.path));
     let names: BTreeSet<_> = pages.chain(assets).collect();
-    problems.extend(case_conflicts(names.iter().map(String::as_str)));
+    let conflicts = case_conflicts(names.iter().map(String::as_str));
+    problems.extend(conflicts.into_iter().map(|problem| problem.at(CONFIG)));
     index
 }
 

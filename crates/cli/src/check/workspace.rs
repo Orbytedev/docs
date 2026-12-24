@@ -5,7 +5,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use suds_link::{Catalog, Contents};
-use suds_model::{Docleaf, Docspace, Id, PageLink};
+use suds_model::{Docleaf, Docspace, Id, PageLink, id_in_yaml};
 
 use crate::content::{self, CONFIG as DOCLEAF};
 use crate::problem::{Problem, path_in};
@@ -18,6 +18,8 @@ pub(super) struct Workspace {
     pub(super) docleafs: Vec<LocalDocleaf>,
     pub(super) docspaces: Vec<LocalDocspace>,
     pub(super) problems: Vec<Problem>,
+    pub(super) docleafs_with_errors: BTreeMap<Id, String>,
+    pub(super) docspaces_with_errors: BTreeMap<Id, String>,
     configs: Vec<PathBuf>,
 }
 
@@ -39,8 +41,8 @@ pub(super) struct LocalDocspace {
     pub(super) config: Docspace,
     pub(super) docleafs: BTreeSet<Id>,
     pub(super) missing_uses: BTreeSet<Id>,
+    pub(super) shown_file: String,
     file: PathBuf,
-    shown_file: String,
 }
 
 struct Config {
@@ -61,6 +63,8 @@ impl Workspace {
             docleafs: Vec::new(),
             docspaces: Vec::new(),
             problems: Vec::new(),
+            docleafs_with_errors: BTreeMap::new(),
+            docspaces_with_errors: BTreeMap::new(),
             configs: Vec::new(),
         };
         let mut configs = Vec::new();
@@ -79,9 +83,13 @@ impl Workspace {
     }
 
     fn add_docleaf(&mut self, found: Config) -> Result<(), Problem> {
-        let config = read(&found)
-            .and_then(|text| content::parse_config(&text))
-            .map_err(|problem| problem.in_directory(&found.shown_dir))?;
+        let in_directory = |problem: Problem| problem.in_directory(&found.shown_dir);
+        let text = read(&found).map_err(in_directory)?;
+        let config = content::parse_config(&text).map_err(|problem| {
+            let file = path_in(&found.shown_dir, DOCLEAF);
+            self.docleafs_with_errors.extend(id_in_yaml(&text).map(|id| (id, file)));
+            in_directory(problem)
+        })?;
         let first = self.docleaf(&config.id).map(|first| self.docleafs[first].shown_file());
         if first.is_none()
             && let Some(primary) = &config.primary_docspace
@@ -107,7 +115,10 @@ impl Workspace {
         let shown_file = path_in(&found.shown_dir, DOCSPACE);
         let error = |message: String| Problem::error(message).at(&shown_file);
         let text = read(&found).map_err(|problem| problem.in_directory(&found.shown_dir))?;
-        let config = Docspace::from_yaml(&text).map_err(|e| error(e.to_string()))?;
+        let config = Docspace::from_yaml(&text).map_err(|e| {
+            self.docspaces_with_errors.extend(id_in_yaml(&text).map(|id| (id, shown_file.clone())));
+            error(e.to_string())
+        })?;
         if let Some(first) = self.docspace(&config.id) {
             let message =
                 format!("docspace id \"{}\" is already used by {}", config.id, first.shown_file);
@@ -133,6 +144,7 @@ impl Workspace {
             let mut messages = Vec::new();
             for (id, version) in &docspace.config.uses {
                 match self.docspace(id) {
+                    None if self.docspaces_with_errors.contains_key(id) => {}
                     None => messages.push(format!(
                         "docspace \"{id}\" in uses was not found in \"{}\"",
                         self.root
@@ -147,6 +159,7 @@ impl Workspace {
             }
             for (id, version) in docspace.config.docleafs().unwrap_or_default() {
                 match self.docleaf(&id).map(|index| &self.docleafs[index]) {
+                    None if self.docleafs_with_errors.contains_key(&id) => {}
                     None => messages.push(format!(
                         "docleaf \"{id}\" in the menu was not found in \"{}\"",
                         self.root
@@ -167,6 +180,19 @@ impl Workspace {
         for (docspace, missing) in self.docspaces.iter_mut().zip(all_missing_uses) {
             docspace.missing_uses = missing;
         }
+    }
+
+    pub(super) fn check_primary_docspace(&self, docleaf: &LocalDocleaf) -> Option<Problem> {
+        let primary = docleaf.config.primary_docspace.as_ref()?;
+        let message = match self.docspace(primary) {
+            None if self.docspaces_with_errors.contains_key(primary) => return None,
+            None => format!("primary docspace \"{primary}\" was not found in \"{}\"", self.root),
+            Some(docspace) if !docspace.docleafs.contains(&docleaf.config.id) => {
+                format!("primary docspace \"{primary}\" does not contain this docleaf")
+            }
+            Some(_) => return None,
+        };
+        Some(Problem::warning(message).at(DOCLEAF))
     }
 
     pub(super) fn docleaf(&self, id: &Id) -> Option<usize> {

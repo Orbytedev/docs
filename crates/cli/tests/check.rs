@@ -191,10 +191,12 @@ fn problems_in_the_yaml_files_are_all_reported() {
          error: the menu has docleaf \"guide\" 0.9, but a/docleaf.yaml is version 1.0\n  --> z1/docspace.yaml\n\
          error: docspace id \"zigbee\" is already used by z1/docspace.yaml\n  --> z2/docspace.yaml\n\
          error: alias old points to missing, which does not exist\n  --> a/docleaf.yaml\n\
+         error: cannot check leaf://other: the uses in y/docspace.yaml have errors (when read in thread)\n  --> a/docs/p.md:3\n  help: fix the errors in y/docspace.yaml first\n\
          error: docleaf \"other\" is not in the docspace being read, in its uses or in a primary docspace (when read in zigbee)\n  --> a/docs/p.md:3\n  help: docleafs and docspaces are looked up in \".\", use --root to choose another directory\n\
+         error: cannot check space://matter: the uses in y/docspace.yaml have errors (when read in thread)\n  --> a/docs/p.md:4\n  help: fix the errors in y/docspace.yaml first\n\
          error: docspace \"matter\" does not exist (when read in zigbee)\n  --> a/docs/p.md:4\n  help: docleafs and docspaces are looked up in \".\", use --root to choose another directory\n\
          error: page \"missing\" does not exist in leaf://guide\n  --> b/docs/p.md:3\n",
-        "Checked 2 docleafs: 11 errors, 0 warnings\n",
+        "Checked 2 docleafs: 13 errors, 0 warnings\n",
     );
 }
 
@@ -291,4 +293,98 @@ fn wrong_arguments_exit_with_2() {
         assert_eq!((run.code, run.stdout.as_str()), (Some(2), ""), "{args:?}");
         assert!(run.stderr.starts_with(message), "{args:?}: {}", run.stderr);
     }
+}
+
+#[test]
+fn links_that_need_a_wrong_uses_entry_are_reported() {
+    let files = [
+        ("a/docleaf.yaml", &*docleaf("guide", "")),
+        ("a/docs/p.md", "# P\n\n[a](leaf://typo)\n[b](space://bluetooth/api)\n[c](#p)\n"),
+        (
+            "s/bluetooth/docspace.yaml",
+            &docspace("bluetooth", "{}", &[]).replace("nav:\n", "nav: []\n"),
+        ),
+        ("s/zigbee/docspace.yaml", &docspace("zigbee", "{ bluetooth: '1.0' }", &["guide"])),
+    ];
+    let help = "help: fix the errors in s/zigbee/docspace.yaml first";
+    let run = check(&files, &["a"]);
+    assert_run(
+        &run,
+        1,
+        &format!(
+            "error: uses has docspace \"bluetooth\" 1.0, but s/bluetooth/docspace.yaml is version 2.0\n  --> s/zigbee/docspace.yaml\n\
+             error: cannot check leaf://typo: the uses in s/zigbee/docspace.yaml have errors\n  --> a/docs/p.md:3\n  {help}\n\
+             error: cannot check space://bluetooth/api: the uses in s/zigbee/docspace.yaml have errors\n  --> a/docs/p.md:4\n  {help}\n"
+        ),
+        "Checked 1 docleaf: 3 errors, 0 warnings\n",
+    );
+}
+
+#[test]
+fn yaml_files_with_errors_are_not_called_missing() {
+    let run = check(
+        &[
+            ("a/docleaf.yaml", &docleaf("guide", "")),
+            ("a/docs/p.md", "# P\n\n[a](leaf://other/p)\n[b](leaf://alone)\n[c](space://matter)\n"),
+            ("b/docleaf.yaml", &docleaf("other", "extra: 1\n")),
+            ("c/docleaf.yaml", &docleaf("alone", "extra: 1\n")),
+            ("s/docspace.yaml", &docspace("matter", "{}", &["guide"]).replace("owner", "extra")),
+            ("t/docspace.yaml", &docspace("zigbee", "{}", &["guide", "other"])),
+        ],
+        &["a"],
+    );
+    let own: Vec<_> = run.stderr.split("error: ").filter(|e| e.contains("a/docs/p.md")).collect();
+    let expected = |link: &str, kind: &str, id: &str, line: u32, file: &str| {
+        format!(
+            "cannot check {link}: {kind} \"{id}\" has errors\n  --> a/docs/p.md:{line}\n  help: fix the errors in {file} first\n"
+        )
+    };
+    assert_eq!(
+        own,
+        [
+            expected("leaf://other/p", "docleaf", "other", 3, "b/docleaf.yaml"),
+            expected("leaf://alone", "docleaf", "alone", 4, "c/docleaf.yaml"),
+            expected("space://matter", "docspace", "matter", 5, "s/docspace.yaml"),
+        ]
+    );
+    assert!(!run.stderr.contains("not found"), "{}", run.stderr);
+    assert_eq!(run.stdout, "Checked 1 docleaf: 6 errors, 0 warnings\n");
+}
+
+#[test]
+fn names_that_differ_only_in_case_say_which_docleaf() {
+    let run = check(
+        &[
+            (
+                "a/docleaf.yaml",
+                &docleaf("guide", "")
+                    .replace("path: docs }", "path: docs }, { type: markdown, path: more }"),
+            ),
+            ("a/docs/p.md", "# P\n"),
+            ("a/more/P.md", "# P\n"),
+        ],
+        &[],
+    );
+    assert!(run.stderr.contains("differ only in case\n  --> a/docleaf.yaml\n"), "{}", run.stderr);
+}
+
+#[test]
+fn primary_docspace_that_cannot_be_confirmed_is_a_warning() {
+    let files = [
+        ("a/docleaf.yaml", &*docleaf("guide", "primary_docspace: matter\n")),
+        ("a/docs/p.md", "# P\n"),
+        ("b/docleaf.yaml", &docleaf("other", "primary_docspace: zigbee\n")),
+        ("b/docs/p.md", "# P\n"),
+        ("c/docleaf.yaml", &docleaf("api", "primary_docspace: zigbee\n")),
+        ("c/docs/p.md", "# P\n"),
+        ("zigbee/docspace.yaml", &docspace("zigbee", "{}", &["api"])),
+    ];
+    assert_run(
+        &check(&files, &[]),
+        0,
+        "warning: primary docspace \"matter\" was not found in \".\"\n  --> a/docleaf.yaml\n\
+         warning: primary docspace \"zigbee\" does not contain this docleaf\n  --> b/docleaf.yaml\n",
+        "Checked 3 docleafs: 0 errors, 2 warnings\n",
+    );
+    assert_run(&check(&files, &["c"]), 0, "", "Checked 1 docleaf: 0 errors, 0 warnings\n");
 }

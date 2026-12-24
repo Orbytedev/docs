@@ -64,6 +64,7 @@ fn check(workspace: Workspace, path: &Path) -> Report {
     for (index, docspaces) in &readings {
         let docleaf = &workspace.docleafs[*index];
         let mut found = docleaf.content().problems.clone();
+        found.extend(workspace.check_primary_docspace(docleaf));
         found.extend(links::check(&workspace, docleaf, docspaces));
         Problem::sort_by_place(&mut found);
         found.dedup();
