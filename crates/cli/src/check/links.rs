@@ -112,13 +112,16 @@ impl<'a> Reading<'a> {
                 let file = self.workspace.docleafs_with_errors.get(id)?;
                 Some(cannot_check(link, &format!("docleaf \"{id}\" has errors"), file))
             }
-            ResolveError::DocspaceNotFound(id)
-            | ResolveError::VersionNotFound { docspace: id, .. } => {
-                self.blocked_by_uses(link, id).or_else(|| {
-                    let file = self.workspace.docspaces_with_errors.get(id)?;
-                    Some(cannot_check(link, &format!("docspace \"{id}\" has errors"), file))
-                })
+            ResolveError::DocspaceNotFound(id) => {
+                match self.workspace.docspaces_with_errors.get(id) {
+                    Some(file) => {
+                        let reason = format!("docspace \"{id}\" has errors");
+                        Some(cannot_check(link, &reason, file))
+                    }
+                    None => self.blocked_by_uses(link, id),
+                }
             }
+            ResolveError::VersionNotFound { docspace, .. } => self.blocked_by_uses(link, docspace),
             _ => None,
         }
     }

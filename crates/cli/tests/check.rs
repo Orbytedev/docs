@@ -388,3 +388,21 @@ fn primary_docspace_that_cannot_be_confirmed_is_a_warning() {
     );
     assert_run(&check(&files, &["c"]), 0, "", "Checked 1 docleaf: 0 errors, 0 warnings\n");
 }
+
+#[test]
+fn help_names_the_docspace_file_that_has_the_error() {
+    let files = [
+        ("a/docleaf.yaml", &*docleaf("guide", "")),
+        ("a/docs/p.md", "# P\n\n[a](leaf://typo)\n[b](space://bluetooth)\n"),
+        ("s/bluetooth/docspace.yaml", &(docspace("bluetooth", "{}", &["guide"]) + "extra: 1\n")),
+        ("s/zigbee/docspace.yaml", &docspace("zigbee", "{ bluetooth: '2.0' }", &["guide"])),
+    ];
+    let run = check(&files, &["a"]);
+    for (link, line) in [("leaf://typo", 3), ("space://bluetooth", 4)] {
+        let expected = format!(
+            "error: cannot check {link}: docspace \"bluetooth\" has errors\n  --> a/docs/p.md:{line}\n  help: fix the errors in s/bluetooth/docspace.yaml first\n"
+        );
+        assert!(run.stderr.contains(&expected), "{}", run.stderr);
+    }
+    assert!(!run.stderr.contains("s/zigbee/docspace.yaml"), "{}", run.stderr);
+}
