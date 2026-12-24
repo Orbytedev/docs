@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Xref",
+  "description": "Contents of `xref.json`: everything other docleafs can link to.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Id"
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/XrefPage"
+      }
+    },
+    "schema": {
+      "$ref": "#/$defs/SchemaVersion"
+    },
+    "symbols": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/XrefSymbol"
+      }
+    },
+    "version": {
+      "$ref": "#/$defs/Version"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "version",
+    "pages",
+    "symbols"
+  ],
+  "$defs": {
+    "Id": {
+      "description": "Expected lowercase letters, digits and single hyphens.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "PageId": {
+      "description": "Expected a relative path of letters, digits, dots, hyphens and underscores.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$"
+    },
+    "SchemaVersion": {
+      "description": "Format version of this file.",
+      "const": 1
+    },
+    "SymbolKind": {
+      "type": "string",
+      "enum": [
+        "function",
+        "struct",
+        "union",
+        "enum",
+        "macro",
+        "typedef",
+        "variable"
+      ]
+    },
+    "Version": {
+      "description": "Expected letters, digits, dots, hyphens and underscores, other than \"latest\".",
+      "type": "string",
+      "not": {
+        "const": "latest"
+      },
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "XrefAnchor": {
+      "type": "object",
+      "properties": {
+        "aliases": {
+          "description": "Former IDs of this anchor.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title"
+      ]
+    },
+    "XrefPage": {
+      "type": "object",
+      "properties": {
+        "aliases": {
+          "description": "Former IDs of this page.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PageId"
+          }
+        },
+        "anchors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/XrefAnchor"
+          }
+        },
+        "id": {
+          "$ref": "#/$defs/PageId"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "anchors"
+      ]
+    },
+    "XrefSymbol": {
+      "type": "object",
+      "properties": {
+        "anchor": {
+          "type": "string"
+        },
+        "chip": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "$ref": "#/$defs/SymbolKind"
+        },
+        "name": {
+          "type": "string"
+        },
+        "page": {
+          "$ref": "#/$defs/PageId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "page",
+        "anchor"
+      ]
+    }
+  }
+}

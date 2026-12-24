@@ -1,0 +1,60 @@
+use suds_link::{AddressError, parse};
+
+#[test]
+fn valid_addresses_round_trip() {
+    for address in [
+        "leaf://bootloader-guide",
+        "leaf://bootloader-guide#header",
+        "leaf://bootloader-guide/02-format",
+        "leaf://bootloader-guide/api/clock#header",
+        "space://bluetooth",
+        "space://bluetooth/bootloader-guide",
+        "space://bluetooth/bootloader-guide/02-format#header",
+        "space://bluetooth@11.1.0",
+        "space://bluetooth@11.1.0/bootloader-guide/02-format",
+        "sym://zigbee-api/sl_zigbee_init",
+        "sym://zigbee-api/sl::Radio::init",
+        "sym://platform-api/CMU_ClockEnable?chip=efr32mg24",
+    ] {
+        assert_eq!(parse(address).unwrap().to_string(), address);
+    }
+}
+
+#[test]
+fn a_trailing_slash_means_no_page() {
+    assert_eq!(parse("leaf://a/").unwrap(), parse("leaf://a").unwrap());
+    assert_eq!(parse("space://s/a/").unwrap(), parse("space://s/a").unwrap());
+    assert_eq!(parse("space://s/").unwrap(), parse("space://s").unwrap());
+}
+
+#[test]
+fn other_links_are_not_internal() {
+    for address in ["./02-format.md#header", "https://docs.silabs.com/", "#header", ""] {
+        assert_eq!(parse(address), Err(AddressError::NotInternal), "{address}");
+    }
+}
+
+#[test]
+fn bad_addresses_say_what_is_wrong() {
+    for (address, message) in [
+        ("leaf:bootloader-guide", "leaf://"),
+        ("sym:zigbee-api/f", "sym://"),
+        ("leaf://", "id"),
+        ("leaf://Bootloader", "lowercase"),
+        ("leaf://a/../b", "page"),
+        ("leaf://a//b", "page"),
+        ("leaf://a#", "after #"),
+        ("leaf://a?chip=x", "?chip"),
+        ("space://s@latest/a", "latest"),
+        ("space://s@/a", "version"),
+        ("space://s#x", "docleaf is needed"),
+        ("sym://a", "symbol"),
+        ("sym://a/", "symbol"),
+        ("sym://a/f#x", "symbol"),
+        ("sym://a/f?chips=x", "chips"),
+        ("sym://a/f?chip=", "id"),
+    ] {
+        let error = parse(address).expect_err(address).to_string();
+        assert!(error.contains(message), "{address}: {error}");
+    }
+}

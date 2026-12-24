@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Docspace",
+  "description": "Contents of `docspace.yaml`.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/Id"
+    },
+    "nav": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/NavItem"
+      }
+    },
+    "owner": {
+      "description": "Team that approves upgrades of this docspace.",
+      "$ref": "#/$defs/Id"
+    },
+    "schema": {
+      "$ref": "#/$defs/SchemaVersion"
+    },
+    "uses": {
+      "description": "Versions of other docspaces released together with this one. Links try\nthem in the order written.",
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[a-z0-9]+(-[a-z0-9]+)*$": {
+          "$ref": "#/$defs/Version"
+        }
+      }
+    },
+    "version": {
+      "$ref": "#/$defs/Version"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "version",
+    "owner",
+    "nav"
+  ],
+  "$defs": {
+    "Id": {
+      "description": "Expected lowercase letters, digits and single hyphens.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "NavItem": {
+      "description": "An entry in the menu: a group of entries or a docleaf.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/NavItem"
+              }
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "title",
+            "items"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "leaf": {
+              "$ref": "#/$defs/Id"
+            },
+            "version": {
+              "$ref": "#/$defs/Version"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "leaf",
+            "version"
+          ]
+        }
+      ]
+    },
+    "SchemaVersion": {
+      "description": "Format version of this file.",
+      "const": 1
+    },
+    "Version": {
+      "description": "Expected letters, digits, dots, hyphens and underscores, other than \"latest\".",
+      "type": "string",
+      "not": {
+        "const": "latest"
+      },
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    }
+  }
+}

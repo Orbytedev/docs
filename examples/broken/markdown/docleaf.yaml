@@ -1,0 +1,8 @@
+schema: 1
+id: broken-markdown
+version: "1.0"
+title: Broken markdown links
+owner: team-docs
+sources:
+  - type: markdown
+    path: docs/

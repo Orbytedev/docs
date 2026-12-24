@@ -1,2 +1,37 @@
-# docs
-SUDS v2
+# SUDS v2
+
+Hệ thống publish docs mới cho docs.silabs.com. CLI `docs` đọc Markdown, Doxygen XML và DITA,
+tạo package theo docleaf, rồi publish theo docspace.
+
+Thiết kế đầy đủ: [SUDS v2: thiết kế bản 1.0](https://claude.ai/artifact/XgHRUCPi2eioM9TXXc583v).
+
+## Cấu trúc
+
+| Thư mục | Nội dung | Trạng thái |
+| --- | --- | --- |
+| `schemas/` | JSON Schema của docleaf, docspace, manifest, trang và xref | Có |
+| `crates/model` | Kiểu dữ liệu chung, là nguồn sinh ra `schemas/` | Có |
+| `crates/link` | Đọc `leaf://`, `space://`, `sym://` và chọn đích | Có |
+| `crates/adapters` | Markdown, Doxygen, DITA | Khung |
+| `crates/render` | JSON sang HTML và Markdown | Khung |
+| `crates/web` | Web server, dùng chung cho website và `docs serve` | Khung |
+| `crates/cli` | Lệnh `docs` | Khung |
+| `services/api` | Go: API và worker | Chưa bắt đầu |
+| `ui` | TypeScript: tabs, tìm kiếm, menu | Chưa bắt đầu |
+| `examples` | Hai docspace mẫu có chung một docleaf, và các link hỏng cài sẵn | Có |
+
+## Chạy trên máy
+
+Cần [rustup](https://rustup.rs). Phiên bản Rust nằm trong `rust-toolchain.toml` và được cài tự động.
+
+```sh
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+cargo fmt --all
+```
+
+Đừng sửa tay file trong `schemas/`. Sửa kiểu dữ liệu trong `crates/model`, rồi chạy:
+
+```sh
+UPDATE_SCHEMAS=1 cargo test -p suds-model --test schemas schemas_match
+```
