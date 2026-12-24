@@ -1057,6 +1057,7 @@ name = "suds-link"
 version = "0.1.0"
 dependencies = [
  "indexmap",
+ "percent-encoding",
  "suds-model",
  "thiserror",
 ]

@@ -1,3 +1,4 @@
+use percent_encoding::percent_decode_str;
 use suds_model::{Id, InvalidValue, PageId, Ref, Version};
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -9,7 +10,7 @@ pub enum AddressError {
     MissingSlashes(&'static str),
     #[error(transparent)]
     Invalid(#[from] InvalidValue),
-    #[error("the part after # is empty or has spaces")]
+    #[error("the part after # is empty, has spaces or is not UTF-8")]
     BadAnchor,
     #[error("a docleaf is needed before the anchor")]
     AnchorWithoutDocleaf,
@@ -96,10 +97,16 @@ fn split_anchor(rest: &str) -> Result<(&str, Option<String>), AddressError> {
     if let Some((_, query)) = path.split_once('?') {
         return Err(AddressError::UnknownOption(format!("?{query}")));
     }
-    if anchor.is_some_and(|a| a.is_empty() || a.contains(char::is_whitespace)) {
+    Ok((path, anchor.map(decode_anchor).transpose()?))
+}
+
+/// Reads the part of a link after `#`, where `%C3%A0` and `à` are the same.
+pub fn decode_anchor(anchor: &str) -> Result<String, AddressError> {
+    let anchor = percent_decode_str(anchor).decode_utf8().map_err(|_| AddressError::BadAnchor)?;
+    if anchor.is_empty() || anchor.contains(char::is_whitespace) {
         return Err(AddressError::BadAnchor);
     }
-    Ok((path, anchor.map(str::to_owned)))
+    Ok(anchor.into_owned())
 }
 
 fn split_page(path: &str) -> Result<(Id, Option<PageId>), InvalidValue> {

@@ -58,3 +58,12 @@ fn bad_addresses_say_what_is_wrong() {
         assert!(error.contains(message), "{address}: {error}");
     }
 }
+
+#[test]
+fn percent_encoded_anchors_are_decoded() {
+    assert_eq!(parse("leaf://a/b#c%C3%A0i").unwrap(), parse("leaf://a/b#cài").unwrap());
+    assert_eq!(parse("space://s/a#c%C3%A0i").unwrap(), parse("space://s/a#cài").unwrap());
+    for address in ["leaf://a#b%20c", "leaf://a#%FF"] {
+        assert_eq!(parse(address), Err(AddressError::BadAnchor), "{address}");
+    }
+}

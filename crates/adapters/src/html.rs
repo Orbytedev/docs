@@ -136,14 +136,18 @@ impl Sanitizer {
         let opens = tag.kind == TagKind::StartTag;
         if let Some(removing) = &mut self.removing {
             if removing.tag == name {
-                removing.depth = if opens { removing.depth + 1 } else { removing.depth - 1 };
+                removing.depth = match (opens, tag.self_closing) {
+                    (true, true) => removing.depth,
+                    (true, false) => removing.depth + 1,
+                    (false, _) => removing.depth - 1,
+                };
                 if removing.depth == 0 {
                     self.removing = None;
                 }
             }
         } else if !ALLOWED_TAGS.contains(&name.as_str()) {
             if opens {
-                self.remove(name, line, report);
+                self.remove(name, tag.self_closing, line, report);
             }
         } else if opens {
             self.open_tag(name, &tag.attrs, line, clean, report);
@@ -152,10 +156,10 @@ impl Sanitizer {
         }
     }
 
-    fn remove(&mut self, tag: String, line: u32, report: &mut impl Report) {
+    fn remove(&mut self, tag: String, self_closing: bool, line: u32, report: &mut impl Report) {
         let problem = if tag == "img" { Problem::Image } else { Problem::RemovedTag(tag.clone()) };
         report.problem(line, problem);
-        if TAGS_REMOVED_WITH_CONTENT.contains(&tag.as_str()) {
+        if !self_closing && TAGS_REMOVED_WITH_CONTENT.contains(&tag.as_str()) {
             self.removing = Some(Removing { tag, depth: 1, line });
         }
     }
@@ -244,7 +248,9 @@ impl TokenSink for Tokens {
 
     fn process_token(&self, token: Token, line: u64) -> TokenSinkResult<()> {
         let next = match &token {
-            Token::TagToken(tag) if tag.kind == TagKind::StartTag => after_start_tag(&tag.name),
+            Token::TagToken(tag) if tag.kind == TagKind::StartTag && !tag.self_closing => {
+                after_start_tag(&tag.name)
+            }
             _ => TokenSinkResult::Continue,
         };
         let line = u32::try_from(line.saturating_sub(1)).unwrap_or(u32::MAX);

@@ -17,7 +17,8 @@ pub fn parse_site_url(url: &str) -> Option<Ref> {
     let segments: Vec<_> =
         split_at_any(path, "?").0.split('/').filter(|part| !part.is_empty()).collect();
     let address = match segments.as_slice() {
-        [] => return None,
+        [] | ["d"] => return None,
+        ["d", docleaf] => format!("leaf://{docleaf}{anchor}"),
         ["d", docleaf, _, page @ ..] | [_, _, docleaf, page @ ..] => {
             format!("leaf://{}{anchor}", [&[*docleaf], page].concat().join("/"))
         }

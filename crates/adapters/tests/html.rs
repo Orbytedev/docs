@@ -145,3 +145,16 @@ fn html_links_and_images_must_be_checkable() {
         assert_eq!(body(markdown).problems, [problem], "{markdown}");
     }
 }
+
+#[test]
+fn self_closing_tags_do_not_remove_what_follows() {
+    for (markdown, tag) in [
+        ("\n<div><svg/>x</div>\n", "svg"),
+        ("\n<div><iframe />x</div>\n", "iframe"),
+        ("\n<div><svg><svg/></svg>x</div>\n", "svg"),
+    ] {
+        let body = body(markdown);
+        assert_eq!(body.content, json!([html("<div>x</div>")]), "{markdown}");
+        assert_eq!(body.problems, [format!("warning docs/p.md:3 HTML tag <{tag}> was removed")]);
+    }
+}

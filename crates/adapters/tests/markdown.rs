@@ -351,3 +351,32 @@ fn many_tabs_are_not_nesting() {
     let markdown = ":::tabs\n".to_owned() + &":::tab A\nx\n".repeat(80) + ":::";
     assert_eq!(content(&markdown)[0]["tabs"].as_array().unwrap().len(), 80);
 }
+
+#[test]
+fn many_stray_tabs_are_an_error_and_keep_their_content() {
+    let markdown = ":::tab A\nx\n\n".repeat(20_000) + ":::";
+    let body = body(&markdown);
+    assert_eq!(body.problems, ["error docs/p.md:2 :::tab must be inside :::tabs"]);
+    assert_eq!(body.content.as_array().unwrap().len(), 20_000);
+}
+
+#[test]
+fn tabs_with_shorter_fences_than_the_tab_before_are_kept() {
+    let markdown = "::::::tabs\n::::tab A\na\n\n:::tab B\nb\n:::\n:::tab C\nc\n:::\n::::\n::::tab D\nd\n::::\n::::::";
+    assert_eq!(
+        content(markdown),
+        json!([{ "type": "tabs", "tabs": [tab("A", "a"), tab("B", "b"), tab("C", "c"), tab("D", "d")] }])
+    );
+}
+
+#[test]
+fn end_of_a_tab_does_not_close_longer_tabs() {
+    let body = body("::::tabs\n:::tab A\na\n:::");
+    assert_eq!(body.problems, ["error docs/p.md:2 :::tabs is not closed"]);
+}
+
+#[test]
+fn page_with_an_uppercase_extension_is_an_error() {
+    let adapted = read(&[("docs/a.md", b"# A"), ("docs/b.MD", b"# B")]);
+    assert_eq!(problems(&adapted), ["error docs/b.MD:1 the file extension must be lowercase .md"]);
+}

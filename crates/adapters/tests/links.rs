@@ -95,8 +95,8 @@ fn wrong_links_are_errors_and_keep_their_text() {
         ("leaf:boot", "\"leaf:boot\": write leaf:// with two slashes"),
         ("sym://api", "\"sym://api\": write a symbol as sym://<docleaf>/<name>"),
         ("", "the link has no address"),
-        ("#", "\"#\": the part after # is empty or has spaces"),
-        ("a.md#b%20c", "\"a.md#b%20c\": the part after # is empty or has spaces"),
+        ("#", "\"#\": the part after # is empty, has spaces or is not UTF-8"),
+        ("a.md#b%20c", "\"a.md#b%20c\": the part after # is empty, has spaces or is not UTF-8"),
         ("../../a.md", "\"../../a.md\" leaves the source directory"),
         ("../other/a.md", "\"../other/a.md\" leaves the source directory"),
         ("/a.md", "\"/a.md\" must be a relative path"),
@@ -147,4 +147,18 @@ fn broken_example_reports_what_can_be_seen_without_other_docleafs() {
     let adapted = read(&[("docs/index.md", markdown)]);
     let lines: Vec<_> = adapted.diagnostics.iter().map(|d| d.source.line).collect();
     assert_eq!(lines, [9, 10]);
+}
+
+#[test]
+fn text_that_looks_like_a_broken_link_is_a_warning() {
+    let body =
+        body("one\n[*x*](my page.md) and [y][missing]\n`a[i][j]` \n\n| [z](a b.md) |\n| --- |\n");
+    assert_eq!(
+        body.problems,
+        [
+            "warning docs/p.md:3 this text looks like a link but is not one",
+            "warning docs/p.md:3 this text looks like a link but is not one",
+            "warning docs/p.md:6 this text looks like a link but is not one",
+        ]
+    );
 }

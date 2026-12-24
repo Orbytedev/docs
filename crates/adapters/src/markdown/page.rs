@@ -238,46 +238,53 @@ impl Reader<'_, '_> {
 
     fn directive(&mut self, node: Node, directive: Directive, blocks: &mut Vec<Block>) {
         match directive {
-            Directive::Tabs => {
-                if !self.is_closed(node) {
-                    self.error(node, ":::tabs is not closed", "end the tabs with :::");
-                }
-                let mut tabs = Vec::new();
-                for child in node.children() {
-                    if is_tab(child) {
-                        self.tabs(child, &mut tabs);
-                    } else {
-                        self.error(
-                            child,
-                            "only :::tab can be directly inside :::tabs",
-                            "start a tab with :::tab <title>",
-                        );
-                    }
-                }
-                if node.first_child().is_none() {
-                    self.error(node, ":::tabs has no :::tab", "start a tab with :::tab <title>");
-                }
-                blocks.push(Block::Tabs { tabs });
-                return;
-            }
-            Directive::Tab { .. } => self.error(
-                node,
-                ":::tab must be inside :::tabs",
-                "write one ::: after the last tab, or use ::::tabs to close each tab with :::",
-            ),
-            Directive::Unknown { info } if info.is_empty() => {
-                self.error(node, "::: does not close anything", "remove this line");
+            Directive::Tabs => blocks.push(self.tabs(node)),
+            Directive::Tab { .. } => {
+                self.error(
+                    node,
+                    ":::tab must be inside :::tabs",
+                    "write one ::: after the last tab, or use ::::tabs to close each tab with :::",
+                );
+                blocks.extend(self.tab_and_following(node).into_iter().flat_map(|t| t.children));
             }
             Directive::Unknown { info } => {
-                self.error(node, &format!("unknown block :::{info}"), "only :::tabs is supported");
+                if info.is_empty() {
+                    self.error(node, "::: does not close anything", "remove this line");
+                } else {
+                    let message = format!("unknown block :::{info}");
+                    self.error(node, &message, "only :::tabs is supported");
+                }
+                blocks.extend(self.blocks(node.children()));
             }
         }
-        blocks.extend(self.blocks(node.children()));
     }
 
-    fn tabs(&mut self, first: Node, tabs: &mut Vec<Tab>) {
-        let mut next = Some(first);
-        while let Some(node) = next {
+    fn tabs(&mut self, node: Node) -> Block {
+        if !self.is_closed(node) {
+            self.error(node, ":::tabs is not closed", "end the tabs with the same number of :");
+        }
+        if node.first_child().is_none() {
+            self.error(node, ":::tabs has no :::tab", "start a tab with :::tab <title>");
+        }
+        let mut tabs = Vec::new();
+        for child in node.children() {
+            if is_tab(child) {
+                tabs.extend(self.tab_and_following(child));
+            } else {
+                self.error(
+                    child,
+                    "only :::tab can be directly inside :::tabs",
+                    "start a tab with :::tab <title>",
+                );
+            }
+        }
+        Block::Tabs { tabs }
+    }
+
+    fn tab_and_following(&mut self, first: Node) -> Vec<Tab> {
+        let mut tabs = Vec::new();
+        let mut waiting = vec![first];
+        while let Some(node) = waiting.pop() {
             if let Some(Directive::Tab { title }) = directive(node) {
                 if title.is_empty() {
                     self.error(node, ":::tab has no title", "write :::tab <title>");
@@ -285,23 +292,43 @@ impl Reader<'_, '_> {
                 let children = self.blocks(node.children().filter(|child| !is_tab(child)));
                 tabs.push(Tab { title, children });
             }
-            next = node.children().find(|child| is_tab(child));
+            waiting.extend(node.reverse_children().filter(|child| is_tab(child)));
         }
+        tabs
     }
 
-    fn is_closed(&self, directive: Node) -> bool {
-        let position = directive.data().sourcepos;
-        let last = self.lines.get(position.end.line - 1).map_or("", |line| line.trim_end());
+    fn is_closed(&self, node: Node) -> bool {
+        let data = node.data();
+        let NodeValue::BlockDirective(directive) = &data.value else {
+            return false;
+        };
+        let last = self.lines.get(data.sourcepos.end.line - 1).map_or("", |line| line.trim_end());
         let before = last.trim_end_matches(':');
-        position.end.line > position.start.line
-            && last.len() >= before.len() + 3
+        data.sourcepos.end.line > data.sourcepos.start.line
+            && last.len() - before.len() >= directive.fence_length
             && before.chars().all(|c| c.is_whitespace() || c == '>')
     }
 
     fn inlines(&mut self, parent: Node) -> Vec<Inline> {
         let mut inlines = Vec::new();
         let mut sanitizer = Sanitizer::default();
+        let mut last_character = None;
         for node in parent.children() {
+            if let NodeValue::Text(text) = &node.data().value {
+                let text: String = last_character.into_iter().chain(text.chars()).collect();
+                last_character = text.chars().last();
+                for _ in 0..count_broken_links(&text) {
+                    self.report(
+                        Diagnostic::warning(
+                            self.position(node),
+                            "this text looks like a link but is not one",
+                        )
+                        .suggest("check the address, or write code between backticks"),
+                    );
+                }
+            } else {
+                last_character = None;
+            }
             if let NodeValue::HtmlInline(html) = &node.data().value {
                 let value = sanitizer.fragment(html, line(node), self);
                 if !value.is_empty() {
@@ -468,6 +495,10 @@ fn note_kind(alert: AlertType) -> Option<NoteKind> {
         AlertType::Caution => NoteKind::Danger,
         _ => return None,
     })
+}
+
+fn count_broken_links(text: &str) -> usize {
+    text.matches("](").count() + text.matches("][").count()
 }
 
 fn push_text(inlines: &mut Vec<Inline>, text: &str) {

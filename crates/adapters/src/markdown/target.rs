@@ -46,12 +46,13 @@ impl Source<'_> {
 
     fn page_target(&self, file: &str, url: &str) -> Result<Ref, BadTarget> {
         let (path, anchor) = match url.split_once('#') {
-            Some((path, anchor)) => (path, Some(decode(anchor)?)),
+            Some((path, anchor)) => {
+                let anchor = suds_link::decode_anchor(anchor)
+                    .map_err(|error| BadTarget::new(format!("{url:?}: {error}")))?;
+                (path, Some(anchor))
+            }
             None => (url, None),
         };
-        if anchor.as_ref().is_some_and(|a| a.is_empty() || a.contains(char::is_whitespace)) {
-            return Err(BadTarget::new(format!("{url:?}: {}", AddressError::BadAnchor)));
-        }
         let path = if path.is_empty() { file.to_owned() } else { page_path(file, url, path)? };
         let name = self.page_name(&path).ok_or_else(|| leaves_source(url))?;
         let page = PageId::new(name).map_err(|error| BadTarget::new(error.to_string()))?;
@@ -71,13 +72,14 @@ impl Source<'_> {
                 .suggest("use avif, gif, jpeg, jpg, png, svg or webp"));
         }
         if !self.assets.contains_key(&path) {
-            let contents = files::read(self.root, &path).map_err(|error| match error {
-                FileError::Outside => outside(),
-                FileError::NotFound => BadTarget::new(format!("image {url:?} does not exist")),
-                FileError::Io(error) => {
-                    BadTarget::new(format!("cannot read image {url:?}: {error}"))
-                }
-            })?;
+            let contents =
+                files::read_exact_name(self.root, &path).map_err(|error| match error {
+                    FileError::Outside => outside(),
+                    FileError::NotFound => BadTarget::new(format!("image {url:?} does not exist")),
+                    FileError::Io(error) => {
+                        BadTarget::new(format!("cannot read image {url:?}: {error}"))
+                    }
+                })?;
             self.assets.insert(path.clone(), contents);
         }
         Ok(path)

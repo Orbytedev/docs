@@ -40,3 +40,35 @@ pub(crate) fn locate(root: &Path, path: &str) -> Result<PathBuf, FileError> {
 pub(crate) fn read(root: &Path, path: &str) -> Result<Vec<u8>, FileError> {
     Ok(fs::read(locate(root, path)?)?)
 }
+
+pub(crate) fn read_exact_name(root: &Path, path: &str) -> Result<Vec<u8>, FileError> {
+    let contents = read(root, path)?;
+    if has_exact_name(root, path)? { Ok(contents) } else { Err(FileError::NotFound) }
+}
+
+fn has_exact_name(root: &Path, path: &str) -> io::Result<bool> {
+    let mut dir = root.to_owned();
+    for part in path.split('/') {
+        let mut names = fs::read_dir(&dir)?.filter_map(Result::ok).map(|entry| entry.file_name());
+        if !names.any(|name| name == part) {
+            return Ok(false);
+        }
+        dir.push(part);
+    }
+    Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_must_match_the_case_on_every_system() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir(dir.path().join("img")).unwrap();
+        fs::write(dir.path().join("img/a.png"), b"").unwrap();
+        for (path, matches) in [("img/a.png", true), ("img/A.png", false), ("Img/a.png", false)] {
+            assert_eq!(has_exact_name(dir.path(), path).unwrap(), matches, "{path}");
+        }
+    }
+}

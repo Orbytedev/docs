@@ -111,6 +111,8 @@ impl Source<'_> {
                 }
             } else if name.ends_with(".md") {
                 found.push(path);
+            } else if name.to_ascii_lowercase().ends_with(".md") {
+                self.file_error(&path, "the file extension must be lowercase .md");
             }
         }
     }
