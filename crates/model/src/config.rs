@@ -4,7 +4,7 @@ use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::{Id, SchemaVersion, Version};
+use crate::{Id, PageAddress, SchemaVersion, Version};
 
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
@@ -29,6 +29,12 @@ pub struct Docleaf {
     pub primary_docspace: Option<Id>,
     #[schemars(length(min = 1))]
     pub sources: Vec<Source>,
+    /// Former names of pages and anchors, each with its new name, so that old
+    /// links keep working. A page becomes a page, such as `old-format: 02-format`.
+    /// An anchor stays on its page, such as
+    /// `"02-format#head": "02-format#header"`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub aliases: BTreeMap<PageAddress, PageAddress>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -39,6 +45,10 @@ pub struct Source {
     /// Relative to `docleaf.yaml`. A directory for Markdown, a Doxyfile for
     /// Doxygen, a ditamap for DITA.
     pub path: String,
+    /// Chip that this source documents. Links pick it with
+    /// `sym://<docleaf>/<name>?chip=<chip>`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chip: Option<Id>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -77,6 +87,13 @@ impl Docleaf {
     pub fn from_yaml(text: &str) -> Result<Self, ConfigError> {
         Ok(serde_saphyr::from_str(text)?)
     }
+
+    /// The chip of the whole docleaf: `None` unless every source has the same one.
+    pub fn chip(&self) -> Option<&Id> {
+        let (first, rest) = self.sources.split_first()?;
+        let chip = first.chip.as_ref()?;
+        rest.iter().all(|source| source.chip.as_ref() == Some(chip)).then_some(chip)
+    }
 }
 
 impl Docspace {
@@ -89,30 +106,31 @@ impl Docspace {
 
     /// Every docleaf in the menu, at any depth, with its version.
     pub fn docleafs(&self) -> Result<BTreeMap<Id, Version>, ConfigError> {
-        fn collect(
-            items: &[NavItem],
-            found: &mut BTreeMap<Id, Version>,
-        ) -> Result<(), ConfigError> {
-            for item in items {
-                match item {
-                    NavItem::Group { items, .. } => collect(items, found)?,
-                    NavItem::Leaf { leaf, version } => {
-                        let first = found.entry(leaf.clone()).or_insert_with(|| version.clone());
-                        if first != version {
-                            return Err(ConfigError::ConflictingVersions {
-                                docleaf: leaf.clone(),
-                                first: first.clone(),
-                                second: version.clone(),
-                            });
-                        }
+        docleafs_in(&self.nav)
+    }
+}
+
+pub(crate) fn docleafs_in(nav: &[NavItem]) -> Result<BTreeMap<Id, Version>, ConfigError> {
+    fn collect(items: &[NavItem], found: &mut BTreeMap<Id, Version>) -> Result<(), ConfigError> {
+        for item in items {
+            match item {
+                NavItem::Group { items, .. } => collect(items, found)?,
+                NavItem::Leaf { leaf, version } => {
+                    let first = found.entry(leaf.clone()).or_insert_with(|| version.clone());
+                    if first != version {
+                        return Err(ConfigError::ConflictingVersions {
+                            docleaf: leaf.clone(),
+                            first: first.clone(),
+                            second: version.clone(),
+                        });
                     }
                 }
             }
-            Ok(())
         }
-
-        let mut found = BTreeMap::new();
-        collect(&self.nav, &mut found)?;
-        Ok(found)
+        Ok(())
     }
+
+    let mut found = BTreeMap::new();
+    collect(nav, &mut found)?;
+    Ok(found)
 }

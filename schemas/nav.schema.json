@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Nav",
+  "description": "Contents of `nav.json`: the menu inside a docleaf.",
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/NavPage"
+      }
+    },
+    "schema": {
+      "$ref": "#/$defs/SchemaVersion"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "items"
+  ],
+  "$defs": {
+    "NavPage": {
+      "type": "object",
+      "properties": {
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NavPage"
+          }
+        },
+        "page": {
+          "$ref": "#/$defs/PageId"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "page",
+        "title"
+      ]
+    },
+    "PageId": {
+      "description": "Expected a relative path of letters, digits, dots, hyphens and underscores.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$"
+    },
+    "SchemaVersion": {
+      "description": "Format version of this file.",
+      "const": 1
+    }
+  }
+}

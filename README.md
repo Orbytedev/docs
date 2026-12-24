@@ -9,7 +9,7 @@ Thiết kế đầy đủ: [SUDS v2: thiết kế bản 1.0](https://claude.ai/a
 
 | Thư mục | Nội dung | Trạng thái |
 | --- | --- | --- |
-| `schemas/` | JSON Schema của docleaf, docspace, manifest, trang và xref | Có |
+| `schemas/` | JSON Schema của `docleaf.yaml`, `docspace.yaml`, `docspace.lock` và các file JSON trong package | Có |
 | `crates/model` | Kiểu dữ liệu chung, là nguồn sinh ra `schemas/` | Có |
 | `crates/link` | Đọc `leaf://`, `space://`, `sym://` và chọn đích | Có |
 | `crates/adapters` | Markdown, Doxygen, DITA | Khung |

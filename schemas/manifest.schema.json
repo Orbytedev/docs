@@ -5,6 +5,7 @@
   "type": "object",
   "properties": {
     "chip": {
+      "description": "Present only when every source is for this chip.",
       "anyOf": [
         {
           "$ref": "#/$defs/Id"

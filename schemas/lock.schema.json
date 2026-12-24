@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Lock",
+  "description": "Contents of `docspace.lock`: everything needed to show a published docspace.\nThe CLI writes it.",
+  "type": "object",
+  "properties": {
+    "docleafs": {
+      "description": "Every docleaf in the menu.",
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[a-z0-9]+(-[a-z0-9]+)*$": {
+          "$ref": "#/$defs/LockedDocleaf"
+        }
+      }
+    },
+    "id": {
+      "$ref": "#/$defs/Id"
+    },
+    "nav": {
+      "description": "Menu copied from `docspace.yaml`, so that a rollback restores it too.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/NavItem"
+      }
+    },
+    "schema": {
+      "$ref": "#/$defs/SchemaVersion"
+    },
+    "uses": {
+      "description": "Versions of other docspaces released together with this one. Links try\nthem in this order, so it is a list: many JSON readers lose the order of\nkeys in an object.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/LockedDocspace"
+      }
+    },
+    "version": {
+      "$ref": "#/$defs/Version"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "version",
+    "nav",
+    "docleafs"
+  ],
+  "$defs": {
+    "Id": {
+      "description": "Expected lowercase letters, digits and single hyphens.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "LockedDocleaf": {
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "SHA-256 of `manifest.json`, which holds the hash of every other file in\nthe package.",
+          "$ref": "#/$defs/Sha256"
+        },
+        "version": {
+          "$ref": "#/$defs/Version"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "package"
+      ]
+    },
+    "LockedDocspace": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "version": {
+          "$ref": "#/$defs/Version"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version"
+      ]
+    },
+    "NavItem": {
+      "description": "An entry in the menu: a group of entries or a docleaf.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/NavItem"
+              }
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "title",
+            "items"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "leaf": {
+              "$ref": "#/$defs/Id"
+            },
+            "version": {
+              "$ref": "#/$defs/Version"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "leaf",
+            "version"
+          ]
+        }
+      ]
+    },
+    "SchemaVersion": {
+      "description": "Format version of this file.",
+      "const": 1
+    },
+    "Sha256": {
+      "description": "Expected 64 lowercase hex digits.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "Version": {
+      "description": "Expected letters, digits, dots, hyphens and underscores, other than \"latest\".",
+      "type": "string",
+      "not": {
+        "const": "latest"
+      },
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    }
+  }
+}

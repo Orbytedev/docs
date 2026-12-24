@@ -7,3 +7,6 @@ primary_docspace: zigbee
 sources:
   - type: markdown
     path: docs/
+aliases:
+  old-format: 02-format
+  "02-format#head": "02-format#header"

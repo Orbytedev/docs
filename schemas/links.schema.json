@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Links",
+  "description": "Contents of `links.json`: every link in the pages of a docleaf, used to find\nwhat links to a page.",
+  "type": "object",
+  "properties": {
+    "links": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PageLink"
+      }
+    },
+    "schema": {
+      "$ref": "#/$defs/SchemaVersion"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "links"
+  ],
+  "$defs": {
+    "Id": {
+      "description": "Expected lowercase letters, digits and single hyphens.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "PageId": {
+      "description": "Expected a relative path of letters, digits, dots, hyphens and underscores.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$"
+    },
+    "PageLink": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "description": "Page that contains the link.",
+          "$ref": "#/$defs/PageId"
+        },
+        "ref": {
+          "$ref": "#/$defs/Ref"
+        },
+        "source": {
+          "$ref": "#/$defs/SourcePos"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "page",
+        "ref",
+        "source"
+      ]
+    },
+    "Ref": {
+      "description": "Where a link points, before a target is picked for the docspace being read.\n\n`Display` writes the address form used in `data-ref`, such as\n`leaf://bootloader-guide/02-format#header`.",
+      "oneOf": [
+        {
+          "description": "`leaf://<docleaf>/<page>#<anchor>`",
+          "type": "object",
+          "properties": {
+            "anchor": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "kind": {
+              "type": "string",
+              "const": "leaf"
+            },
+            "leaf": {
+              "$ref": "#/$defs/Id"
+            },
+            "page": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/PageId"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "leaf"
+          ]
+        },
+        {
+          "description": "`space://<docspace>@<version>/<docleaf>/<page>#<anchor>`",
+          "type": "object",
+          "properties": {
+            "anchor": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "kind": {
+              "type": "string",
+              "const": "space"
+            },
+            "leaf": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "page": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/PageId"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "space": {
+              "$ref": "#/$defs/Id"
+            },
+            "version": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Version"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "space"
+          ]
+        },
+        {
+          "description": "`sym://<docleaf>/<name>?chip=<chip>`",
+          "type": "object",
+          "properties": {
+            "chip": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Id"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "kind": {
+              "type": "string",
+              "const": "sym"
+            },
+            "leaf": {
+              "$ref": "#/$defs/Id"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "leaf",
+            "name"
+          ]
+        },
+        {
+          "description": "A link out of the docs, kept as written.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "external"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "url"
+          ]
+        }
+      ]
+    },
+    "SchemaVersion": {
+      "description": "Format version of this file.",
+      "const": 1
+    },
+    "SourcePos": {
+      "description": "Place in the source, shown in link errors.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "line"
+      ]
+    },
+    "Version": {
+      "description": "Expected letters, digits, dots, hyphens and underscores, other than \"latest\".",
+      "type": "string",
+      "not": {
+        "const": "latest"
+      },
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    }
+  }
+}
