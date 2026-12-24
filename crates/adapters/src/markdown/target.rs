@@ -84,9 +84,22 @@ impl Source<'_> {
                         BadTarget::new(format!("cannot read image {url:?}: {error}"))
                     }
                 })?;
+            let contents = if extension.eq_ignore_ascii_case("svg") {
+                with_line_feeds(contents)
+            } else {
+                contents
+            };
+            self.files.insert(path.clone());
             self.assets.insert(path.clone(), contents);
         }
         Ok(path)
+    }
+}
+
+fn with_line_feeds(contents: Vec<u8>) -> Vec<u8> {
+    match String::from_utf8(contents) {
+        Ok(text) => text.replace("\r\n", "\n").into_bytes(),
+        Err(error) => error.into_bytes(),
     }
 }
 

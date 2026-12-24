@@ -1,8 +1,8 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 use std::fs;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 use sha2::{Digest, Sha256 as Hasher};
@@ -36,7 +36,7 @@ impl Package {
 
     pub(super) fn write(&self, out: &Path, target: &Path) -> Result<(), Problem> {
         let replaces = target.symlink_metadata().is_ok();
-        if replaces && !target.join("manifest.json").is_file() {
+        if replaces && !is_package(target) {
             return Err(Problem::error(format!(
                 "{} exists but is not a package",
                 target.display()
@@ -76,6 +76,19 @@ impl Package {
     }
 }
 
+pub(super) fn all_in(out: &Path) -> Vec<PathBuf> {
+    let entries = |dir: &Path| fs::read_dir(dir).into_iter().flatten().flatten();
+    entries(out)
+        .flat_map(|docleaf| entries(&docleaf.path()))
+        .map(|version| version.path())
+        .filter(|path| is_package(path))
+        .collect()
+}
+
+fn is_package(path: &Path) -> bool {
+    path.join("manifest.json").is_file()
+}
+
 fn write_file(path: &Path, contents: &[u8]) -> io::Result<()> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
@@ -93,13 +106,21 @@ fn hash(contents: &[u8]) -> Sha256 {
 
 pub(super) fn case_conflicts<'a>(names: impl Iterator<Item = &'a str>) -> Vec<Problem> {
     let mut seen: BTreeMap<String, &str> = BTreeMap::new();
+    let mut reported = BTreeSet::new();
     let mut problems = Vec::new();
     for name in names {
-        if let Some(first) = seen.insert(name.to_lowercase(), name) {
-            problems.push(
-                Problem::error(format!("{first:?} and {name:?} differ only in case"))
-                    .help("some systems cannot store both, rename one of them"),
-            );
+        let ends = name.match_indices('/').map(|(end, _)| end).chain([name.len()]);
+        for path in ends.map(|end| &name[..end]) {
+            let first = *seen.entry(path.to_lowercase()).or_insert(path);
+            if first != path {
+                if reported.insert(path) {
+                    problems.push(
+                        Problem::error(format!("{first:?} and {path:?} differ only in case"))
+                            .help("some systems cannot store both, rename one of them"),
+                    );
+                }
+                break;
+            }
         }
     }
     problems
@@ -111,14 +132,22 @@ mod tests {
 
     #[test]
     fn names_that_differ_only_in_case_are_errors() {
-        let names = ["assets/A/i.png", "assets/a/i.png", "pages/P.json", "pages/q.json"];
-        let problems: Vec<_> =
-            case_conflicts(names.into_iter()).iter().map(ToString::to_string).collect();
+        let conflicts = |names: &[&str]| -> Vec<String> {
+            case_conflicts(names.iter().copied()).iter().map(ToString::to_string).collect()
+        };
+        let problem = |first: &str, second: &str| {
+            format!(
+                "error: \"{first}\" and \"{second}\" differ only in case\n  help: some systems cannot store both, rename one of them"
+            )
+        };
         assert_eq!(
-            problems,
-            [
-                "error: \"assets/A/i.png\" and \"assets/a/i.png\" differ only in case\n  help: some systems cannot store both, rename one of them"
-            ]
+            conflicts(&["pages/P.json", "pages/p.json", "pages/q.json"]),
+            [problem("pages/P.json", "pages/p.json")]
         );
+        assert_eq!(
+            conflicts(&["assets/Img/a.png", "assets/img/b.png", "assets/img/c.png"]),
+            [problem("assets/Img", "assets/img")]
+        );
+        assert_eq!(conflicts(&["assets/a/x.png", "assets/a/y.png"]), Vec::<String>::new());
     }
 }

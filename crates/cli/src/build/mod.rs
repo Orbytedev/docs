@@ -2,7 +2,7 @@ mod git;
 mod index;
 mod package;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -33,8 +33,11 @@ pub(crate) fn run(root: &Path, out: &Path) -> ExitCode {
 fn build(root: &Path, out: &Path, problems: &mut Vec<Problem>) -> Option<(Docleaf, PathBuf)> {
     let docleaf = keep(read_config(root), problems)?;
     let target = out.join(docleaf.id.as_str()).join(docleaf.version.as_str());
-    let git = keep(git::read(root, &target), problems);
+    let git = keep(git::read(root, out), problems);
     let content = read_sources(root, &docleaf, problems);
+    if git.is_some() {
+        warn_about_ignored_files(root, &content.files, problems);
+    }
     let package = assemble(&docleaf, content, problems);
     let checkout = git?;
     if checkout.has_changes {
@@ -51,6 +54,17 @@ fn build(root: &Path, out: &Path, problems: &mut Vec<Problem>) -> Option<(Doclea
 
 fn keep<T>(result: Result<T, Problem>, problems: &mut Vec<Problem>) -> Option<T> {
     result.map_err(|problem| problems.push(problem)).ok()
+}
+
+fn warn_about_ignored_files(root: &Path, files: &BTreeSet<String>, problems: &mut Vec<Problem>) {
+    let Some(ignored) = keep(git::ignored_files(root), problems) else { return };
+    for file in files.iter().filter(|file| ignored.contains(Path::new(file))) {
+        problems.push(
+            Problem::warning("git ignores this file, but it is in the package")
+                .at(file)
+                .help("commit it with git add --force, or remove it"),
+        );
+    }
 }
 
 fn read_config(root: &Path) -> Result<Docleaf, Problem> {
@@ -71,6 +85,7 @@ fn read_sources(root: &Path, docleaf: &Docleaf, problems: &mut Vec<Problem>) -> 
         pages: Vec::new(),
         nav: Nav { schema: SchemaVersion, items: Vec::new() },
         assets: Vec::new(),
+        files: BTreeSet::from([CONFIG.to_owned()]),
         diagnostics: Vec::new(),
     };
     let mut origins: BTreeMap<PageId, &str> = BTreeMap::new();
@@ -91,6 +106,7 @@ fn read_sources(root: &Path, docleaf: &Docleaf, problems: &mut Vec<Problem>) -> 
         all.pages.extend(read.pages);
         all.nav.items.extend(read.nav.items);
         all.assets.extend(read.assets);
+        all.files.extend(read.files);
     }
     all
 }

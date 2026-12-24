@@ -259,7 +259,7 @@ fn docleaf_outside_git_is_an_error() {
     checkout.git(&["remote", "add", "origin", "/home/me/token"]);
     assert_eq!(
         failure(&checkout),
-        "error: the git remote \"origin\" is not the address of a server\n  help: the package records where its source is, use an https:// or ssh address\n"
+        "error: the git remote \"origin\" is not the address of a server\n  help: the package records where its source is, use an https:// or ssh address, and write / and @ in a password as %2F and %40\n"
     );
 }
 
@@ -292,6 +292,58 @@ fn uncommitted_changes_are_a_warning() {
     checkout.commit();
     checkout.write("leaf/docs/p.md", "# Changed");
     assert_eq!(build(), warning);
+}
+
+#[test]
+fn packages_of_other_versions_are_not_uncommitted_changes() {
+    for out in ["dist", ".", "docs"] {
+        let checkout = Checkout::new(&[("docleaf.yaml", &markdown_config()), ("docs/p.md", "# P")]);
+        let build = || {
+            let run = checkout.docs(&["build", ".", "--out", out]);
+            assert_eq!(run.code, Some(0), "{}", run.stderr);
+            run.stderr
+        };
+        assert_eq!(build(), "", "{out}");
+        checkout.write("docleaf.yaml", &markdown_config().replace("1.0", "1.1"));
+        checkout.git(&["commit", "--quiet", "--all", "--message", "Version 1.1"]);
+        assert_eq!(build(), "", "{out}");
+        checkout.write("docs/new.md", "# New");
+        assert!(build().starts_with("warning: the docleaf has changes"), "{out}");
+    }
+}
+
+#[test]
+fn ignored_files_in_the_package_are_warnings() {
+    let checkout = Checkout::new(&[
+        (".gitignore", "draft.*\n.DS_Store\n"),
+        ("docleaf.yaml", &markdown_config()),
+        ("docs/p.md", "# P\n\n![](draft.png)"),
+        ("docs/draft.md", "# Draft"),
+        ("docs/draft.png", "png"),
+        ("docs/draft.txt", "not in the package"),
+        ("docs/.DS_Store", ""),
+    ]);
+    let run = checkout.build();
+    let help = "help: commit it with git add --force, or remove it";
+    assert_eq!(
+        (run.code, run.stderr),
+        (
+            Some(0),
+            format!(
+                "warning: git ignores this file, but it is in the package\n  --> docs/draft.md\n  {help}\n\
+                 warning: git ignores this file, but it is in the package\n  --> docs/draft.png\n  {help}\n"
+            )
+        )
+    );
+}
+
+#[test]
+fn remote_can_use_a_shortcut_from_the_git_config() {
+    let checkout = Checkout::new(&[("docleaf.yaml", &markdown_config()), ("docs/p.md", "# P")]);
+    checkout.git(&["config", "url.https://github.com/.insteadOf", "gh:"]);
+    checkout.git(&["remote", "set-url", "origin", "gh:example/docs"]);
+    let package = checkout.build_package();
+    assert_eq!(json(&package, "manifest.json")["git"]["repository"], REMOTE);
 }
 
 #[test]

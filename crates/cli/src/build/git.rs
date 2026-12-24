@@ -1,9 +1,11 @@
+use std::collections::BTreeSet;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use suds_model::Git;
 
+use super::package;
 use crate::problem::Problem;
 
 pub(super) struct Checkout {
@@ -11,7 +13,7 @@ pub(super) struct Checkout {
     pub(super) has_changes: bool,
 }
 
-pub(super) fn read(root: &Path, package: &Path) -> Result<Checkout, Problem> {
+pub(super) fn read(root: &Path, out: &Path) -> Result<Checkout, Problem> {
     let inside = git(root, &["rev-parse", "--is-inside-work-tree"])?;
     if !inside.status.success() {
         let message = format!("the docleaf is not in a git repository: {}", first_error(&inside));
@@ -23,29 +25,44 @@ pub(super) fn read(root: &Path, package: &Path) -> Result<Checkout, Problem> {
         return Err(Problem::error("the git repository has no commits")
             .help("the package records the commit it is built from"));
     }
-    let remote = git(root, &["config", "--get", "remote.origin.url"])?;
+    let remote = git(root, &["remote", "get-url", "origin"])?;
     if !remote.status.success() {
         return Err(Problem::error("the git repository has no remote \"origin\"")
             .help("the package records where its source is, run git remote add origin <url>"));
     }
     let repository = repository_url(&text(&remote.stdout)).ok_or_else(|| {
         Problem::error("the git remote \"origin\" is not the address of a server")
-            .help("the package records where its source is, use an https:// or ssh address")
+            .help("the package records where its source is, use an https:// or ssh address, and write / and @ in a password as %2F and %40")
     })?;
     let git = Git { repository, commit: text(&commit.stdout) };
-    Ok(Checkout { git, has_changes: has_changes(root, package)? })
+    Ok(Checkout { git, has_changes: has_changes(root, out)? })
 }
 
-fn has_changes(root: &Path, package: &Path) -> Result<bool, Problem> {
-    let mut args = vec!["status", "--porcelain", "--untracked-files=normal", "--", "."];
-    let exclude = path_inside(root, package).map(|path| format!(":(exclude,literal){path}"));
-    args.extend(exclude.as_deref());
+fn has_changes(root: &Path, out: &Path) -> Result<bool, Problem> {
+    let excluded: Vec<_> = package::all_in(out)
+        .iter()
+        .filter_map(|package| path_inside(root, package))
+        .map(|path| format!(":(exclude,literal){path}"))
+        .collect();
+    let mut args = vec!["status", "--porcelain", "--untracked-files=all", "--", "."];
+    args.extend(excluded.iter().map(String::as_str));
     let status = git(root, &args)?;
     if !status.status.success() {
         let message = format!("cannot read the git status: {}", first_error(&status));
         return Err(Problem::error(message));
     }
     Ok(!status.stdout.is_empty())
+}
+
+pub(super) fn ignored_files(root: &Path) -> Result<BTreeSet<PathBuf>, Problem> {
+    let args = ["ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--", "."];
+    let ignored = git(root, &args)?;
+    if !ignored.status.success() {
+        let message = format!("cannot list the files git ignores: {}", first_error(&ignored));
+        return Err(Problem::error(message));
+    }
+    let names = String::from_utf8_lossy(&ignored.stdout);
+    Ok(names.split_terminator('\0').map(PathBuf::from).collect())
 }
 
 fn path_inside(root: &Path, path: &Path) -> Option<String> {
@@ -106,7 +123,9 @@ fn repository_url(remote: &str) -> Option<String> {
     };
     let path = path.split(['?', '#']).next()?.trim_matches('/');
     let path = path.strip_suffix(".git").unwrap_or(path);
-    (!host.is_empty() && !path.is_empty()).then(|| format!("{scheme}://{host}/{path}"))
+    let password_may_contain_a_slash = path.contains('@');
+    (!password_may_contain_a_slash && !host.is_empty() && !path.is_empty())
+        .then(|| format!("{scheme}://{host}/{path}"))
 }
 
 fn without_port(host: &str) -> &str {
@@ -160,6 +179,8 @@ mod tests {
             "https://example.com",
             "https:///docs",
             "https://me:s3/cret@example.com/docs",
+            "https://me:12/34@example.com/docs",
+            "https://tok/en@example.com/docs",
         ] {
             assert_eq!(repository_url(remote), None, "{remote}");
         }

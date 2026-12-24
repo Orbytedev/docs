@@ -338,6 +338,17 @@ fn wrong_images_are_errors() {
 }
 
 #[test]
+fn line_endings_do_not_change_svg_files_but_stay_in_other_images() {
+    let adapted = read(&[
+        ("docs/p.md", b"# T\n\n![](a.SVG) ![](b.png)"),
+        ("docs/a.SVG", b"<svg>\r\n</svg>\r\n"),
+        ("docs/b.png", b"\x89PNG\r\n"),
+    ]);
+    assert_eq!(adapted.assets[0].contents, b"<svg>\n</svg>\n");
+    assert_eq!(adapted.assets[1].contents, b"\x89PNG\r\n");
+}
+
+#[test]
 fn image_names_can_have_an_escaped_hash() {
     let adapted = read(&[("docs/p.md", b"# T\n\n![](a%23b.png)"), ("docs/a#b.png", b"png")]);
     assert_eq!(problems(&adapted), Vec::<String>::new());

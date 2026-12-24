@@ -1,7 +1,7 @@
 mod page;
 mod target;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
@@ -22,6 +22,7 @@ pub(crate) fn read(
         page_prefix,
         dir: String::new(),
         assets: BTreeMap::new(),
+        files: BTreeSet::new(),
         diagnostics: Vec::new(),
     };
     let mut pages = source.pages(source_path);
@@ -45,6 +46,7 @@ pub(crate) fn read(
             .into_iter()
             .map(|(path, contents)| Asset { path, contents })
             .collect(),
+        files: source.files,
         diagnostics: source.diagnostics,
     }
 }
@@ -55,6 +57,7 @@ struct Source<'a> {
     page_prefix: Option<&'a Id>,
     dir: String,
     assets: BTreeMap<String, Vec<u8>>,
+    files: BTreeSet<String>,
     diagnostics: Vec<Diagnostic>,
 }
 
@@ -139,6 +142,7 @@ impl Source<'_> {
                 return None;
             }
         };
+        self.files.insert(path.to_owned());
         match String::from_utf8(bytes) {
             Ok(text) => Some(page::read(self, path, id, &text)),
             Err(error) => {

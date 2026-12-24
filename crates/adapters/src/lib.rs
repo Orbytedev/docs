@@ -4,6 +4,7 @@ mod files;
 mod html;
 mod markdown;
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use suds_model::{Id, Nav, Page, SchemaVersion, Source, SourceKind, SourcePos};
@@ -17,6 +18,8 @@ pub struct Adapted {
     pub pages: Vec<Page>,
     pub nav: Nav,
     pub assets: Vec<Asset>,
+    /// Every file that was read, as a path in the docleaf.
+    pub files: BTreeSet<String>,
     pub diagnostics: Vec<Diagnostic>,
 }
 
@@ -74,6 +77,7 @@ fn not_implemented(source: &Source, kind: &str) -> Adapted {
         pages: Vec::new(),
         nav: Nav { schema: SchemaVersion, items: Vec::new() },
         assets: Vec::new(),
+        files: BTreeSet::new(),
         diagnostics: vec![Diagnostic::error(
             place,
             format!("sources of type {kind} are not implemented yet"),
