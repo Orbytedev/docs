@@ -14,7 +14,6 @@ pub struct InvalidValue {
     pub expected: &'static str,
 }
 
-/// Defines a string type whose Rust validation and JSON Schema share one pattern.
 macro_rules! string_type {
     ($(#[$doc:meta])* $name:ident, $kind:literal, $pattern:literal, $expected:literal $(, not $reserved:literal)?) => {
         $(#[$doc])*

@@ -14,10 +14,11 @@ cargo test --workspace --locked
 cargo test -p suds-link --test resolve        # một file test
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo fmt --all
+cargo run --locked -p no-comments              # tìm comment không được phép
 UPDATE_SCHEMAS=1 cargo test -p suds-model --test schemas schemas_match   # sinh lại schemas/
 ```
 
-CI chạy `fmt --check`, `clippy` và `test`. Chạy cả ba trước khi push.
+CI chạy `fmt --check`, `no-comments`, `clippy` và `test`. Chạy cả bốn trước khi push.
 
 ## Khái niệm
 
@@ -69,11 +70,33 @@ Cả ba nguồn dùng chung `leaf://<docleaf>/<trang>#<anchor>`,
   sinh lại. API (Go) và UI (TypeScript) dựa vào các schema này, nên đổi schema là đổi hợp đồng chung.
 - Kiểu đọc từ file dùng `deny_unknown_fields`. ID, version và tên trang dùng `Id`, `Version`,
   `PageId`, không dùng `String`.
-- Code, comment và thông báo lỗi viết bằng tiếng Anh. README và tài liệu viết bằng tiếng Việt, giữ
-  thuật ngữ tiếng Anh.
 - Viết test trước. Quy tắc link mới thì thêm dòng vào bảng trong `crates/link/tests/`.
 - Nội dung trong `examples/` là giả. Link trong `examples/docleafs` phải luôn đúng; link hỏng để
   trong `examples/broken` và ghi vào bảng trong `examples/README.md`.
+
+## Không viết comment
+
+Mặc định là không comment. Muốn giải thích thì đặt tên rõ hơn, tách hàm, viết test hoặc ghi vào PR
+description. Chỉ giữ năm loại sau; nếu không chắc thì xoá:
+
+1. License header ở đầu file: `// Copyright …` hoặc `// SPDX-License-Identifier: …`.
+2. Hành vi lạ do thư viện hoặc nền tảng bên ngoài mà ta không sửa được:
+   `// EXTERNAL(doxygen): drops the link without an error.`
+3. Link tới issue hoặc RFC giải thích một ràng buộc mà code không nói được. Comment phải có URL
+   `https://`.
+4. Doc comment (`///`, `//!`) cho public API. Trong đó có mô tả field đi vào `schemas/` và chữ
+   `--help` của clap. Không dùng cho item private hay trong `tests/`.
+5. `// prettier-ignore`, khi `ui/` có code.
+
+`tools/no-comments` kiểm tra việc này cho Rust, trừ `examples/`. Khi thêm file Go, TypeScript,
+JavaScript hoặc CSS đầu tiên, check sẽ fail cho tới khi công cụ hỗ trợ ngôn ngữ đó. Không thêm ngoại
+lệ mới nếu chưa được đồng ý.
+
+## Ngôn ngữ
+
+- **Tiếng Việt:** PR title và description, GitHub issue, README và tài liệu của dự án. Giữ thuật ngữ
+  tiếng Anh.
+- **Tiếng Anh:** mọi thứ hiển thị trong app và CLI (thông báo, lỗi, help), tên trong code, doc comment.
 
 ## Đang giả định, chưa được xác nhận
 

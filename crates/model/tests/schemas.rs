@@ -1,8 +1,3 @@
-//! Keeps `schemas/` equal to the Rust types.
-//!
-//! After changing a type, run
-//! `UPDATE_SCHEMAS=1 cargo test -p suds-model --test schemas schemas_match`.
-
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -21,7 +16,10 @@ fn check<T: JsonSchema>(name: &str) {
         fs::write(&path, &schema).unwrap();
     }
     let committed = fs::read_to_string(&path).unwrap_or_default();
-    assert!(committed == schema, "{name}.schema.json is out of date, see the top of this file");
+    assert!(
+        committed == schema,
+        "{name}.schema.json is out of date, run: UPDATE_SCHEMAS=1 cargo test -p suds-model --test schemas schemas_match"
+    );
 }
 
 #[test]
@@ -39,7 +37,6 @@ fn validator(name: &str) -> jsonschema::Validator {
     jsonschema::validator_for(&schema).unwrap()
 }
 
-/// The API and the UI rely on the schemas alone, so they must be as strict as the types.
 #[test]
 fn schemas_accept_good_and_reject_bad_files() {
     let hash = "a".repeat(64);

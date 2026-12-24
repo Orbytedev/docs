@@ -16,6 +16,7 @@ Thiết kế đầy đủ: [SUDS v2: thiết kế bản 1.0](https://claude.ai/a
 | `crates/render` | JSON sang HTML và Markdown | Khung |
 | `crates/web` | Web server, dùng chung cho website và `docs serve` | Khung |
 | `crates/cli` | Lệnh `docs` | Khung |
+| `tools/no-comments` | Báo lỗi khi code có comment ngoài các ngoại lệ trong `CLAUDE.md` | Có |
 | `services/api` | Go: API và worker | Chưa bắt đầu |
 | `ui` | TypeScript: tabs, tìm kiếm, menu | Chưa bắt đầu |
 | `examples` | Hai docspace mẫu có chung một docleaf, và các link hỏng cài sẵn | Có |
@@ -28,6 +29,7 @@ Cần [rustup](https://rustup.rs). Phiên bản Rust nằm trong `rust-toolchain
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all
+cargo run -p no-comments
 ```
 
 Đừng sửa tay file trong `schemas/`. Sửa kiểu dữ liệu trong `crates/model`, rồi chạy:

@@ -102,7 +102,6 @@ fn split_anchor(rest: &str) -> Result<(&str, Option<String>), AddressError> {
     Ok((path, anchor.map(str::to_owned)))
 }
 
-/// Splits `<docleaf>/<page>`; an empty page means the docleaf itself.
 fn split_page(path: &str) -> Result<(Id, Option<PageId>), InvalidValue> {
     let (leaf, page) = path.split_once('/').unwrap_or((path, ""));
     let page = if page.is_empty() { None } else { Some(PageId::new(page)?) };

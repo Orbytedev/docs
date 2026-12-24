@@ -24,7 +24,6 @@ fn docspace(name: &str, release: &str, uses: &[(&str, &str)], docleafs: &[&str])
     Docspace::from_yaml(&yaml).unwrap()
 }
 
-/// `platform` 6.0 is what zigbee 9.1.0 was released with; 7.0 is newer.
 fn catalog() -> Catalog {
     let mut catalog = Catalog::default();
     for docspace in [
@@ -104,7 +103,6 @@ fn picks_the_target_in_order() {
 fn reports_links_without_a_target() {
     let not_found = |name| ResolveError::DocleafNotFound(id(name));
     for (reader, address, error) in [
-        // Rule 5: known nowhere, or no longer in its primary docspace.
         (ZIGBEE, "leaf://nothing", not_found("nothing")),
         (ZIGBEE, "leaf://moved-guide", not_found("moved-guide")),
         (ZIGBEE, "leaf://unreleased-guide", ResolveError::DocspaceNotFound(id("matter"))),
@@ -127,7 +125,6 @@ fn reports_links_without_a_target() {
     }
 }
 
-/// Falling back to `latest` here would quietly send readers to the wrong version.
 #[test]
 fn an_unpublished_version_in_uses_is_an_error() {
     let reader = ("openthread", "3.0", "thread-guide");

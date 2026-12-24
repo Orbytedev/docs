@@ -8,7 +8,6 @@ use suds_model::{ConfigError, Docspace, Id, PageId, Ref, Version};
 #[derive(Debug, Clone, Default)]
 pub struct Catalog {
     docspaces: BTreeMap<Id, Releases>,
-    /// Primary docspace of each docleaf.
     primary: BTreeMap<Id, Id>,
 }
 
@@ -126,33 +125,26 @@ fn resolve_docleaf(
     };
     let exact = |version: &Version| VersionChoice::Exact(version.clone());
 
-    // 1. The docleaf being read.
     if *docleaf == reader.docleaf {
         return Ok(target(&reader.docspace, exact(&reader.version)));
     }
-    // 2. The docspace being read.
     let current = catalog.release(&reader.docspace, &reader.version)?;
     if current.docleafs.contains(docleaf) {
         return Ok(target(&reader.docspace, exact(&reader.version)));
     }
-    // 3. The docspaces it was released with, in the order written.
     for (docspace, version) in &current.uses {
         if catalog.release(docspace, version)?.docleafs.contains(docleaf) {
             return Ok(target(docspace, exact(version)));
         }
     }
-    // 4. The latest version of the docleaf's primary docspace.
     if let Some(primary) = catalog.primary.get(docleaf)
         && catalog.latest(primary)?.docleafs.contains(docleaf)
     {
         return Ok(target(primary, VersionChoice::Latest));
     }
-    // 5. Nowhere.
     Err(ResolveError::DocleafNotFound(docleaf.clone()))
 }
 
-/// The version comes from the address, then the docspace being read, then its
-/// `uses`, then `latest`.
 fn resolve_docspace(
     catalog: &Catalog,
     reader: &Reader,
