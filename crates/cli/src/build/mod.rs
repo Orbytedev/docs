@@ -58,7 +58,12 @@ fn keep<T>(result: Result<T, Problem>, problems: &mut Vec<Problem>) -> Option<T>
 
 fn warn_about_ignored_files(root: &Path, files: &BTreeSet<String>, problems: &mut Vec<Problem>) {
     let Some(ignored) = keep(git::ignored_files(root), problems) else { return };
-    for file in files.iter().filter(|file| ignored.contains(Path::new(file))) {
+    for file in files {
+        let real = git::path_inside(root, &root.join(file));
+        let names = [Some(file), real.as_ref()];
+        if !names.into_iter().flatten().any(|name| ignored.contains(name)) {
+            continue;
+        }
         problems.push(
             Problem::warning("git ignores this file, but it is in the package")
                 .at(file)

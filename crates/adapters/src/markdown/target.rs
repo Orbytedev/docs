@@ -96,11 +96,13 @@ impl Source<'_> {
     }
 }
 
-fn with_line_feeds(contents: Vec<u8>) -> Vec<u8> {
-    match String::from_utf8(contents) {
-        Ok(text) => text.replace("\r\n", "\n").into_bytes(),
-        Err(error) => error.into_bytes(),
+fn with_line_feeds(mut contents: Vec<u8>) -> Vec<u8> {
+    let is_utf16 = contents.contains(&0);
+    if !is_utf16 {
+        let mut next = contents.clone().into_iter().skip(1);
+        contents.retain(|byte| (*byte, next.next()) != (b'\r', Some(b'\n')));
     }
+    contents
 }
 
 fn page_path(file: &str, url: &str, path: &str) -> Result<String, BadTarget> {

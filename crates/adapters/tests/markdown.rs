@@ -340,12 +340,16 @@ fn wrong_images_are_errors() {
 #[test]
 fn line_endings_do_not_change_svg_files_but_stay_in_other_images() {
     let adapted = read(&[
-        ("docs/p.md", b"# T\n\n![](a.SVG) ![](b.png)"),
+        ("docs/p.md", b"# T\n\n![](a.SVG) ![](b.png) ![](c.svg) ![](d.svg)"),
         ("docs/a.SVG", b"<svg>\r\n</svg>\r\n"),
         ("docs/b.png", b"\x89PNG\r\n"),
+        ("docs/c.svg", b"<svg>\xe9\r\n</svg>"),
+        ("docs/d.svg", b"\xff\xfe<\0\r\n"),
     ]);
     assert_eq!(adapted.assets[0].contents, b"<svg>\n</svg>\n");
     assert_eq!(adapted.assets[1].contents, b"\x89PNG\r\n");
+    assert_eq!(adapted.assets[2].contents, b"<svg>\xe9\n</svg>");
+    assert_eq!(adapted.assets[3].contents, b"\xff\xfe<\0\r\n");
 }
 
 #[test]

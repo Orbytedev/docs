@@ -259,7 +259,7 @@ fn docleaf_outside_git_is_an_error() {
     checkout.git(&["remote", "add", "origin", "/home/me/token"]);
     assert_eq!(
         failure(&checkout),
-        "error: the git remote \"origin\" is not the address of a server\n  help: the package records where its source is, use an https:// or ssh address, and write / and @ in a password as %2F and %40\n"
+        "error: the git remote \"origin\" is not the address of a server\n  help: the package records where its source is, use an https:// or ssh address, and write / in a password as %2F and @ as %40\n"
     );
 }
 
@@ -344,6 +344,33 @@ fn remote_can_use_a_shortcut_from_the_git_config() {
     checkout.git(&["remote", "set-url", "origin", "gh:example/docs"]);
     let package = checkout.build_package();
     assert_eq!(json(&package, "manifest.json")["git"]["repository"], REMOTE);
+}
+
+#[test]
+fn mirror_in_the_git_config_does_not_change_the_package() {
+    let checkout = Checkout::new(&[("docleaf.yaml", &markdown_config()), ("docs/p.md", "# P")]);
+    checkout.git(&["config", "url.https://mirror.example.com/.insteadOf", "https://github.com/"]);
+    let package = checkout.build_package();
+    assert_eq!(json(&package, "manifest.json")["git"]["repository"], REMOTE);
+}
+
+#[cfg(unix)]
+#[test]
+fn ignored_file_behind_a_symlink_is_a_warning() {
+    let checkout = Checkout::new(&[
+        (".gitignore", "cache\n"),
+        ("docleaf.yaml", &markdown_config()),
+        ("docs/p.md", "# P\n\n![](a.png)"),
+        ("cache/a.png", "png"),
+    ]);
+    std::os::unix::fs::symlink("../cache/a.png", checkout.path().join("docs/a.png")).unwrap();
+    checkout.commit();
+    let run = checkout.build();
+    assert_eq!(run.code, Some(0));
+    assert_eq!(
+        run.stderr.lines().take(2).collect::<Vec<_>>(),
+        ["warning: git ignores this file, but it is in the package", "  --> docs/a.png"]
+    );
 }
 
 #[test]

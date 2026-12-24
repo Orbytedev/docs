@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Output};
 
 use suds_model::Git;
@@ -25,17 +25,25 @@ pub(super) fn read(root: &Path, out: &Path) -> Result<Checkout, Problem> {
         return Err(Problem::error("the git repository has no commits")
             .help("the package records the commit it is built from"));
     }
-    let remote = git(root, &["remote", "get-url", "origin"])?;
-    if !remote.status.success() {
+    let repository = origin(root)?;
+    let git = Git { repository, commit: text(&commit.stdout) };
+    Ok(Checkout { git, has_changes: has_changes(root, out)? })
+}
+
+fn origin(root: &Path) -> Result<String, Problem> {
+    let written = git(root, &["config", "--get", "remote.origin.url"])?;
+    if !written.status.success() {
         return Err(Problem::error("the git repository has no remote \"origin\"")
             .help("the package records where its source is, run git remote add origin <url>"));
     }
-    let repository = repository_url(&text(&remote.stdout)).ok_or_else(|| {
+    if let Some(repository) = repository_url(&text(&written.stdout)) {
+        return Ok(repository);
+    }
+    let expanded = git(root, &["remote", "get-url", "origin"])?;
+    repository_url(&text(&expanded.stdout)).ok_or_else(|| {
         Problem::error("the git remote \"origin\" is not the address of a server")
-            .help("the package records where its source is, use an https:// or ssh address, and write / and @ in a password as %2F and %40")
-    })?;
-    let git = Git { repository, commit: text(&commit.stdout) };
-    Ok(Checkout { git, has_changes: has_changes(root, out)? })
+            .help("the package records where its source is, use an https:// or ssh address, and write / in a password as %2F and @ as %40")
+    })
 }
 
 fn has_changes(root: &Path, out: &Path) -> Result<bool, Problem> {
@@ -54,7 +62,7 @@ fn has_changes(root: &Path, out: &Path) -> Result<bool, Problem> {
     Ok(!status.stdout.is_empty())
 }
 
-pub(super) fn ignored_files(root: &Path) -> Result<BTreeSet<PathBuf>, Problem> {
+pub(super) fn ignored_files(root: &Path) -> Result<BTreeSet<String>, Problem> {
     let args = ["ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--", "."];
     let ignored = git(root, &args)?;
     if !ignored.status.success() {
@@ -62,10 +70,10 @@ pub(super) fn ignored_files(root: &Path) -> Result<BTreeSet<PathBuf>, Problem> {
         return Err(Problem::error(message));
     }
     let names = String::from_utf8_lossy(&ignored.stdout);
-    Ok(names.split_terminator('\0').map(PathBuf::from).collect())
+    Ok(names.split_terminator('\0').map(str::to_owned).collect())
 }
 
-fn path_inside(root: &Path, path: &Path) -> Option<String> {
+pub(super) fn path_inside(root: &Path, path: &Path) -> Option<String> {
     let path = path.canonicalize().ok()?;
     let inside = path.strip_prefix(root.canonicalize().ok()?).ok()?;
     let parts: Option<Vec<_>> = inside.iter().map(|part| part.to_str()).collect();
@@ -121,10 +129,10 @@ fn repository_url(remote: &str) -> Option<String> {
         "ssh" | "git+ssh" | "ssh+git" => ("https", without_port(&host)),
         _ => return None,
     };
+    let may_hold_a_password = path.contains('@');
     let path = path.split(['?', '#']).next()?.trim_matches('/');
     let path = path.strip_suffix(".git").unwrap_or(path);
-    let password_may_contain_a_slash = path.contains('@');
-    (!password_may_contain_a_slash && !host.is_empty() && !path.is_empty())
+    (!may_hold_a_password && !host.is_empty() && !path.is_empty())
         .then(|| format!("{scheme}://{host}/{path}"))
 }
 
@@ -181,6 +189,9 @@ mod tests {
             "https://me:s3/cret@example.com/docs",
             "https://me:12/34@example.com/docs",
             "https://tok/en@example.com/docs",
+            "https://me:12/ab?cd@example.com/docs",
+            "https://me:12/ab#cd@example.com/docs",
+            "https://me:a@b/c@example.com/docs",
         ] {
             assert_eq!(repository_url(remote), None, "{remote}");
         }
