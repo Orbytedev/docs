@@ -6,6 +6,8 @@
 
 mod address;
 mod resolve;
+mod site_url;
 
-pub use address::{AddressError, parse};
+pub use address::{AddressError, decode_anchor, parse};
 pub use resolve::{Catalog, Reader, ResolveError, Target, VersionChoice, resolve};
+pub use site_url::{is_site_url, parse_site_url};

@@ -8,3 +8,14 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+comrak.workspace = true
+html5ever.workspace = true
+percent-encoding.workspace = true
+suds-link.workspace = true
+suds-model.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace = true

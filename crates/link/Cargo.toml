@@ -11,5 +11,6 @@ workspace = true
 
 [dependencies]
 indexmap.workspace = true
+percent-encoding.workspace = true
 suds-model.workspace = true
 thiserror.workspace = true
