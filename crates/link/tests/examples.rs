@@ -1,5 +1,3 @@
-//! Every internal link in `examples/docleafs` must have a target in each docspace that shows it.
-
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -20,7 +18,6 @@ fn files(dir: &Path) -> Vec<PathBuf> {
     found
 }
 
-/// Addresses inside `(…)` in Markdown and Doxygen, or `"…"` in DITA.
 fn addresses(text: &str) -> Vec<&str> {
     text.split(['(', '"'])
         .filter(|part| ["leaf://", "space://", "sym://"].iter().any(|s| part.starts_with(s)))

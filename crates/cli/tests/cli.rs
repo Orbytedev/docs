@@ -12,7 +12,6 @@ fn prints_its_version() {
     assert_eq!(docs(&["--version"]), (Some(0), expected));
 }
 
-/// A stub that succeeded would make a CI job look green without checking anything.
 #[test]
 fn commands_fail_until_they_are_implemented() {
     for command in ["build", "check", "serve"] {
