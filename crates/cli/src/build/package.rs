@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::fs;
 use std::io;
@@ -24,10 +24,6 @@ impl Package {
         let mut contents = serde_json::to_vec_pretty(value).expect("package types become JSON");
         contents.push(b'\n');
         self.add(name.to_owned(), contents);
-    }
-
-    pub(super) fn names(&self) -> impl Iterator<Item = &str> {
-        self.files.keys().map(String::as_str)
     }
 
     pub(super) fn hashes(&self) -> BTreeMap<String, Sha256> {
@@ -102,52 +98,4 @@ fn hash(contents: &[u8]) -> Sha256 {
         hex
     });
     Sha256::new(hex).expect("a SHA-256 is 64 hex digits")
-}
-
-pub(super) fn case_conflicts<'a>(names: impl Iterator<Item = &'a str>) -> Vec<Problem> {
-    let mut seen: BTreeMap<String, &str> = BTreeMap::new();
-    let mut reported = BTreeSet::new();
-    let mut problems = Vec::new();
-    for name in names {
-        let ends = name.match_indices('/').map(|(end, _)| end).chain([name.len()]);
-        for path in ends.map(|end| &name[..end]) {
-            let first = *seen.entry(path.to_lowercase()).or_insert(path);
-            if first != path {
-                if reported.insert(path) {
-                    problems.push(
-                        Problem::error(format!("{first:?} and {path:?} differ only in case"))
-                            .help("some systems cannot store both, rename one of them"),
-                    );
-                }
-                break;
-            }
-        }
-    }
-    problems
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn names_that_differ_only_in_case_are_errors() {
-        let conflicts = |names: &[&str]| -> Vec<String> {
-            case_conflicts(names.iter().copied()).iter().map(ToString::to_string).collect()
-        };
-        let problem = |first: &str, second: &str| {
-            format!(
-                "error: \"{first}\" and \"{second}\" differ only in case\n  help: some systems cannot store both, rename one of them"
-            )
-        };
-        assert_eq!(
-            conflicts(&["pages/P.json", "pages/p.json", "pages/q.json"]),
-            [problem("pages/P.json", "pages/p.json")]
-        );
-        assert_eq!(
-            conflicts(&["assets/Img/a.png", "assets/img/b.png", "assets/img/c.png"]),
-            [problem("assets/Img", "assets/img")]
-        );
-        assert_eq!(conflicts(&["assets/a/x.png", "assets/a/y.png"]), Vec::<String>::new());
-    }
 }

@@ -23,6 +23,7 @@ pub(crate) fn read(
         dir: String::new(),
         assets: BTreeMap::new(),
         files: BTreeSet::new(),
+        complete: true,
         diagnostics: Vec::new(),
     };
     let mut pages = source.pages(source_path);
@@ -47,6 +48,7 @@ pub(crate) fn read(
             .map(|(path, contents)| Asset { path, contents })
             .collect(),
         files: source.files,
+        complete: source.complete,
         diagnostics: source.diagnostics,
     }
 }
@@ -58,6 +60,7 @@ struct Source<'a> {
     dir: String,
     assets: BTreeMap<String, Vec<u8>>,
     files: BTreeSet<String>,
+    complete: bool,
     diagnostics: Vec<Diagnostic>,
 }
 
@@ -147,6 +150,7 @@ impl Source<'_> {
             Ok(text) => Some(page::read(self, path, id, &text)),
             Err(error) => {
                 let valid = &error.as_bytes()[..error.utf8_error().valid_up_to()];
+                self.complete = false;
                 let line = 1 + valid.iter().filter(|byte| **byte == b'\n').count();
                 self.diagnostics
                     .push(Diagnostic::error(position(path, line), "the file is not UTF-8"));
@@ -178,6 +182,7 @@ impl Source<'_> {
     }
 
     fn file_error(&mut self, path: &str, message: impl Into<String>) {
+        self.complete = false;
         self.diagnostics.push(Diagnostic::error(position(path, 1), message));
     }
 }

@@ -1,4 +1,6 @@
 mod build;
+mod check;
+mod content;
 mod problem;
 
 use std::path::PathBuf;
@@ -24,8 +26,14 @@ enum Command {
         #[arg(long, default_value = "dist")]
         out: PathBuf,
     },
-    /// Check the content and links of a docleaf or docspace
-    Check,
+    /// Check the content and links of docleafs, without using the network
+    Check {
+        /// Docleaf, docspace or directory of them to check [default: everything in the root]
+        path: Option<PathBuf>,
+        /// Where to look for the docleafs and docspaces that links can open
+        #[arg(long, default_value = ".")]
+        root: PathBuf,
+    },
     /// Preview docs on this machine
     Serve,
 }
@@ -33,7 +41,7 @@ enum Command {
 fn main() -> ExitCode {
     let name = match Cli::parse().command {
         Command::Build { docleaf, out } => return build::run(&docleaf, &out),
-        Command::Check => "check",
+        Command::Check { path, root } => return check::run(&root, path.as_deref()),
         Command::Serve => "serve",
     };
     eprintln!("docs {name} is not implemented yet");

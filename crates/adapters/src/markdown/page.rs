@@ -24,6 +24,7 @@ pub(super) fn read(source: &mut Source, file: &str, id: PageId, text: &str) -> P
     if let Some(node) = first_node_too_deep(document) {
         let error = Diagnostic::error(reader.position(node), "the content is nested too deeply");
         reader.report(error);
+        reader.source.complete = false;
         return Page {
             schema: SchemaVersion,
             title: id.to_string(),
@@ -124,6 +125,7 @@ impl Reader<'_, '_> {
                 self.block(node, &mut blocks);
             }
         }
+        self.source.complete &= !sanitizer.is_removing();
         sanitizer.finish(self);
         blocks
     }
@@ -266,6 +268,7 @@ impl Reader<'_, '_> {
             if is_tab(child) {
                 tabs.extend(self.tab_and_following(child));
             } else {
+                self.source.complete = false;
                 self.error(
                     child,
                     "only :::tab can be directly inside :::tabs",
@@ -413,6 +416,7 @@ impl Reader<'_, '_> {
     }
 
     fn unknown(&mut self, node: Node, value: &NodeValue) {
+        self.source.complete = false;
         let message = format!("{} is not supported", value.xml_node_name());
         self.report(Diagnostic::error(self.position(node), message));
     }

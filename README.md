@@ -11,11 +11,11 @@ Thiết kế đầy đủ: [SUDS v2: thiết kế bản 1.0](https://claude.ai/a
 | --- | --- | --- |
 | `schemas/` | JSON Schema của `docleaf.yaml`, `docspace.yaml`, `docspace.lock` và các file JSON trong package | Có |
 | `crates/model` | Kiểu dữ liệu chung, là nguồn sinh ra `schemas/` | Có |
-| `crates/link` | Đọc `leaf://`, `space://`, `sym://` và chọn đích | Có |
+| `crates/link` | Đọc `leaf://`, `space://`, `sym://`, chọn đích và kiểm tra trang, anchor, symbol | Có |
 | `crates/adapters` | Markdown, Doxygen, DITA | Có Markdown |
 | `crates/render` | JSON sang HTML và Markdown | Khung |
 | `crates/web` | Web server, dùng chung cho website và `docs serve` | Khung |
-| `crates/cli` | Lệnh `docs` | Có `docs build` |
+| `crates/cli` | Lệnh `docs` | Có `docs build`, `docs check` |
 | `tools/no-comments` | Báo lỗi khi code có comment ngoài các ngoại lệ trong `CLAUDE.md` | Có |
 | `services/api` | Go: API và worker | Chưa bắt đầu |
 | `ui` | TypeScript: tabs, tìm kiếm, menu | Chưa bắt đầu |
@@ -39,6 +39,17 @@ cargo run -p suds-cli -- build examples/docleafs/bootloader-guide
 ```
 
 Docleaf phải nằm trong git và có remote `origin`, vì package ghi lại repo và commit.
+
+Kiểm tra nội dung và link của mọi docleaf trong một thư mục, không cần mạng hay git:
+
+```sh
+cargo run -p suds-cli -- check examples/docleafs/bootloader-guide --root examples
+```
+
+`--root` là nơi tìm docleaf và docspace mà link có thể mở; mặc định là thư mục hiện tại. Bỏ đường
+dẫn thì kiểm tra hết trong `--root`. Lệnh trên còn báo lỗi ở các link tới `zigbee-api` và
+`mesh-guide` cho tới khi có adapter Doxygen và DITA. Exit code: 0 khi không có lỗi, 1 khi có lỗi, 2
+khi sai tham số.
 
 Đừng sửa tay file trong `schemas/`. Sửa kiểu dữ liệu trong `crates/model`, rồi chạy:
 

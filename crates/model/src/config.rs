@@ -83,6 +83,16 @@ pub enum NavItem {
     Leaf { leaf: Id, version: Version },
 }
 
+/// The `id` in the text of `docleaf.yaml` or `docspace.yaml`, even when other
+/// fields are wrong, so that a problem can name the file it is in.
+pub fn id_in_yaml(text: &str) -> Option<Id> {
+    #[derive(Deserialize)]
+    struct OnlyId {
+        id: Id,
+    }
+    serde_saphyr::from_str::<OnlyId>(text).ok().map(|found| found.id)
+}
+
 impl Docleaf {
     pub fn from_yaml(text: &str) -> Result<Self, ConfigError> {
         Ok(serde_saphyr::from_str(text)?)

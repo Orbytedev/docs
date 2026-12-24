@@ -1114,11 +1114,13 @@ name = "suds-cli"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "indexmap",
  "jsonschema",
  "serde",
  "serde_json",
  "sha2",
  "suds-adapters",
+ "suds-link",
  "suds-model",
  "tempfile",
 ]
@@ -1129,6 +1131,8 @@ version = "0.1.0"
 dependencies = [
  "indexmap",
  "percent-encoding",
+ "serde_json",
+ "strsim",
  "suds-model",
  "thiserror",
 ]

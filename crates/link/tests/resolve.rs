@@ -1,4 +1,4 @@
-use suds_link::{Catalog, Reader, ResolveError, parse, resolve};
+use suds_link::{Catalog, Context, Reader, ResolveError, parse, resolve};
 use suds_model::{Docspace, Id, PageId, Version};
 
 fn id(value: &str) -> Id {
@@ -64,15 +64,29 @@ fn catalog() -> Catalog {
     catalog
 }
 
-fn open(reader: (&str, &str, &str), address: &str) -> Result<String, ResolveError> {
-    let reader =
-        Reader { docspace: id(reader.0), version: version(reader.1), docleaf: id(reader.2) };
+fn in_docspace(docspace: &str, release: &str, docleaf: &str) -> Reader {
+    let context = Context::Docspace { id: id(docspace), version: version(release) };
+    Reader { context, docleaf: id(docleaf) }
+}
+
+fn reader((docspace, release, docleaf): (&str, &str, &str)) -> Reader {
+    if docspace == NO_DOCSPACE {
+        Reader { context: Context::Standalone { version: version(release) }, docleaf: id(docleaf) }
+    } else {
+        in_docspace(docspace, release, docleaf)
+    }
+}
+
+fn open(from: (&str, &str, &str), address: &str) -> Result<String, ResolveError> {
+    let reader = reader(from);
     resolve(&catalog(), &reader, &parse(address).unwrap())
         .map(|target| target.expect("internal link").url(None, None))
 }
 
+const NO_DOCSPACE: &str = "";
 const ZIGBEE: (&str, &str, &str) = ("zigbee", "9.1.0", "zigbee-api");
 const BTMESH: (&str, &str, &str) = ("btmesh", "12.0.0", "mesh-guide");
+const ALONE: (&str, &str, &str) = (NO_DOCSPACE, "0.3", "draft-guide");
 
 #[test]
 fn picks_the_target_in_order() {
@@ -94,6 +108,10 @@ fn picks_the_target_in_order() {
             "space://platform@7.0/bootloader-guide",
             "/platform/7.0/bootloader-guide/",
         ),
+        ("no docspace: 1 same docleaf", ALONE, "leaf://draft-guide", "/d/draft-guide/0.3/"),
+        ("no docspace: 4 primary", ALONE, "leaf://clock-api", "/platform/latest/clock-api/"),
+        ("no docspace: space latest", ALONE, "space://bluetooth", "/bluetooth/latest/"),
+        ("no docspace: space version", ALONE, "space://zigbee@9.1.0", "/zigbee/9.1.0/"),
     ] {
         assert_eq!(open(reader, address).as_deref(), Ok(url), "{rule}: {address}");
     }
@@ -104,6 +122,8 @@ fn reports_links_without_a_target() {
     let not_found = |name| ResolveError::DocleafNotFound(id(name));
     for (reader, address, error) in [
         (ZIGBEE, "leaf://nothing", not_found("nothing")),
+        (ALONE, "leaf://nothing", not_found("nothing")),
+        (ALONE, "leaf://radio-guide", not_found("radio-guide")),
         (ZIGBEE, "leaf://moved-guide", not_found("moved-guide")),
         (ZIGBEE, "leaf://unreleased-guide", ResolveError::DocspaceNotFound(id("matter"))),
         (ZIGBEE, "space://matter", ResolveError::DocspaceNotFound(id("matter"))),
@@ -135,14 +155,14 @@ fn an_unpublished_version_in_uses_is_an_error() {
 
 #[test]
 fn external_links_have_no_target() {
-    let reader = Reader { docspace: id("zigbee"), version: version("9.1.0"), docleaf: id("a") };
+    let reader = in_docspace("zigbee", "9.1.0", "a");
     let external = suds_model::Ref::External { url: "https://example.com".into() };
     assert_eq!(resolve(&catalog(), &reader, &external), Ok(None));
 }
 
 #[test]
 fn urls_include_the_page_and_anchor() {
-    let reader = Reader { docspace: id("zigbee"), version: version("9.1.0"), docleaf: id("a") };
+    let reader = in_docspace("zigbee", "9.1.0", "a");
     let reference = parse("leaf://bootloader-guide").unwrap();
     let target = resolve(&catalog(), &reader, &reference).unwrap().unwrap();
     let page = PageId::new("02-format").unwrap();
@@ -159,4 +179,42 @@ fn urls_include_the_page_and_anchor() {
 fn latest_must_be_a_known_version() {
     let error = catalog().set_latest(&id("zigbee"), &version("1.0")).unwrap_err();
     assert!(matches!(error, ResolveError::VersionNotFound { .. }));
+}
+
+#[test]
+fn suggests_names_that_the_reader_can_open() {
+    for (from, address, suggestion) in [
+        (ZIGBEE, "leaf://bootloader-gide", Some("did you mean \"bootloader-guide\"?")),
+        (ZIGBEE, "leaf://zigbe-api", Some("did you mean \"zigbee-api\"?")),
+        (ZIGBEE, "leaf://radio-gide", Some("did you mean \"radio-guide\"?")),
+        (ALONE, "leaf://radio-gide", None),
+        (ALONE, "leaf://draft-gide", Some("did you mean \"draft-guide\"?")),
+        (ZIGBEE, "leaf://moved-gide", None),
+        (ZIGBEE, "leaf://nothing", None),
+        (ZIGBEE, "space://zigbe", Some("did you mean \"zigbee\"?")),
+        (ZIGBEE, "space://matter", None),
+        (ZIGBEE, "space://platform/clok-api", Some("did you mean \"clock-api\"?")),
+        (ZIGBEE, "space://zigbee@1.0", Some("it has 9.1.0 and 9.2.0")),
+        (ZIGBEE, "space://zigbe@9.1.0", Some("did you mean \"zigbee\"?")),
+    ] {
+        let error = open(from, address).unwrap_err();
+        let found = catalog().suggest(&reader(from), &error);
+        assert_eq!(found.as_deref(), suggestion, "{address}");
+    }
+}
+
+#[test]
+fn errors_name_what_is_missing() {
+    for (address, message) in [
+        (
+            "leaf://nothing",
+            "docleaf \"nothing\" is not in the docspace being read, in its uses or in a primary docspace",
+        ),
+        ("space://matter", "docspace \"matter\" does not exist"),
+        ("space://matter@1.0", "docspace \"matter\" does not exist"),
+        ("space://zigbee@1.0", "docspace \"zigbee\" has no version 1.0"),
+        ("space://zigbee/clock-api", "docspace \"zigbee\" does not contain docleaf \"clock-api\""),
+    ] {
+        assert_eq!(open(ZIGBEE, address).unwrap_err().to_string(), message);
+    }
 }

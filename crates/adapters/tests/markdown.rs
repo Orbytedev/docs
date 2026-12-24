@@ -414,3 +414,23 @@ fn page_with_an_uppercase_extension_is_an_error() {
     let adapted = read(&[("docs/a.md", b"# A"), ("docs/b.MD", b"# B")]);
     assert_eq!(problems(&adapted), ["error docs/b.MD:1 the file extension must be lowercase .md"]);
 }
+
+#[test]
+fn a_page_that_cannot_be_read_makes_the_result_incomplete() {
+    for (files, complete) in [
+        (&[("docs/p.md", &b"# P"[..])][..], true),
+        (&[("docs/p.md", b"no title, [x](leaf:y)")], true),
+        (&[("docs/p.md", b"# P"), ("docs/q.md", b"\xff")], false),
+        (&[("docs/p.md", b"# P"), ("docs/q.MD", b"# Q")], false),
+        (&[("docs/p.md", b"# P"), ("docs/q r.md", b"# Q")], false),
+        (&[("docs/p.md", b"# P\n\n:::tabs\n## Lost\n:::")], false),
+        (&[("docs/p.md", b"# P\n\n<script>\n\n## Lost")], false),
+        (&[("docs/p.md", b"# P\n\n<script>\n</script>\n\n## Kept")], true),
+        (&[("docs/p.txt", b"")], false),
+        (&[("other.md", b"")], false),
+    ] {
+        assert_eq!(read(files).complete, complete, "{files:?}");
+    }
+    let too_deep = format!("# P\n\n{}x", "> ".repeat(60));
+    assert!(!read(&[("docs/p.md", too_deep.as_bytes())]).complete);
+}

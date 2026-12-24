@@ -151,3 +151,15 @@ fn page_ids_start_with_the_chip_only_when_there_are_several_chips() {
         assert_eq!(found, prefixes);
     }
 }
+
+#[test]
+fn id_can_be_read_from_a_file_with_other_errors() {
+    for (text, id) in [
+        ("schema: 9\nid: guide\nextra: 1\n", Some("guide")),
+        ("id: Not valid\n", None),
+        ("schema: 1\n", None),
+        ("id: [\n", None),
+    ] {
+        assert_eq!(suds_model::id_in_yaml(text), id.map(|id| Id::new(id).unwrap()), "{text}");
+    }
+}

@@ -12,7 +12,7 @@ mod page;
 mod reference;
 
 pub use aliases::{AliasError, apply_aliases};
-pub use config::{ConfigError, Docleaf, Docspace, NavItem, Source, SourceKind};
+pub use config::{ConfigError, Docleaf, Docspace, NavItem, Source, SourceKind, id_in_yaml};
 pub use id::{Id, InvalidValue, PageAddress, PageId, SchemaVersion, Sha256, Version};
 pub use lock::{Lock, LockError, LockedDocleaf, LockedDocspace};
 pub use package::{
