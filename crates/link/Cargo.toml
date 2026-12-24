@@ -12,5 +12,9 @@ workspace = true
 [dependencies]
 indexmap.workspace = true
 percent-encoding.workspace = true
+strsim.workspace = true
 suds-model.workspace = true
 thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

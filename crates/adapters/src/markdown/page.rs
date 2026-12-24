@@ -24,6 +24,7 @@ pub(super) fn read(source: &mut Source, file: &str, id: PageId, text: &str) -> P
     if let Some(node) = first_node_too_deep(document) {
         let error = Diagnostic::error(reader.position(node), "the content is nested too deeply");
         reader.report(error);
+        reader.source.complete = false;
         return Page {
             schema: SchemaVersion,
             title: id.to_string(),

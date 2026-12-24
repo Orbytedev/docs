@@ -3,10 +3,10 @@ use suds_model::{
     XrefAnchor, XrefPage, XrefSymbol, plain_text,
 };
 
-pub(super) struct Index {
-    pub(super) xref: Xref,
-    pub(super) symbols: Symbols,
-    pub(super) links: Links,
+pub(crate) struct Index {
+    pub(crate) xref: Xref,
+    pub(crate) symbols: Symbols,
+    pub(crate) links: Links,
 }
 
 pub(super) fn read(docleaf: &Docleaf, pages: &[Page]) -> Index {

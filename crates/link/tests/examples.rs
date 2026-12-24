@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use suds_link::{Catalog, Reader, parse, resolve};
+use suds_link::{Catalog, Context, Reader, parse, resolve};
 use suds_model::{Docleaf, Docspace, Id};
 
 fn examples() -> PathBuf {
@@ -56,8 +56,10 @@ fn every_link_has_a_target_in_every_docspace() {
         for docleaf in docspace.docleafs().unwrap().into_keys() {
             let dir = examples().join("docleafs").join(docleaf.as_str());
             let reader = Reader {
-                docspace: docspace.id.clone(),
-                version: docspace.version.clone(),
+                context: Context::Docspace {
+                    id: docspace.id.clone(),
+                    version: docspace.version.clone(),
+                },
                 docleaf,
             };
             for path in files(&dir) {
@@ -82,8 +84,10 @@ fn the_shared_docleaf_stays_in_the_docspace_being_read() {
     let mut urls = Vec::new();
     for (docspace, docleaf) in docspaces.iter().zip(["mesh-guide", "zigbee-api"]) {
         let reader = Reader {
-            docspace: docspace.id.clone(),
-            version: docspace.version.clone(),
+            context: Context::Docspace {
+                id: docspace.id.clone(),
+                version: docspace.version.clone(),
+            },
             docleaf: Id::new(docleaf).unwrap(),
         };
         let target = resolve(&catalog, &reader, &bootloader).unwrap().unwrap();

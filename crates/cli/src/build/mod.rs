@@ -1,5 +1,4 @@
 mod git;
-mod index;
 mod package;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -7,13 +6,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use suds_adapters::{Adapted, adapt};
-use suds_model::{Docleaf, Git, Manifest, Nav, PageId, SchemaVersion, apply_aliases};
+use suds_adapters::Adapted;
+use suds_model::{Docleaf, Git, Manifest, SchemaVersion};
 
+use crate::content::{self, CONFIG, Index};
 use crate::problem::Problem;
 use package::Package;
-
-const CONFIG: &str = "docleaf.yaml";
 
 pub(crate) fn run(root: &Path, out: &Path) -> ExitCode {
     let mut problems = Vec::new();
@@ -34,7 +32,7 @@ fn build(root: &Path, out: &Path, problems: &mut Vec<Problem>) -> Option<(Doclea
     let docleaf = keep(read_config(root), problems)?;
     let target = out.join(docleaf.id.as_str()).join(docleaf.version.as_str());
     let git = keep(git::read(root, out), problems);
-    let content = read_sources(root, &docleaf, problems);
+    let content = content::read_sources(root, &docleaf, problems);
     if git.is_some() {
         warn_about_ignored_files(root, &content.files, problems);
     }
@@ -79,63 +77,22 @@ fn read_config(root: &Path) -> Result<Docleaf, Problem> {
         Problem::error(format!("cannot read {CONFIG}: {error}"))
             .help(format!("run docs build on a directory that has a {CONFIG}"))
     })?;
-    let docleaf =
-        Docleaf::from_yaml(&text).map_err(|error| Problem::error(error.to_string()).at(CONFIG))?;
-    if docleaf.sources.is_empty() {
-        return Err(Problem::error("the docleaf has no sources").at(CONFIG));
-    }
-    Ok(docleaf)
-}
-
-fn read_sources(root: &Path, docleaf: &Docleaf, problems: &mut Vec<Problem>) -> Adapted {
-    let mut all = Adapted {
-        pages: Vec::new(),
-        nav: Nav { schema: SchemaVersion, items: Vec::new() },
-        assets: Vec::new(),
-        files: BTreeSet::from([CONFIG.to_owned()]),
-        diagnostics: Vec::new(),
-    };
-    let mut origins: BTreeMap<PageId, &str> = BTreeMap::new();
-    for source in &docleaf.sources {
-        let read = adapt(root, &docleaf.id, source, docleaf.page_prefix(source));
-        problems.extend(read.diagnostics.into_iter().map(Problem::from));
-        for page in &read.pages {
-            if let Some(first) = origins.insert(page.id.clone(), &source.path) {
-                let message =
-                    format!("page \"{}\" is in two sources: {first} and {}", page.id, source.path);
-                problems.push(
-                    Problem::error(message)
-                        .at(CONFIG)
-                        .help("rename one of the pages, or give the sources different chips"),
-                );
-            }
-        }
-        all.pages.extend(read.pages);
-        all.nav.items.extend(read.nav.items);
-        all.assets.extend(read.assets);
-        all.files.extend(read.files);
-    }
-    all
+    content::parse_config(&text)
 }
 
 fn assemble(docleaf: &Docleaf, content: Adapted, problems: &mut Vec<Problem>) -> Option<Package> {
-    let index::Index { mut xref, symbols, links } = index::read(docleaf, &content.pages);
-    if let Err(errors) = apply_aliases(&docleaf.aliases, &mut xref.pages) {
-        problems.extend(errors.iter().map(|e| Problem::error(e.to_string()).at(CONFIG)));
-    }
-
+    let Index { xref, symbols, links } = content::index(docleaf, &content, problems);
     let mut package = Package::default();
     package.add_json("nav.json", &content.nav);
     package.add_json("symbols.json", &symbols);
     package.add_json("xref.json", &xref);
     package.add_json("links.json", &links);
     for page in &content.pages {
-        package.add_json(&format!("pages/{}.json", page.id), page);
+        package.add_json(&content::page_file(&page.id), page);
     }
     for asset in content.assets {
-        package.add(format!("assets/{}", asset.path), asset.contents);
+        package.add(content::asset_file(&asset.path), asset.contents);
     }
-    problems.extend(package::case_conflicts(package.names()));
     (!problems.iter().any(Problem::is_error)).then_some(package)
 }
 

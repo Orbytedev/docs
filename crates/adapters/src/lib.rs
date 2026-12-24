@@ -20,6 +20,9 @@ pub struct Adapted {
     pub assets: Vec<Asset>,
     /// Every file that was read, as a path in the docleaf.
     pub files: BTreeSet<String>,
+    /// Whether every page was read. When `false`, a page that is not in `pages`
+    /// may still exist.
+    pub complete: bool,
     pub diagnostics: Vec<Diagnostic>,
 }
 
@@ -78,6 +81,7 @@ fn not_implemented(source: &Source, kind: &str) -> Adapted {
         nav: Nav { schema: SchemaVersion, items: Vec::new() },
         assets: Vec::new(),
         files: BTreeSet::new(),
+        complete: false,
         diagnostics: vec![Diagnostic::error(
             place,
             format!("sources of type {kind} are not implemented yet"),

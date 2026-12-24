@@ -4,6 +4,8 @@ use std::fmt;
 use indexmap::IndexMap;
 use suds_model::{ConfigError, Docspace, Id, PageId, Ref, Version};
 
+use crate::similar::{closest, did_you_mean, join};
+
 /// Published docspaces and docleafs, as known to the web server or the CLI.
 #[derive(Debug, Clone, Default)]
 pub struct Catalog {
@@ -26,9 +28,22 @@ struct Release {
 /// The page the reader is on.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Reader {
-    pub docspace: Id,
-    pub version: Version,
+    pub context: Context,
     pub docleaf: Id,
+}
+
+/// Where the docleaf being read is shown.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Context {
+    Docspace {
+        id: Id,
+        version: Version,
+    },
+    /// On its own, because no docspace contains it.
+    Standalone {
+        /// Version of the docleaf.
+        version: Version,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,24 +52,30 @@ pub enum VersionChoice {
     Latest,
 }
 
-/// The docspace, and the docleaf in it, that a link opens.
+/// The docspace or docleaf that a link opens.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Target {
-    pub docspace: Id,
-    pub version: VersionChoice,
-    /// `None` is the home page of the docspace.
-    pub docleaf: Option<Id>,
+pub enum Target {
+    Docspace {
+        id: Id,
+        version: VersionChoice,
+        /// `None` is the home page of the docspace.
+        docleaf: Option<Id>,
+    },
+    /// The docleaf being read, when no docspace contains it.
+    Standalone { docleaf: Id, version: Version },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ResolveError {
-    #[error("docleaf {0} is not in this docspace, in `uses` or in a primary docspace")]
+    #[error(
+        "docleaf \"{0}\" is not in the docspace being read, in its uses or in a primary docspace"
+    )]
     DocleafNotFound(Id),
-    #[error("docspace {0} has no published version")]
+    #[error("docspace \"{0}\" does not exist")]
     DocspaceNotFound(Id),
-    #[error("docspace {docspace} has no version {version}")]
+    #[error("docspace \"{docspace}\" has no version {version}")]
     VersionNotFound { docspace: Id, version: Version },
-    #[error("docspace {docspace} does not contain docleaf {docleaf}")]
+    #[error("docspace \"{docspace}\" does not contain docleaf \"{docleaf}\"")]
     DocleafNotInDocspace { docspace: Id, docleaf: Id },
 }
 
@@ -83,9 +104,21 @@ impl Catalog {
     }
 
     fn release(&self, docspace: &Id, version: &Version) -> Result<&Release, ResolveError> {
-        self.docspaces.get(docspace).and_then(|r| r.by_version.get(version)).ok_or_else(|| {
-            ResolveError::VersionNotFound { docspace: docspace.clone(), version: version.clone() }
+        let releases = self
+            .docspaces
+            .get(docspace)
+            .ok_or_else(|| ResolveError::DocspaceNotFound(docspace.clone()))?;
+        releases.by_version.get(version).ok_or_else(|| ResolveError::VersionNotFound {
+            docspace: docspace.clone(),
+            version: version.clone(),
         })
+    }
+
+    fn release_being_read(&self, reader: &Reader) -> Result<Option<&Release>, ResolveError> {
+        match &reader.context {
+            Context::Docspace { id, version } => self.release(id, version).map(Some),
+            Context::Standalone { .. } => Ok(None),
+        }
     }
 
     fn latest(&self, docspace: &Id) -> Result<&Release, ResolveError> {
@@ -93,6 +126,39 @@ impl Catalog {
             .get(docspace)
             .and_then(|r| r.by_version.get(r.latest.as_ref()?))
             .ok_or_else(|| ResolveError::DocspaceNotFound(docspace.clone()))
+    }
+
+    /// What to write instead of the address that gave `error`, as a sentence for
+    /// the author of the link. Only names that `reader` can open are suggested.
+    pub fn suggest(&self, reader: &Reader, error: &ResolveError) -> Option<String> {
+        let similar = |written: &Id, names: &mut dyn Iterator<Item = &Id>| {
+            did_you_mean(closest(written.as_str(), names.map(Id::as_str)).as_slice())
+        };
+        match error {
+            ResolveError::DocleafNotFound(docleaf) => {
+                let in_docspaces = self
+                    .docspaces
+                    .values()
+                    .flat_map(|releases| releases.by_version.values())
+                    .flat_map(|release| &release.docleafs);
+                let mut can_open = in_docspaces
+                    .chain([&reader.docleaf])
+                    .filter(|docleaf| resolve_docleaf(self, reader, docleaf).is_ok());
+                similar(docleaf, &mut can_open)
+            }
+            ResolveError::DocspaceNotFound(docspace) => {
+                similar(docspace, &mut self.docspaces.keys())
+            }
+            ResolveError::VersionNotFound { docspace, .. } => {
+                let versions = self.docspaces.get(docspace)?.by_version.keys();
+                let versions: Vec<_> = versions.map(ToString::to_string).collect();
+                Some(format!("it has {}", join(&versions, "and")))
+            }
+            ResolveError::DocleafNotInDocspace { docspace, docleaf } => {
+                let releases = self.docspaces.get(docspace)?.by_version.values();
+                similar(docleaf, &mut releases.flat_map(|release| &release.docleafs))
+            }
+        }
     }
 }
 
@@ -118,21 +184,27 @@ fn resolve_docleaf(
     reader: &Reader,
     docleaf: &Id,
 ) -> Result<Target, ResolveError> {
-    let target = |docspace: &Id, version| Target {
-        docspace: docspace.clone(),
+    let target = |docspace: &Id, version| Target::Docspace {
+        id: docspace.clone(),
         version,
         docleaf: Some(docleaf.clone()),
     };
     let exact = |version: &Version| VersionChoice::Exact(version.clone());
 
-    if *docleaf == reader.docleaf {
-        return Ok(target(&reader.docspace, exact(&reader.version)));
+    let is_same_docleaf = *docleaf == reader.docleaf;
+    match &reader.context {
+        Context::Standalone { version } if is_same_docleaf => {
+            return Ok(Target::Standalone { docleaf: docleaf.clone(), version: version.clone() });
+        }
+        Context::Standalone { .. } => {}
+        Context::Docspace { id, version } => {
+            if is_same_docleaf || catalog.release(id, version)?.docleafs.contains(docleaf) {
+                return Ok(target(id, exact(version)));
+            }
+        }
     }
-    let current = catalog.release(&reader.docspace, &reader.version)?;
-    if current.docleafs.contains(docleaf) {
-        return Ok(target(&reader.docspace, exact(&reader.version)));
-    }
-    for (docspace, version) in &current.uses {
+    let uses = catalog.release_being_read(reader)?.map(|release| &release.uses);
+    for (docspace, version) in uses.into_iter().flatten() {
         if catalog.release(docspace, version)?.docleafs.contains(docleaf) {
             return Ok(target(docspace, exact(version)));
         }
@@ -152,10 +224,12 @@ fn resolve_docspace(
     version: Option<&Version>,
     docleaf: Option<&Id>,
 ) -> Result<Target, ResolveError> {
-    let version = match version {
-        Some(version) => Some(version),
-        None if *docspace == reader.docspace => Some(&reader.version),
-        None => catalog.release(&reader.docspace, &reader.version)?.uses.get(docspace),
+    let version = match (version, &reader.context) {
+        (Some(version), _) => Some(version),
+        (None, Context::Docspace { id, version }) if id == docspace => Some(version),
+        (None, _) => {
+            catalog.release_being_read(reader)?.and_then(|release| release.uses.get(docspace))
+        }
     };
     let (release, version) = match version {
         Some(version) => {
@@ -171,7 +245,7 @@ fn resolve_docspace(
             docleaf: docleaf.clone(),
         });
     }
-    Ok(Target { docspace: docspace.clone(), version, docleaf: docleaf.cloned() })
+    Ok(Target::Docspace { id: docspace.clone(), version, docleaf: docleaf.cloned() })
 }
 
 impl fmt::Display for VersionChoice {
@@ -184,12 +258,22 @@ impl fmt::Display for VersionChoice {
 }
 
 impl Target {
+    pub fn docleaf(&self) -> Option<&Id> {
+        match self {
+            Self::Docspace { docleaf, .. } => docleaf.as_ref(),
+            Self::Standalone { docleaf, .. } => Some(docleaf),
+        }
+    }
+
     /// Site path of the target, such as `/zigbee/9.1.0/bootloader-guide/02-format#header`.
     pub fn url(&self, page: Option<&PageId>, anchor: Option<&str>) -> String {
-        let mut url = format!("/{}/{}/", self.docspace, self.version);
-        if let Some(docleaf) = &self.docleaf {
-            url += &format!("{docleaf}/");
-        }
+        let mut url = match self {
+            Self::Docspace { id, version, docleaf: Some(docleaf) } => {
+                format!("/{id}/{version}/{docleaf}/")
+            }
+            Self::Docspace { id, version, docleaf: None } => format!("/{id}/{version}/"),
+            Self::Standalone { docleaf, version } => format!("/d/{docleaf}/{version}/"),
+        };
         if let Some(page) = page {
             url += page.as_str();
         }
