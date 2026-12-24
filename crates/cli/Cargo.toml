@@ -15,3 +15,12 @@ path = "src/main.rs"
 
 [dependencies]
 clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+suds-adapters.workspace = true
+suds-model.workspace = true
+tempfile.workspace = true
+
+[dev-dependencies]
+jsonschema.workspace = true

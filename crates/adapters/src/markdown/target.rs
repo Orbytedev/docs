@@ -64,6 +64,10 @@ impl Source<'_> {
             return Err(BadTarget::new(format!("image {url:?} is not in the docleaf"))
                 .suggest("save the image next to the page and use a relative path"));
         }
+        if url.contains(['#', '?']) {
+            return Err(BadTarget::new(format!("image {url:?} has a # or ? after the path"))
+                .suggest("remove it, or write %23 or %3F when it is part of the file name"));
+        }
         let outside = || BadTarget::new(format!("{url:?} leaves the docleaf directory"));
         let path = files::join(files::parent(file), &relative(url, url)?).ok_or_else(outside)?;
         let extension = path.rsplit_once('.').map_or("", |(_, extension)| extension);
@@ -80,10 +84,25 @@ impl Source<'_> {
                         BadTarget::new(format!("cannot read image {url:?}: {error}"))
                     }
                 })?;
+            let contents = if extension.eq_ignore_ascii_case("svg") {
+                with_line_feeds(contents)
+            } else {
+                contents
+            };
+            self.files.insert(path.clone());
             self.assets.insert(path.clone(), contents);
         }
         Ok(path)
     }
+}
+
+fn with_line_feeds(mut contents: Vec<u8>) -> Vec<u8> {
+    let is_utf16 = contents.contains(&0);
+    if !is_utf16 {
+        let mut next = contents.clone().into_iter().skip(1);
+        contents.retain(|byte| (*byte, next.next()) != (b'\r', Some(b'\n')));
+    }
+    contents
 }
 
 fn page_path(file: &str, url: &str, path: &str) -> Result<String, BadTarget> {

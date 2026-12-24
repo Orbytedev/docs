@@ -70,6 +70,7 @@ pub(crate) enum Problem {
     RemovedTag(String),
     RemovedAttribute { tag: String, name: String },
     Image,
+    UnknownMarkup(&'static str),
     Incomplete,
     NotClosed(String),
     NotOpened(String),
@@ -114,6 +115,13 @@ impl Sanitizer {
                 }
                 Token::DoctypeToken(_) => {
                     report.problem(line, Problem::RemovedTag("!doctype".to_owned()));
+                }
+                Token::CommentToken(text)
+                    if self.removing.is_none() && !html.contains(&format!("<!--{text}")) =>
+                {
+                    let lines = u32::try_from(text.matches('\n').count()).unwrap_or(u32::MAX);
+                    let first = line.saturating_sub(lines).max(first_line);
+                    report.problem(first, Problem::UnknownMarkup(describe_markup(&text)));
                 }
                 Token::ParseError(message) if message.contains("EOF") => {
                     report.problem(first_line, Problem::Incomplete);
@@ -176,13 +184,16 @@ impl Sanitizer {
         clean.push_str(&tag);
         for attribute in attributes {
             let name = attribute.name.local.to_string();
-            if !is_allowed_attribute(&tag, &name, &attribute.value) {
+            let value: &str = &attribute.value;
+            let value =
+                if name == "href" { value.trim_matches(is_space_around_url) } else { value };
+            if !is_allowed_attribute(&tag, &name, value) {
                 report.problem(line, Problem::RemovedAttribute { tag: tag.clone(), name });
-            } else if name != "href" || report.allows_link(line, &attribute.value) {
+            } else if name != "href" || report.allows_link(line, value) {
                 clean.push(' ');
                 clean.push_str(&name);
                 clean.push_str("=\"");
-                escape(&attribute.value, clean);
+                escape(value, clean);
                 clean.push('"');
             }
         }
@@ -218,6 +229,20 @@ fn is_allowed_attribute(tag: &str, name: &str, value: &str) -> bool {
         | ("col" | "colgroup", "span") => true,
         ("a", "href") => !runs_code(value),
         _ => false,
+    }
+}
+
+fn is_space_around_url(c: char) -> bool {
+    c == ' ' || c.is_ascii_control()
+}
+
+fn describe_markup(content: &str) -> &'static str {
+    if content.starts_with('?') {
+        "<?...?>"
+    } else if content.starts_with("[CDATA[") {
+        "<![CDATA[...]]>"
+    } else {
+        "markup that is not a tag or a comment"
     }
 }
 

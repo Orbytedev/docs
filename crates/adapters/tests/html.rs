@@ -37,6 +37,31 @@ fn comments_are_dropped() {
 }
 
 #[test]
+fn markup_that_is_not_a_tag_or_comment_is_an_error() {
+    for (markdown, problem) in [
+        ("\n<?php\necho 1;\n?>\n", "3 HTML <?...?> is not supported"),
+        ("a <?php echo 1; ?>", "2 HTML <?...?> is not supported"),
+        ("\n<![CDATA[\nx\n]]>\n", "3 HTML <![CDATA[...]]> is not supported"),
+        ("a <![CDATA[x]]>", "2 HTML <![CDATA[...]]> is not supported"),
+        (
+            "\n<!ELEMENT br EMPTY>\n",
+            "3 HTML markup that is not a tag or a comment is not supported",
+        ),
+    ] {
+        assert_eq!(body(markdown).problems, [format!("error docs/p.md:{problem}")], "{markdown}");
+    }
+    assert_eq!(content("\n<!--?x?-->\n\n<!--[CDATA[x]]-->\n"), json!([]));
+}
+
+#[test]
+fn spaces_around_a_link_address_are_dropped() {
+    assert_eq!(
+        content("\n<p><a href=\" https://example.com/a\n\">x</a></p>\n"),
+        json!([html("<p><a href=\"https://example.com/a\">x</a></p>")])
+    );
+}
+
+#[test]
 fn dangerous_html_is_removed_with_a_warning() {
     for (markdown, kept, problem) in [
         (

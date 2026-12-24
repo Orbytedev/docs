@@ -1,6 +1,8 @@
 mod support;
 
 use serde_json::{Value, json};
+use suds_adapters::adapt;
+use suds_model::{Id, Source, SourceKind};
 use support::{body, content, paragraph, problems, read, text};
 
 fn target(markdown: &str) -> Value {
@@ -30,6 +32,30 @@ fn relative_paths_become_pages_of_the_same_docleaf() {
             json!({ "kind": "leaf", "leaf": "guide", "page": "x", "anchor": "cài" }),
         ]
     );
+}
+
+#[test]
+fn chip_goes_before_page_ids_and_relative_links_but_not_full_addresses() {
+    let dir = support::docleaf(&[
+        ("mg24/p.md", b"# T\n\n[a](sub/q.md#x) [b](#t) [c](leaf://guide/q) ![](i.png)"),
+        ("mg24/sub/q.md", b"# Q"),
+        ("mg24/i.png", b""),
+    ]);
+    let chip = Id::new("efr32mg24").unwrap();
+    let source =
+        Source { kind: SourceKind::Markdown, path: "mg24".into(), chip: Some(chip.clone()) };
+    let adapted = adapt(dir.path(), &Id::new("guide").unwrap(), &source, Some(&chip));
+    assert_eq!(problems(&adapted), Vec::<String>::new());
+    let ids: Vec<_> = adapted.pages.iter().map(|page| page.id.as_str()).collect();
+    assert_eq!(ids, ["efr32mg24/p", "efr32mg24/sub/q"]);
+    let nav: Vec<_> = adapted.nav.items.iter().map(|item| item.page.as_str()).collect();
+    assert_eq!(nav, ids);
+    let content = serde_json::to_value(&adapted.pages[0].content).unwrap();
+    let inlines = content[1]["children"].as_array().unwrap();
+    let pages: Vec<_> =
+        inlines.iter().filter_map(|inline| inline["ref"]["page"].as_str()).collect();
+    assert_eq!(pages, ["efr32mg24/sub/q", "efr32mg24/p", "q"]);
+    assert_eq!(adapted.assets[0].path, "mg24/i.png");
 }
 
 #[test]

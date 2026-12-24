@@ -101,6 +101,22 @@ pub enum Inline {
     },
 }
 
+/// The text of a heading or link without its formatting. Raw HTML is left out.
+pub fn plain_text(inlines: &[Inline]) -> String {
+    inlines
+        .iter()
+        .map(|inline| match inline {
+            Inline::Text { value } | Inline::Code { value } => value.clone(),
+            Inline::Emphasis { children }
+            | Inline::Strong { children }
+            | Inline::Link { children, .. } => plain_text(children),
+            Inline::Image { alt, .. } => alt.clone(),
+            Inline::Break {} => " ".to_owned(),
+            Inline::Html { .. } => String::new(),
+        })
+        .collect()
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ListItem {

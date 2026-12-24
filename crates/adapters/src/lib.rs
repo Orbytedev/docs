@@ -4,6 +4,7 @@ mod files;
 mod html;
 mod markdown;
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use suds_model::{Id, Nav, Page, SchemaVersion, Source, SourceKind, SourcePos};
@@ -17,6 +18,8 @@ pub struct Adapted {
     pub pages: Vec<Page>,
     pub nav: Nav,
     pub assets: Vec<Asset>,
+    /// Every file that was read, as a path in the docleaf.
+    pub files: BTreeSet<String>,
     pub diagnostics: Vec<Diagnostic>,
 }
 
@@ -57,9 +60,12 @@ impl Diagnostic {
 }
 
 /// Reads one source of the docleaf in the directory `root`.
-pub fn adapt(root: &Path, docleaf: &Id, source: &Source) -> Adapted {
+///
+/// `page_prefix` goes before every page ID of the source, and before the pages
+/// of its relative links. Get it from [`suds_model::Docleaf::page_prefix`].
+pub fn adapt(root: &Path, docleaf: &Id, source: &Source, page_prefix: Option<&Id>) -> Adapted {
     match source.kind {
-        SourceKind::Markdown => markdown::read(root, docleaf, &source.path),
+        SourceKind::Markdown => markdown::read(root, docleaf, &source.path, page_prefix),
         SourceKind::Doxygen => not_implemented(source, "doxygen"),
         SourceKind::Dita => not_implemented(source, "dita"),
     }
@@ -71,6 +77,7 @@ fn not_implemented(source: &Source, kind: &str) -> Adapted {
         pages: Vec::new(),
         nav: Nav { schema: SchemaVersion, items: Vec::new() },
         assets: Vec::new(),
+        files: BTreeSet::new(),
         diagnostics: vec![Diagnostic::error(
             place,
             format!("sources of type {kind} are not implemented yet"),

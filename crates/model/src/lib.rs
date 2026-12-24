@@ -19,5 +19,7 @@ pub use package::{
     Git, Links, Manifest, Nav, NavPage, PageLink, Symbol, Symbols, Xref, XrefAnchor, XrefPage,
     XrefSymbol,
 };
-pub use page::{Block, Cell, Inline, ListItem, NoteKind, Page, SourcePos, SymbolKind, Tab};
+pub use page::{
+    Block, Cell, Inline, ListItem, NoteKind, Page, SourcePos, SymbolKind, Tab, plain_text,
+};
 pub use reference::Ref;

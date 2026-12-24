@@ -18,7 +18,7 @@ fn bootloader_guide_matches_the_expected_files() {
     let root = crate_dir.join("../../examples/docleafs/bootloader-guide");
     let config =
         Docleaf::from_yaml(&fs::read_to_string(root.join("docleaf.yaml")).unwrap()).unwrap();
-    let adapted = adapt(&root, &config.id, &config.sources[0]);
+    let adapted = adapt(&root, &config.id, &config.sources[0], None);
 
     assert_eq!(problems(&adapted), Vec::<String>::new());
     let ids: Vec<_> = adapted.pages.iter().map(|page| page.id.as_str()).collect();
@@ -198,11 +198,21 @@ fn tables() {
 #[test]
 fn code_blocks() {
     assert_eq!(
-        content("```c title\nint a;\n\nint b;\n```\n\n    <plain>\n"),
+        content("```c\nint a;\n\nint b;\n```\n\n    <plain>\n"),
         json!([
             { "type": "code", "language": "c", "value": "int a;\n\nint b;" },
             { "type": "code", "value": "<plain>" },
         ])
+    );
+}
+
+#[test]
+fn words_after_the_code_language_are_a_warning() {
+    let body = body("\n```c  title=\"main.c\" x\nint a;\n```\n");
+    assert_eq!(body.content, json!([{ "type": "code", "language": "c", "value": "int a;" }]));
+    assert_eq!(
+        body.problems,
+        ["warning docs/p.md:3 \"title=\\\"main.c\\\" x\" after the code language is not shown"]
     );
 }
 
@@ -309,6 +319,8 @@ fn wrong_images_are_errors() {
         ("![](%2e%2e/../x.png)", "\"%2e%2e/../x.png\" leaves the docleaf directory"),
         ("![](/etc/x.png)", "\"/etc/x.png\" must be a relative path"),
         ("![](x.png)", "image \"x.png\" does not exist"),
+        ("![](x.svg#icon)", "image \"x.svg#icon\" has a # or ? after the path"),
+        ("![](x.png?raw=true)", "image \"x.png?raw=true\" has a # or ? after the path"),
         ("![](p.md)", "\"p.md\" is not a supported image type"),
         (
             "![](https://example.com/x.png)",
@@ -323,6 +335,28 @@ fn wrong_images_are_errors() {
         assert_eq!(body.problems, [format!("error docs/p.md:2 {problem}")], "{markdown}");
         assert!(!body.content.to_string().contains("\"image\""), "{markdown}");
     }
+}
+
+#[test]
+fn line_endings_do_not_change_svg_files_but_stay_in_other_images() {
+    let adapted = read(&[
+        ("docs/p.md", b"# T\n\n![](a.SVG) ![](b.png) ![](c.svg) ![](d.svg)"),
+        ("docs/a.SVG", b"<svg>\r\n</svg>\r\n"),
+        ("docs/b.png", b"\x89PNG\r\n"),
+        ("docs/c.svg", b"<svg>\xe9\r\n</svg>"),
+        ("docs/d.svg", b"\xff\xfe<\0\r\n"),
+    ]);
+    assert_eq!(adapted.assets[0].contents, b"<svg>\n</svg>\n");
+    assert_eq!(adapted.assets[1].contents, b"\x89PNG\r\n");
+    assert_eq!(adapted.assets[2].contents, b"<svg>\xe9\n</svg>");
+    assert_eq!(adapted.assets[3].contents, b"\xff\xfe<\0\r\n");
+}
+
+#[test]
+fn image_names_can_have_an_escaped_hash() {
+    let adapted = read(&[("docs/p.md", b"# T\n\n![](a%23b.png)"), ("docs/a#b.png", b"png")]);
+    assert_eq!(problems(&adapted), Vec::<String>::new());
+    assert_eq!(adapted.assets[0].path, "docs/a#b.png");
 }
 
 #[test]

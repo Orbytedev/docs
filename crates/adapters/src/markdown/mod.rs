@@ -1,7 +1,7 @@
 mod page;
 mod target;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
@@ -10,12 +10,19 @@ use suds_model::{Id, Nav, NavPage, Page, PageId, SchemaVersion, SourcePos};
 use crate::files::{self, FileError};
 use crate::{Adapted, Asset, Diagnostic};
 
-pub(crate) fn read(root: &Path, docleaf: &Id, source_path: &str) -> Adapted {
+pub(crate) fn read(
+    root: &Path,
+    docleaf: &Id,
+    source_path: &str,
+    page_prefix: Option<&Id>,
+) -> Adapted {
     let mut source = Source {
         root,
         docleaf,
+        page_prefix,
         dir: String::new(),
         assets: BTreeMap::new(),
+        files: BTreeSet::new(),
         diagnostics: Vec::new(),
     };
     let mut pages = source.pages(source_path);
@@ -39,6 +46,7 @@ pub(crate) fn read(root: &Path, docleaf: &Id, source_path: &str) -> Adapted {
             .into_iter()
             .map(|(path, contents)| Asset { path, contents })
             .collect(),
+        files: source.files,
         diagnostics: source.diagnostics,
     }
 }
@@ -46,8 +54,10 @@ pub(crate) fn read(root: &Path, docleaf: &Id, source_path: &str) -> Adapted {
 struct Source<'a> {
     root: &'a Path,
     docleaf: &'a Id,
+    page_prefix: Option<&'a Id>,
     dir: String,
     assets: BTreeMap<String, Vec<u8>>,
+    files: BTreeSet<String>,
     diagnostics: Vec<Diagnostic>,
 }
 
@@ -58,7 +68,7 @@ impl Source<'_> {
             self.file_error(source_path, "the path leaves the docleaf directory");
             return Vec::new();
         };
-        match files::locate(self.root, &dir) {
+        match files::locate_exact_name(self.root, &dir) {
             Ok(found) if found.is_dir() => {}
             Ok(_) => {
                 self.file_error(&dir, "the source of type markdown must be a directory");
@@ -132,6 +142,7 @@ impl Source<'_> {
                 return None;
             }
         };
+        self.files.insert(path.to_owned());
         match String::from_utf8(bytes) {
             Ok(text) => Some(page::read(self, path, id, &text)),
             Err(error) => {
@@ -144,13 +155,17 @@ impl Source<'_> {
         }
     }
 
-    fn page_name<'p>(&self, path: &'p str) -> Option<&'p str> {
+    fn page_name(&self, path: &str) -> Option<String> {
         let inside = if self.dir.is_empty() {
             path
         } else {
             path.strip_prefix(&self.dir)?.strip_prefix('/')?
         };
-        inside.strip_suffix(".md")
+        let name = inside.strip_suffix(".md")?;
+        Some(match self.page_prefix {
+            Some(prefix) => format!("{prefix}/{name}"),
+            None => name.to_owned(),
+        })
     }
 
     fn unreadable(&mut self, path: &str, error: &FileError) {

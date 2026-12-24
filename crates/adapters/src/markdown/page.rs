@@ -3,6 +3,7 @@ use comrak::nodes::{AlertType, ListType, Node, NodeLink, NodeList, NodeValue};
 use comrak::{Anchorizer, Arena, Options, parse_document};
 use suds_model::{
     Block, Cell, Inline, ListItem, NoteKind, Page, PageId, Ref, SchemaVersion, SourcePos, Tab,
+    plain_text,
 };
 
 use super::target::BadTarget;
@@ -74,21 +75,6 @@ fn level_1_heading(block: &Block) -> Option<String> {
     }
 }
 
-fn plain_text(inlines: &[Inline]) -> String {
-    inlines
-        .iter()
-        .map(|inline| match inline {
-            Inline::Text { value } | Inline::Code { value } => value.clone(),
-            Inline::Emphasis { children }
-            | Inline::Strong { children }
-            | Inline::Link { children, .. } => plain_text(children),
-            Inline::Image { alt, .. } => alt.clone(),
-            Inline::Break {} => " ".to_owned(),
-            Inline::Html { .. } => String::new(),
-        })
-        .collect()
-}
-
 enum Directive {
     Tabs,
     Tab { title: String },
@@ -156,10 +142,19 @@ impl Reader<'_, '_> {
             }
             NodeValue::List(list) => blocks.push(self.list(node, list)),
             NodeValue::Table(_) => blocks.push(self.table(node)),
-            NodeValue::CodeBlock(code) => blocks.push(Block::Code {
-                language: code.info.split_whitespace().next().map(str::to_owned),
-                value: code.literal.strip_suffix('\n').unwrap_or(&code.literal).to_owned(),
-            }),
+            NodeValue::CodeBlock(code) => {
+                let info = code.info.trim();
+                let (language, rest) = info.split_once(char::is_whitespace).unwrap_or((info, ""));
+                if !rest.is_empty() {
+                    let message =
+                        format!("{:?} after the code language is not shown", rest.trim_start());
+                    self.report(Diagnostic::warning(self.position(node), message));
+                }
+                blocks.push(Block::Code {
+                    language: Some(language.to_owned()).filter(|language| !language.is_empty()),
+                    value: code.literal.strip_suffix('\n').unwrap_or(&code.literal).to_owned(),
+                });
+            }
             NodeValue::ThematicBreak(_) => {
                 blocks.push(Block::Html { value: "<hr>".to_owned() });
             }
@@ -447,6 +442,9 @@ impl Report for Reader<'_, '_> {
             }
             Problem::Image => Diagnostic::error(source, "HTML images are not supported")
                 .suggest("write ![description](path)"),
+            Problem::UnknownMarkup(markup) => {
+                Diagnostic::error(source, format!("HTML {markup} is not supported"))
+            }
             Problem::Incomplete => {
                 Diagnostic::error(source, "the HTML ends in the middle of a tag or comment")
             }

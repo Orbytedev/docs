@@ -94,6 +94,14 @@ impl Docleaf {
         let chip = first.chip.as_ref()?;
         rest.iter().all(|source| source.chip.as_ref() == Some(chip)).then_some(chip)
     }
+
+    /// What goes before the page IDs of a source: its chip when the docleaf has
+    /// at least two different chips, so that pages of the same name stay apart.
+    pub fn page_prefix<'a>(&self, source: &'a Source) -> Option<&'a Id> {
+        let mut chips = self.sources.iter().filter_map(|source| source.chip.as_ref());
+        let first = chips.next()?;
+        if chips.any(|chip| chip != first) { source.chip.as_ref() } else { None }
+    }
 }
 
 impl Docspace {
