@@ -1,3 +1,7 @@
+mod build;
+mod problem;
+
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
@@ -13,7 +17,13 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     /// Build the package of a docleaf
-    Build,
+    Build {
+        /// Directory that holds docleaf.yaml
+        docleaf: PathBuf,
+        /// Where to write the package, as <OUT>/<id>/<version>
+        #[arg(long, default_value = "dist")]
+        out: PathBuf,
+    },
     /// Check the content and links of a docleaf or docspace
     Check,
     /// Preview docs on this machine
@@ -22,7 +32,7 @@ enum Command {
 
 fn main() -> ExitCode {
     let name = match Cli::parse().command {
-        Command::Build => "build",
+        Command::Build { docleaf, out } => return build::run(&docleaf, &out),
         Command::Check => "check",
         Command::Serve => "serve",
     };

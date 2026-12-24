@@ -124,3 +124,30 @@ fn versions_reject_the_latest_alias() {
     assert!(Version::new("latest").is_err());
     assert!(Version::new("9.1.0-rc.1").is_ok());
 }
+
+#[test]
+fn page_ids_start_with_the_chip_only_when_there_are_several_chips() {
+    for (chips, prefixes) in [
+        (vec![None], vec![None]),
+        (vec![Some("mg24"), Some("mg24"), None], vec![None, None, None]),
+        (vec![Some("mg24"), None, Some("mg26")], vec![Some("mg24"), None, Some("mg26")]),
+    ] {
+        let sources: String = chips
+            .iter()
+            .map(|chip| {
+                let chip = chip.map(|chip| format!(", chip: {chip}")).unwrap_or_default();
+                format!("\n  - {{ type: markdown, path: docs/{chip} }}")
+            })
+            .collect();
+        let docleaf = Docleaf::from_yaml(&format!(
+            "schema: 1\nid: a\nversion: '1'\ntitle: A\nowner: t\nsources:{sources}"
+        ))
+        .unwrap();
+        let found: Vec<_> = docleaf
+            .sources
+            .iter()
+            .map(|source| docleaf.page_prefix(source).map(|chip| chip.as_str()))
+            .collect();
+        assert_eq!(found, prefixes);
+    }
+}

@@ -57,9 +57,12 @@ impl Diagnostic {
 }
 
 /// Reads one source of the docleaf in the directory `root`.
-pub fn adapt(root: &Path, docleaf: &Id, source: &Source) -> Adapted {
+///
+/// `page_prefix` goes before every page ID of the source, and before the pages
+/// of its relative links. Get it from [`suds_model::Docleaf::page_prefix`].
+pub fn adapt(root: &Path, docleaf: &Id, source: &Source, page_prefix: Option<&Id>) -> Adapted {
     match source.kind {
-        SourceKind::Markdown => markdown::read(root, docleaf, &source.path),
+        SourceKind::Markdown => markdown::read(root, docleaf, &source.path, page_prefix),
         SourceKind::Doxygen => not_implemented(source, "doxygen"),
         SourceKind::Dita => not_implemented(source, "dita"),
     }

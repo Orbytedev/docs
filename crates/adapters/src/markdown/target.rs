@@ -64,6 +64,10 @@ impl Source<'_> {
             return Err(BadTarget::new(format!("image {url:?} is not in the docleaf"))
                 .suggest("save the image next to the page and use a relative path"));
         }
+        if url.contains(['#', '?']) {
+            return Err(BadTarget::new(format!("image {url:?} has a # or ? after the path"))
+                .suggest("remove it, or write %23 or %3F when it is part of the file name"));
+        }
         let outside = || BadTarget::new(format!("{url:?} leaves the docleaf directory"));
         let path = files::join(files::parent(file), &relative(url, url)?).ok_or_else(outside)?;
         let extension = path.rsplit_once('.').map_or("", |(_, extension)| extension);

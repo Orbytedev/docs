@@ -14,7 +14,7 @@ fn prints_its_version() {
 
 #[test]
 fn commands_fail_until_they_are_implemented() {
-    for command in ["build", "check", "serve"] {
+    for command in ["check", "serve"] {
         let expected = format!("docs {command} is not implemented yet\n");
         assert_eq!(docs(&[command]), (Some(1), expected));
     }

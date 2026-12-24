@@ -20,7 +20,7 @@ pub fn docleaf(files: &[(&str, &[u8])]) -> TempDir {
 
 pub fn read_source(root: &Path, path: &str) -> Adapted {
     let source = Source { kind: SourceKind::Markdown, path: path.into(), chip: None };
-    adapt(root, &Id::new("guide").unwrap(), &source)
+    adapt(root, &Id::new("guide").unwrap(), &source, None)
 }
 
 pub fn read(files: &[(&str, &[u8])]) -> Adapted {

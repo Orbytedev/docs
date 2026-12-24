@@ -15,7 +15,7 @@ Thiết kế đầy đủ: [SUDS v2: thiết kế bản 1.0](https://claude.ai/a
 | `crates/adapters` | Markdown, Doxygen, DITA | Có Markdown |
 | `crates/render` | JSON sang HTML và Markdown | Khung |
 | `crates/web` | Web server, dùng chung cho website và `docs serve` | Khung |
-| `crates/cli` | Lệnh `docs` | Khung |
+| `crates/cli` | Lệnh `docs` | Có `docs build` |
 | `tools/no-comments` | Báo lỗi khi code có comment ngoài các ngoại lệ trong `CLAUDE.md` | Có |
 | `services/api` | Go: API và worker | Chưa bắt đầu |
 | `ui` | TypeScript: tabs, tìm kiếm, menu | Chưa bắt đầu |
@@ -31,6 +31,14 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all
 cargo run -p no-comments
 ```
+
+Build thử một docleaf mẫu, package nằm ở `dist/bootloader-guide/0.2/`:
+
+```sh
+cargo run -p suds-cli -- build examples/docleafs/bootloader-guide
+```
+
+Docleaf phải nằm trong git và có remote `origin`, vì package ghi lại repo và commit.
 
 Đừng sửa tay file trong `schemas/`. Sửa kiểu dữ liệu trong `crates/model`, rồi chạy:
 
