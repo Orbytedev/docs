@@ -25,8 +25,8 @@ CI chạy `fmt --check`, `no-comments`, `clippy` và `test`. Chạy cả bốn t
 - **Docspace:** mục lục của một sản phẩm, có version (`docspace.yaml`).
 - **Docleaf:** một chương độc lập, có ID và version riêng (`docleaf.yaml`). Một docleaf có thể nằm
   trong nhiều docspace.
-- **Lock:** version và hash chính xác của các docleaf trong một docspace đã publish. CLI sinh ra,
-  không sửa tay.
+- **Lock:** version và hash chính xác của các docleaf, cùng menu, trong một docspace đã publish. CLI
+  sinh ra, không sửa tay.
 - **Docspace chính** (`primary_docspace`): nơi docleaf có URL gốc, và là đích dự phòng của link.
 
 ## Quy tắc phải giữ

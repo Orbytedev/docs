@@ -52,6 +52,36 @@ fn rejects_bad_docleaf_yaml() {
 }
 
 #[test]
+fn docleaf_has_a_chip_only_when_every_source_has_the_same_one() {
+    for (chips, expected) in [
+        (vec![None], None),
+        (vec![Some("efr32mg24")], Some("efr32mg24")),
+        (vec![Some("efr32mg24"), Some("efr32mg24")], Some("efr32mg24")),
+        (vec![Some("efr32mg24"), Some("efr32mg26")], None),
+        (vec![Some("efr32mg24"), None], None),
+        (vec![None, Some("efr32mg24")], None),
+    ] {
+        let (head, _) = DOCLEAF.split_once("  - type").unwrap();
+        let mut text = head.to_owned();
+        for chip in &chips {
+            text += "  - type: doxygen\n    path: Doxyfile\n";
+            if let Some(chip) = chip {
+                text += &format!("    chip: {chip}\n");
+            }
+        }
+        let docleaf = Docleaf::from_yaml(&text).unwrap();
+        assert_eq!(docleaf.chip().map(Id::as_str), expected, "{chips:?}");
+    }
+}
+
+#[test]
+fn rejects_an_alias_declared_twice() {
+    let text = format!("{DOCLEAF}aliases:\n  old: 02-format\n  old: 01-overview\n");
+    let error = Docleaf::from_yaml(&text).unwrap_err().to_string();
+    assert!(error.contains("duplicate"), "{error}");
+}
+
+#[test]
 fn unquoted_version_keeps_trailing_zero() {
     let text = DOCLEAF.replace("\"0.2\"", "0.10");
     assert_eq!(Docleaf::from_yaml(&text).unwrap().version.as_str(), "0.10");

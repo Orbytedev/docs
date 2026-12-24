@@ -86,6 +86,31 @@ string_type!(
 );
 
 string_type!(
+    /// A page inside a docleaf, or an anchor on it: `02-format` or
+    /// `02-format#header`.
+    PageAddress, "page address",
+    "^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*(#\\S+)?$",
+    "a page ID, optionally followed by # and an anchor without spaces"
+);
+
+impl PageAddress {
+    pub fn page(&self) -> PageId {
+        PageId(self.split().0.to_owned())
+    }
+
+    pub fn anchor(&self) -> Option<&str> {
+        self.split().1
+    }
+
+    fn split(&self) -> (&str, Option<&str>) {
+        match self.0.split_once('#') {
+            Some((page, anchor)) => (page, Some(anchor)),
+            None => (&self.0, None),
+        }
+    }
+}
+
+string_type!(
     /// SHA-256 of a file.
     Sha256, "sha256", "^[0-9a-f]{64}$", "64 lowercase hex digits"
 );

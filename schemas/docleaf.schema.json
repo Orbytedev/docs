@@ -4,6 +4,16 @@
   "description": "Contents of `docleaf.yaml`.",
   "type": "object",
   "properties": {
+    "aliases": {
+      "description": "Former names of pages and anchors, each with its new name, so that old\nlinks keep working. A page becomes a page, such as `old-format: 02-format`.\nAn anchor stays on its page, such as\n`\"02-format#head\": \"02-format#header\"`.",
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*(#\\S+)?$": {
+          "$ref": "#/$defs/PageAddress"
+        }
+      }
+    },
     "id": {
       "$ref": "#/$defs/Id"
     },
@@ -54,6 +64,11 @@
       "type": "string",
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
     },
+    "PageAddress": {
+      "description": "Expected a page ID, optionally followed by # and an anchor without spaces.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*(#\\S+)?$"
+    },
     "SchemaVersion": {
       "description": "Format version of this file.",
       "const": 1
@@ -61,6 +76,17 @@
     "Source": {
       "type": "object",
       "properties": {
+        "chip": {
+          "description": "Chip that this source documents. Links pick it with\n`sym://<docleaf>/<name>?chip=<chip>`.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "path": {
           "description": "Relative to `docleaf.yaml`. A directory for Markdown, a Doxyfile for\nDoxygen, a ditamap for DITA.",
           "type": "string"

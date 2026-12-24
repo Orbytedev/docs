@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Symbols",
+  "description": "Contents of `symbols.json`: the API reference of a docleaf.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "$ref": "#/$defs/SchemaVersion"
+    },
+    "symbols": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Symbol"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "symbols"
+  ],
+  "$defs": {
+    "Id": {
+      "description": "Expected lowercase letters, digits and single hyphens.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "PageId": {
+      "description": "Expected a relative path of letters, digits, dots, hyphens and underscores.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$"
+    },
+    "SchemaVersion": {
+      "description": "Format version of this file.",
+      "const": 1
+    },
+    "Symbol": {
+      "type": "object",
+      "properties": {
+        "anchor": {
+          "type": "string"
+        },
+        "chip": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "$ref": "#/$defs/SymbolKind"
+        },
+        "name": {
+          "type": "string"
+        },
+        "page": {
+          "$ref": "#/$defs/PageId"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "signature",
+        "page",
+        "anchor"
+      ]
+    },
+    "SymbolKind": {
+      "type": "string",
+      "enum": [
+        "function",
+        "struct",
+        "union",
+        "enum",
+        "macro",
+        "typedef",
+        "variable"
+      ]
+    }
+  }
+}
