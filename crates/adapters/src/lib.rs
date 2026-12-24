@@ -1,1 +1,79 @@
-//! Source adapters: Markdown, Doxygen XML and DITA. Not implemented yet.
+//! Source adapters: turn Markdown, Doxygen XML and DITA into pages.
+
+mod files;
+mod html;
+mod markdown;
+
+use std::path::Path;
+
+use suds_model::{Id, Nav, Page, SchemaVersion, Source, SourceKind, SourcePos};
+
+/// Everything read from one source of a docleaf.
+///
+/// Problems never stop the reading, so that one run reports all of them. The
+/// caller must refuse to use the pages when a diagnostic is an error.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Adapted {
+    pub pages: Vec<Page>,
+    pub nav: Nav,
+    pub assets: Vec<Asset>,
+    pub diagnostics: Vec<Diagnostic>,
+}
+
+/// A file that pages show, copied into the package.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Asset {
+    /// Path under `assets/`: the path of the file in the docleaf.
+    pub path: String,
+    pub contents: Vec<u8>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Diagnostic {
+    pub severity: Severity,
+    pub source: SourcePos,
+    pub message: String,
+    pub suggestion: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Severity {
+    Error,
+    Warning,
+}
+
+impl Diagnostic {
+    pub(crate) fn error(source: SourcePos, message: impl Into<String>) -> Self {
+        Self { severity: Severity::Error, source, message: message.into(), suggestion: None }
+    }
+
+    pub(crate) fn warning(source: SourcePos, message: impl Into<String>) -> Self {
+        Self { severity: Severity::Warning, ..Self::error(source, message) }
+    }
+
+    pub(crate) fn suggest(self, suggestion: impl Into<String>) -> Self {
+        Self { suggestion: Some(suggestion.into()), ..self }
+    }
+}
+
+/// Reads one source of the docleaf in the directory `root`.
+pub fn adapt(root: &Path, docleaf: &Id, source: &Source) -> Adapted {
+    match source.kind {
+        SourceKind::Markdown => markdown::read(root, docleaf, &source.path),
+        SourceKind::Doxygen => not_implemented(source, "doxygen"),
+        SourceKind::Dita => not_implemented(source, "dita"),
+    }
+}
+
+fn not_implemented(source: &Source, kind: &str) -> Adapted {
+    let place = SourcePos { file: source.path.clone(), line: 1 };
+    Adapted {
+        pages: Vec::new(),
+        nav: Nav { schema: SchemaVersion, items: Vec::new() },
+        assets: Vec::new(),
+        diagnostics: vec![Diagnostic::error(
+            place,
+            format!("sources of type {kind} are not implemented yet"),
+        )],
+    }
+}
