@@ -26,6 +26,7 @@ pub(crate) fn read_sources(root: &Path, docleaf: &Docleaf, problems: &mut Vec<Pr
         nav: Nav { schema: SchemaVersion, items: Vec::new() },
         assets: Vec::new(),
         files: BTreeSet::from([CONFIG.to_owned()]),
+        tools: BTreeMap::new(),
         complete: true,
         diagnostics: Vec::new(),
     };
@@ -48,6 +49,7 @@ pub(crate) fn read_sources(root: &Path, docleaf: &Docleaf, problems: &mut Vec<Pr
         all.nav.items.extend(read.nav.items);
         all.assets.extend(read.assets);
         all.files.extend(read.files);
+        all.tools.extend(read.tools);
         all.complete &= read.complete;
     }
     all

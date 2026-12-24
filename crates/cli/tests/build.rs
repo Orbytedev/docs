@@ -3,6 +3,7 @@ mod support;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -13,7 +14,11 @@ fn repo_root() -> PathBuf {
 }
 
 fn example() -> Checkout {
-    let files = files_in(&repo_root().join("examples/docleafs/bootloader-guide"));
+    example_docleaf("bootloader-guide")
+}
+
+fn example_docleaf(id: &str) -> Checkout {
+    let files = files_in(&repo_root().join("examples/docleafs").join(id));
     let files: Vec<_> = files
         .iter()
         .map(|(path, contents)| (path.as_str(), str::from_utf8(contents).unwrap()))
@@ -64,9 +69,73 @@ fn building_in_two_directories_gives_identical_packages() {
     assert_eq!(package, build_example(&first));
 }
 
+fn build_api(checkout: &Checkout) -> BTreeMap<String, Vec<u8>> {
+    let run = checkout.build();
+    assert_eq!((run.code, run.stderr.as_str()), (Some(0), ""));
+    files_in(&checkout.path().join("dist/zigbee-api/9.1.0"))
+}
+
+#[test]
+fn api_example_has_its_symbols() {
+    let package = build_api(&example_docleaf("zigbee-api"));
+    let symbol = |name: &str, kind: &str, signature: &str| {
+        json!({
+            "name": name, "kind": kind, "signature": signature, "page": "network", "anchor": name
+        })
+    };
+    let symbols = [
+        symbol("example_status_t", "enum", "enum example_status_t"),
+        symbol(
+            "example_network_start",
+            "function",
+            "example_status_t example_network_start(int channel)",
+        ),
+        symbol("example_network_stop", "function", "void example_network_stop(void)"),
+    ];
+    assert_eq!(json(&package, "symbols.json")["symbols"], json!(symbols));
+    let names: Vec<_> = json(&package, "xref.json")["symbols"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|symbol| symbol["name"].clone())
+        .collect();
+    assert_eq!(names, ["example_status_t", "example_network_start", "example_network_stop"]);
+    let version = Command::new("doxygen").arg("--version").output().unwrap().stdout;
+    let version = String::from_utf8(version).unwrap();
+    assert_eq!(
+        json(&package, "manifest.json")["tools"],
+        json!({
+            "docs": env!("CARGO_PKG_VERSION"),
+            "doxygen": version.split_whitespace().next().unwrap(),
+        })
+    );
+}
+
+#[test]
+fn building_an_api_in_two_directories_gives_identical_packages() {
+    let (first, second) = (example_docleaf("zigbee-api"), example_docleaf("zigbee-api"));
+    let package = build_api(&first);
+    assert_eq!(package, build_api(&second));
+    let first = first.path().canonicalize().unwrap();
+    for (name, contents) in &package {
+        let text = String::from_utf8_lossy(contents);
+        assert!(!text.contains(first.to_str().unwrap()), "{name}");
+    }
+}
+
+#[test]
+fn missing_doxygen_is_an_error_that_says_how_to_install_it() {
+    let checkout = example_docleaf("zigbee-api");
+    let run = checkout.docs_with_path(&["check", "."], "");
+    assert_eq!(run.code, Some(1));
+    let error = "error: Doxygen is not installed\n  --> Doxyfile:1\n  help: install it from https://www.doxygen.nl/download.html and make sure doxygen is on PATH\n";
+    assert!(run.stderr.contains(error), "{}", run.stderr);
+}
+
 #[test]
 fn every_json_file_matches_its_schema() {
-    for package in [build_example(&example()), two_chips().build_package()] {
+    let api = build_api(&example_docleaf("zigbee-api"));
+    for package in [build_example(&example()), two_chips().build_package(), api] {
         for name in package.keys().filter(|name| name.ends_with(".json")) {
             let schema = if name.starts_with("pages/") { "page.json" } else { name };
             let schema = schema.replace(".json", ".schema.json");
@@ -229,11 +298,9 @@ fn failure_while_writing_leaves_nothing_behind() {
 
 #[test]
 fn sources_that_are_not_implemented_are_errors() {
-    let checkout = Checkout::new(&[(
-        "docleaf.yaml",
-        &config("sources: [{ type: doxygen, path: Doxyfile }]\n"),
-    )]);
-    assert!(failure(&checkout).contains("sources of type doxygen are not implemented yet"));
+    let checkout =
+        Checkout::new(&[("docleaf.yaml", &config("sources: [{ type: dita, path: a.ditamap }]\n"))]);
+    assert!(failure(&checkout).contains("sources of type dita are not implemented yet"));
 }
 
 #[test]

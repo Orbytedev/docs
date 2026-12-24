@@ -265,6 +265,17 @@ fn escape(text: &str, escaped: &mut String) {
     }
 }
 
+pub(crate) fn decode_entity(entity: &str) -> Option<String> {
+    let decoded: String = tokenize(entity)
+        .into_iter()
+        .filter_map(|(token, _)| match token {
+            Token::CharacterTokens(text) => Some(text.to_string()),
+            _ => None,
+        })
+        .collect();
+    (!decoded.contains(['&', ';'])).then_some(decoded)
+}
+
 #[derive(Default)]
 struct Tokens(RefCell<Vec<(Token, u32)>>);
 

@@ -67,8 +67,13 @@ impl Checkout {
     }
 
     pub fn docs(&self, args: &[&str]) -> Run {
+        self.docs_with_path(args, &std::env::var("PATH").unwrap())
+    }
+
+    pub fn docs_with_path(&self, args: &[&str], path: &str) -> Run {
         let output = Command::new(env!("CARGO_BIN_EXE_docs"))
             .args(args)
+            .env("PATH", path)
             .current_dir(self.path())
             .env("GIT_CEILING_DIRECTORIES", self.temp.path())
             .output()

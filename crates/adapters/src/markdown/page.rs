@@ -6,12 +6,11 @@ use suds_model::{
     plain_text,
 };
 
-use super::target::BadTarget;
 use super::{Source, position};
 use crate::Diagnostic;
+use crate::MAX_DEPTH;
+use crate::address::{self, BadTarget};
 use crate::html::{Problem, Report, Sanitizer};
-
-const MAX_DEPTH: usize = 52;
 
 const ANCHOR_OF_HEADING_WITHOUT_LETTERS: &str = "section";
 
@@ -397,22 +396,13 @@ impl Reader<'_, '_> {
     }
 
     fn check_site_url(&mut self, url: &str, source: &SourcePos) {
-        if suds_link::is_site_url(url) {
-            let warning = Diagnostic::warning(
-                source.clone(),
-                "the link always opens docs.silabs.com, whatever docspace is being read",
-            );
-            self.report(match suds_link::parse_site_url(url) {
-                Some(address) => warning.suggest(format!("use {address}")),
-                None => warning,
-            });
+        if let Some(warning) = address::site_url_warning(url, source) {
+            self.report(warning);
         }
     }
 
     fn bad_target(&mut self, source: SourcePos, error: BadTarget) {
-        let mut diagnostic = Diagnostic::error(source, error.message);
-        diagnostic.suggestion = error.suggestion.map(str::to_owned);
-        self.report(diagnostic);
+        self.report(error.at(source));
     }
 
     fn unknown(&mut self, node: Node, value: &NodeValue) {

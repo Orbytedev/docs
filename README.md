@@ -12,7 +12,7 @@ Thiết kế đầy đủ: [SUDS v2: thiết kế bản 1.0](https://claude.ai/a
 | `schemas/` | JSON Schema của `docleaf.yaml`, `docspace.yaml`, `docspace.lock` và các file JSON trong package | Có |
 | `crates/model` | Kiểu dữ liệu chung, là nguồn sinh ra `schemas/` | Có |
 | `crates/link` | Đọc `leaf://`, `space://`, `sym://`, chọn đích và kiểm tra trang, anchor, symbol | Có |
-| `crates/adapters` | Markdown, Doxygen, DITA | Có Markdown |
+| `crates/adapters` | Markdown, Doxygen, DITA | Có Markdown, Doxygen |
 | `crates/render` | JSON sang HTML và Markdown | Khung |
 | `crates/web` | Web server, dùng chung cho website và `docs serve` | Khung |
 | `crates/cli` | Lệnh `docs` | Có `docs build`, `docs check` |
@@ -24,6 +24,8 @@ Thiết kế đầy đủ: [SUDS v2: thiết kế bản 1.0](https://claude.ai/a
 ## Chạy trên máy
 
 Cần [rustup](https://rustup.rs). Phiên bản Rust nằm trong `rust-toolchain.toml` và được cài tự động.
+Cần thêm [Doxygen](https://www.doxygen.nl/download.html) trên `PATH` để chạy test và đọc docleaf có
+nguồn `doxygen`. CI dùng bản 1.17.0.
 
 ```sh
 cargo test --workspace
@@ -47,9 +49,22 @@ cargo run -p suds-cli -- check examples/docleafs/bootloader-guide --root example
 ```
 
 `--root` là nơi tìm docleaf và docspace mà link có thể mở; mặc định là thư mục hiện tại. Bỏ đường
-dẫn thì kiểm tra hết trong `--root`. Lệnh trên còn báo lỗi ở các link tới `zigbee-api` và
-`mesh-guide` cho tới khi có adapter Doxygen và DITA. Exit code: 0 khi không có lỗi, 1 khi có lỗi, 2
-khi sai tham số.
+dẫn thì kiểm tra hết trong `--root`. Lệnh trên còn báo lỗi ở các link tới `mesh-guide` cho tới khi có
+adapter DITA. Exit code: 0 khi không có lỗi, 1 khi có lỗi, 2 khi sai tham số.
+
+### Nguồn Doxygen
+
+`docs` chạy `doxygen` trong thư mục có `Doxyfile` và không ghi gì vào thư mục nguồn. Mỗi nội dung sau
+là một trang:
+
+| Trong code | ID trang |
+| --- | --- |
+| `@defgroup radio` | `radio` |
+| File header có mô tả, hoặc có symbol có mô tả mà không thuộc group nào | Đường dẫn từ `Doxyfile`, như `include/radio.h` |
+| `@page setup`, `@mainpage` | `setup`, `index` |
+
+Anchor của symbol là tên symbol. Ảnh, công thức, biểu đồ, HTML viết tay và class C++ chưa được hỗ trợ
+và là lỗi. `@leaf`, `@space`, `TAGFILES` và cảnh báo của Doxygen chưa được đọc.
 
 Đừng sửa tay file trong `schemas/`. Sửa kiểu dữ liệu trong `crates/model`, rồi chạy:
 

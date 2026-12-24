@@ -36,6 +36,8 @@ fn build(root: &Path, out: &Path, problems: &mut Vec<Problem>) -> Option<(Doclea
     if git.is_some() {
         warn_about_ignored_files(root, &content.files, problems);
     }
+    let mut tools = content.tools.clone();
+    tools.insert("docs".to_owned(), env!("CARGO_PKG_VERSION").to_owned());
     let package = assemble(&docleaf, content, problems);
     let checkout = git?;
     if checkout.has_changes {
@@ -45,7 +47,7 @@ fn build(root: &Path, out: &Path, problems: &mut Vec<Problem>) -> Option<(Doclea
         );
     }
     let mut package = package?;
-    package.add_json("manifest.json", &manifest(&docleaf, checkout.git, &package));
+    package.add_json("manifest.json", &manifest(&docleaf, checkout.git, tools, &package));
     keep(package.write(out, &target), problems)?;
     Some((docleaf, target))
 }
@@ -96,7 +98,12 @@ fn assemble(docleaf: &Docleaf, content: Adapted, problems: &mut Vec<Problem>) ->
     (!problems.iter().any(Problem::is_error)).then_some(package)
 }
 
-fn manifest(docleaf: &Docleaf, git: Git, package: &Package) -> Manifest {
+fn manifest(
+    docleaf: &Docleaf,
+    git: Git,
+    tools: BTreeMap<String, String>,
+    package: &Package,
+) -> Manifest {
     Manifest {
         schema: SchemaVersion,
         id: docleaf.id.clone(),
@@ -106,7 +113,7 @@ fn manifest(docleaf: &Docleaf, git: Git, package: &Package) -> Manifest {
         primary_docspace: docleaf.primary_docspace.clone(),
         chip: docleaf.chip().cloned(),
         git,
-        tools: BTreeMap::from([("docs".to_owned(), env!("CARGO_PKG_VERSION").to_owned())]),
+        tools,
         files: package.hashes(),
     }
 }
