@@ -11,4 +11,8 @@ workspace = true
 
 [dependencies]
 tree-sitter.workspace = true
+tree-sitter-css.workspace = true
+tree-sitter-go.workspace = true
+tree-sitter-javascript.workspace = true
 tree-sitter-rust.workspace = true
+tree-sitter-typescript.workspace = true

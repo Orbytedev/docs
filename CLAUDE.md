@@ -79,7 +79,7 @@ Cả ba nguồn dùng chung `leaf://<docleaf>/<trang>#<anchor>`,
 ## Không viết comment
 
 Mặc định là không comment. Muốn giải thích thì đặt tên rõ hơn, tách hàm, viết test hoặc ghi vào PR
-description. Chỉ giữ năm loại sau; nếu không chắc thì xoá:
+description. Chỉ giữ sáu loại sau; nếu không chắc thì xoá:
 
 1. License header ở đầu file: `// Copyright …` hoặc `// SPDX-License-Identifier: …`.
 2. Hành vi lạ do thư viện hoặc nền tảng bên ngoài mà ta không sửa được:
@@ -87,12 +87,17 @@ description. Chỉ giữ năm loại sau; nếu không chắc thì xoá:
 3. Link tới issue hoặc RFC giải thích một ràng buộc mà code không nói được. Comment phải có URL
    `https://`.
 4. Doc comment (`///`, `//!`) cho public API. Trong đó có mô tả field đi vào `schemas/` và chữ
-   `--help` của clap. Không dùng cho item private hay trong `tests/`.
-5. `// prettier-ignore`, khi `ui/` có code.
+   `--help` của clap. Không dùng cho item private hay trong file test. Ngôn ngữ khác phải viết ở dòng
+   ngay trên:
+   - Go: `//` trên tên exported, hoặc `// Package <tên>` trên `package`.
+   - TypeScript, JavaScript: `/** */` trên `export`.
+5. `// prettier-ignore`, chỉ trong `ui/`.
+6. Chỉ thị `//go:` của Go, như `//go:embed`, `//go:build`, `//go:generate`.
 
-`tools/no-comments` kiểm tra việc này cho Rust, trừ `examples/`. Khi thêm file Go, TypeScript,
-JavaScript hoặc CSS đầu tiên, check sẽ fail cho tới khi công cụ hỗ trợ ngôn ngữ đó. Không thêm ngoại
-lệ mới nếu chưa được đồng ý.
+File Go sinh tự động, có dòng `// Code generated … DO NOT EDIT.` trước `package`, không bị kiểm tra.
+
+`tools/no-comments` kiểm tra việc này cho Rust, Go, TypeScript, JavaScript và CSS, trừ `examples/`.
+Không thêm ngoại lệ mới nếu chưa được đồng ý.
 
 ## Ngôn ngữ
 
