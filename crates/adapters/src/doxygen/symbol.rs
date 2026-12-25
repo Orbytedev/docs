@@ -54,12 +54,14 @@ fn signature(symbol: &Symbol) -> String {
     }
 }
 
+pub(super) fn macro_parameters(symbol: &Symbol) -> String {
+    let parameters: Vec<_> = elements(symbol.node, "param").map(plain).collect();
+    if parameters.is_empty() { String::new() } else { format!("({})", parameters.join(", ")) }
+}
+
 fn macro_signature(symbol: &Symbol) -> String {
     let mut signature = format!("#define {}", symbol.name);
-    let parameters: Vec<_> = elements(symbol.node, "param").map(plain).collect();
-    if !parameters.is_empty() {
-        signature += &format!("({})", parameters.join(", "));
-    }
+    signature += &macro_parameters(symbol);
     let value = element(symbol.node, "initializer").map(raw_text).unwrap_or_default();
     let value = value.trim();
     if !value.is_empty() && !value.contains('\n') {

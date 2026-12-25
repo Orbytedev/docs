@@ -1,3 +1,4 @@
+use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
@@ -5,6 +6,7 @@ use std::process::{Command, Output, Stdio};
 use tempfile::TempDir;
 
 use super::config::Settings;
+use super::tag::TagFile;
 use super::warnings;
 
 pub(super) const PROGRAM: &str = "doxygen";
@@ -12,6 +14,8 @@ pub(super) const PROGRAM: &str = "doxygen";
 const OLDEST_VERSION: [u32; 3] = [1, 9, 8];
 
 const XML_DIRECTORY: &str = "xml";
+
+const TAG_EXTENSION: &str = "tag";
 
 const OVERRIDES: &str = r#"
 GENERATE_XML = YES
@@ -107,11 +111,27 @@ pub(super) fn settings(directory: &Path, config: &[u8]) -> Result<Settings, Fail
     Ok(Settings::parse(&String::from_utf8_lossy(&output.stdout)))
 }
 
-pub(super) fn run(root: &Path, directory: &Path, config: &[u8]) -> Result<Run, Failure> {
+pub(super) fn tag_index(external: &str) -> Option<usize> {
+    Path::new(external).file_stem()?.to_str()?.parse().ok()
+}
+
+pub(super) fn run(
+    root: &Path,
+    directory: &Path,
+    config: &[u8],
+    tags: &[TagFile],
+) -> Result<Run, Failure> {
     let temporary = tempfile::tempdir().map_err(cannot_run)?;
+    let mut tag_files = Vec::new();
+    for (index, tag) in tags.iter().enumerate() {
+        let path = temporary.path().join(index.to_string()).with_extension(TAG_EXTENSION);
+        fs::write(&path, &tag.contents).map_err(cannot_run)?;
+        tag_files.push(quoted(&path)?);
+    }
     let mut config = config.to_vec();
     config.extend_from_slice(b"\n");
     config.extend_from_slice(OVERRIDES.as_bytes());
+    config.extend_from_slice(format!("TAGFILES = {}\n", tag_files.join(" ")).as_bytes());
     config.extend_from_slice(format!("WARN_FORMAT = \"{}\"\n", warnings::FORMAT).as_bytes());
     for (name, path) in [("OUTPUT_DIRECTORY", temporary.path()), ("STRIP_FROM_PATH", root)] {
         config.extend_from_slice(format!("{name} = {}\n", quoted(path)?).as_bytes());

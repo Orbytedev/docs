@@ -32,10 +32,12 @@ pub struct Adapted {
     pub diagnostics: Vec<Diagnostic>,
 }
 
-/// A file that pages show, copied into the package.
+/// A file in the package that is not a page: one that pages show, or the tag
+/// file that other docleafs use in the `TAGFILES` of Doxygen.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Asset {
-    /// Path under `assets/`: the path of the file in the docleaf.
+    /// Path under `assets/`: the path of the file in the docleaf, or of
+    /// the Doxyfile followed by `.tag`.
     pub path: String,
     pub contents: Vec<u8>,
 }

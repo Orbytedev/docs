@@ -11,6 +11,8 @@ use super::xml::{
 };
 use crate::Diagnostic;
 
+pub(super) const MAIN_PAGE: &str = "indexpage";
+
 const HEADER_EXTENSIONS: &[&str] = &["h", "hh", "hpp", "hxx"];
 
 const COMPOUND_PARTS: &[&str] = &[
@@ -58,6 +60,12 @@ pub(super) struct Page<'a> {
     pub(super) place: SourcePos,
     pub(super) node: Node<'a>,
     pub(super) sections: Vec<Section<'a>>,
+}
+
+impl<'a> Page<'a> {
+    pub(super) fn symbols(&self) -> impl Iterator<Item = &Symbol<'a>> {
+        self.sections.iter().flat_map(|section| &section.symbols)
+    }
 }
 
 pub(super) struct Section<'a> {
@@ -114,7 +122,7 @@ pub(super) fn read<'a>(compounds: &'a Compounds<'a>, settings: &Settings) -> Out
     planner.check_kinds();
     let mut written: Vec<_> =
         compounds.of_kind("page").filter(|page| !is_generated_list(page)).collect();
-    written.sort_by_key(|page| page.id != "indexpage");
+    written.sort_by_key(|page| page.id != MAIN_PAGE);
     let compounds = written.into_iter().chain(compounds.of_kind("group"));
     let compounds = compounds.chain(planner.compounds.of_kind("file").filter(|f| is_header(f)));
     let mut pages: Vec<_> = compounds.filter_map(|compound| planner.page(compound)).collect();
@@ -378,7 +386,7 @@ fn merge_repeated_typedefs(pages: &mut [Page]) {
 }
 
 fn all_symbols<'p, 'a>(pages: &'p [Page<'a>]) -> impl Iterator<Item = &'p Symbol<'a>> {
-    pages.iter().flat_map(|page| &page.sections).flat_map(|section| &section.symbols)
+    pages.iter().flat_map(Page::symbols)
 }
 
 pub(super) fn keyword(kind: SymbolKind) -> Option<&'static str> {
@@ -494,8 +502,7 @@ impl<'a> Anchors<'a> {
 
     fn add_page(&mut self, page: &Page<'a>) {
         let mut used = Used::default();
-        let symbols = || page.sections.iter().flat_map(|section| &section.symbols);
-        for symbol in symbols() {
+        for symbol in page.symbols() {
             self.nodes.insert(symbol.node, used.unique(&symbol.name));
         }
         self.titles.insert(page.id.clone(), used.heading(&page.title));
@@ -580,7 +587,7 @@ impl<'a> Anchors<'a> {
     fn add_target(&mut self, node: Node<'a>, page: &Page, anchor: Option<&String>) {
         if let Some(id) = node.attribute("id") {
             let target = Target { page: page.id.clone(), anchor: anchor.cloned() };
-            self.targets.entry(id).or_insert(target);
+            self.targets.entry(name_in_links(id)).or_insert(target);
         }
     }
 
@@ -601,12 +608,13 @@ impl<'a> Anchors<'a> {
     }
 }
 
-fn written_id<'a>(section: Node<'a>) -> Option<&'a str> {
+fn name_in_links(id: &str) -> &str {
+    if id == MAIN_PAGE { "index" } else { id }
+}
+
+pub(super) fn written_id<'a>(section: Node<'a>) -> Option<&'a str> {
     let compound = section.ancestors().find(|node| node.has_tag_name("compounddef"))?;
-    let page = match compound.attribute("id")? {
-        "indexpage" => "index",
-        id => id,
-    };
+    let page = name_in_links(compound.attribute("id")?);
     let id = section.attribute("id")?.strip_prefix(page)?.strip_prefix("_1")?;
     (!id.starts_with("autotoc_md")).then_some(id)
 }

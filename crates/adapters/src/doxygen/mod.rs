@@ -3,6 +3,7 @@ mod inclusion;
 mod outline;
 mod run;
 mod symbol;
+mod tag;
 mod text;
 mod warnings;
 mod xml;
@@ -14,10 +15,11 @@ use std::path::Path;
 use suds_model::{Block, Id, Inline, Nav, Page, SchemaVersion, SourcePos};
 
 use crate::files::{self, FileError};
-use crate::{Adapted, Diagnostic};
+use crate::{Adapted, Asset, Diagnostic};
 use inclusion::Search;
 use outline::{Anchors, Settings};
 use run::Failure;
+use tag::TagFile;
 use text::Reader;
 use xml::Compounds;
 
@@ -85,10 +87,20 @@ impl Leaf<'_> {
             let message = format!("{name} is ignored, because it makes Doxygen run a program");
             adapted.diagnostics.push(Diagnostic::warning(doxyfile.clone(), message));
         }
-        let output = run::run(&root, &working_directory, &config.text)?;
+        let tags = tag::read_all(&root, directory, &given)?;
+        let run = |tags: &[TagFile]| run::run(&root, &working_directory, &config.text, tags);
+        let own_names = if tags.is_empty() {
+            BTreeSet::new()
+        } else {
+            let texts = xml::load(&run(&[])?.xml())?;
+            tag::names_in(&Compounds::new(&xml::parse_all(&texts)?))
+        };
+        let tags: Vec<_> = tags.into_iter().map(|tag| tag.without(&own_names)).collect();
+        adapted.files.extend(tags.iter().map(|tag| tag.path.clone()));
+        let output = run(&tags)?;
 
         let texts = xml::load(&output.xml())?;
-        let documents = texts.iter().map(|text| xml::parse(text)).collect::<Result<Vec<_>, _>>()?;
+        let documents = xml::parse_all(&texts)?;
         let compounds = Compounds::new(&documents);
         for file in compounds.input_files() {
             let is_outside = matches!(files::locate(&root, file), Err(FileError::Outside));
@@ -121,7 +133,10 @@ impl Leaf<'_> {
         }
         adapted.nav.items = outline::menu(&compounds, &outline.pages);
         let anchors = Anchors::new(&outline.pages);
-        let mut reader = Reader::new(self.docleaf, &anchors, settings.doxyfile);
+        let contents = tag::write(self.docleaf, self.chip, &outline.pages, &anchors, directory);
+        let path = format!("{}.tag", settings.doxyfile.file);
+        adapted.assets.push(Asset { path, contents });
+        let mut reader = Reader::new(self.docleaf, &anchors, &tags, settings.doxyfile);
         adapted.pages = outline.pages.iter().map(|page| self.page(page, &mut reader)).collect();
         adapted.complete &= reader.is_complete;
         adapted.diagnostics.extend(reader.diagnostics);
