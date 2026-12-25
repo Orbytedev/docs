@@ -46,7 +46,9 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo run --locked -p no-comments
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - run: cargo test --workspace --locked
+      - run: cargo test --workspace --locked --no-run
+      - name: Test with the network cut off
+        run: sudo --preserve-env tools/offline.sh env "PATH=$PATH" cargo test --workspace --locked --offline
         env:
           ANT_OPTS: -XX:TieredStopAtLevel=1
 
