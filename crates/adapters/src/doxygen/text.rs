@@ -8,6 +8,7 @@ use super::run;
 use super::tag::TagFile;
 use super::xml::{Node, element, elements, plain, raw_text};
 use crate::address::{self, BadTarget};
+use crate::flow::{Flow, Line, as_code, is_deeper_than, label};
 use crate::{Diagnostic, MAX_DEPTH, html};
 
 pub(super) struct Reader<'a, 'r> {
@@ -24,11 +25,6 @@ pub(super) struct Reader<'a, 'r> {
 pub(super) struct Row<'a> {
     pub(super) cells: Vec<String>,
     pub(super) description: Vec<Node<'a>>,
-}
-
-pub(super) fn label(text: &str) -> Block {
-    let children = vec![Inline::Text { value: text.to_owned() }];
-    Block::Paragraph { children: vec![Inline::Strong { children }] }
 }
 
 pub(super) fn table<'a>(names: &[&str], rows: Vec<Row<'a>>, reader: &mut Reader<'a, '_>) -> Block {
@@ -59,73 +55,6 @@ fn cell(children: Vec<Inline>) -> Cell {
     let children =
         if children.is_empty() { Vec::new() } else { vec![Block::Paragraph { children }] };
     Cell { header: false, colspan: 1, rowspan: 1, children }
-}
-
-#[derive(Default)]
-struct Flow {
-    blocks: Vec<Block>,
-    line: Line,
-}
-
-impl Flow {
-    fn end_paragraph(&mut self) {
-        let children = std::mem::take(&mut self.line).finish();
-        if !children.is_empty() {
-            self.blocks.push(Block::Paragraph { children });
-        }
-    }
-
-    fn finish(mut self) -> Vec<Block> {
-        self.end_paragraph();
-        self.blocks
-    }
-}
-
-#[derive(Default)]
-struct Line(Vec<Inline>);
-
-impl Line {
-    fn push_text(&mut self, text: &str) {
-        let mut ends_with_space = match self.0.last() {
-            Some(Inline::Text { value }) => value.ends_with(' '),
-            Some(Inline::Break {}) | None => true,
-            Some(_) => false,
-        };
-        let mut value = String::new();
-        for c in text.chars() {
-            let is_space = c.is_ascii_whitespace();
-            if !is_space {
-                value.push(c);
-            } else if !ends_with_space {
-                value.push(' ');
-            }
-            ends_with_space = is_space;
-        }
-        if value.is_empty() {
-            return;
-        }
-        match self.0.last_mut() {
-            Some(Inline::Text { value: last }) => last.push_str(&value),
-            _ => self.0.push(Inline::Text { value }),
-        }
-    }
-
-    fn push(&mut self, inline: Inline) {
-        match inline {
-            Inline::Text { value } => self.push_text(&value),
-            other => self.0.push(other),
-        }
-    }
-
-    fn finish(mut self) -> Vec<Inline> {
-        if let Some(Inline::Text { value }) = self.0.last_mut() {
-            value.truncate(value.trim_end_matches(' ').len());
-            if value.is_empty() {
-                self.0.pop();
-            }
-        }
-        self.0
-    }
 }
 
 impl<'a, 'r> Reader<'a, 'r> {
@@ -550,23 +479,6 @@ type ParameterRow<'a> = (Vec<Inline>, Option<&'a str>, Vec<Node<'a>>);
 fn parameter_name(parameter: Node) -> String {
     let name = element(parameter, "declname").or_else(|| element(parameter, "defname"));
     name.map(plain).unwrap_or_default()
-}
-
-fn is_deeper_than(limit: usize, node: Node) -> bool {
-    node.children().any(|child| limit == 0 || is_deeper_than(limit - 1, child))
-}
-
-fn as_code(inlines: Vec<Inline>) -> Vec<Inline> {
-    inlines
-        .into_iter()
-        .map(|inline| match inline {
-            Inline::Text { value } => Inline::Code { value },
-            Inline::Link { target, children, source } => {
-                Inline::Link { target, children: as_code(children), source }
-            }
-            other => other,
-        })
-        .collect()
 }
 
 fn special_character(node: Node) -> Option<String> {

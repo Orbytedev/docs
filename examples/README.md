@@ -24,5 +24,5 @@ Nội dung ở đây là giả, chỉ để test.
 | Markdown | `https://docs.silabs.com/…` viết cứng | Cảnh báo, gợi ý `leaf://bootloader-guide/02-format` |
 | Doxygen | `@ref example_missing` | Doxygen chỉ cảnh báo, XML mất link |
 | Doxygen | `leaf://bootloader-guide/09-missing` | Không có trang |
-| DITA | `keyref="missing-key"` | DITA-OT cho ra `<xref/>` và vẫn thành công |
+| DITA | `keyref="missing-key"` | Không có key; DITA-OT cho ra `<xref/>` và vẫn thành công |
 | DITA | `leaf://bootloader-guide/09-missing` | Không có trang |

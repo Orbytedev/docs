@@ -77,38 +77,16 @@ fn check(workspace: Workspace, path: &Path) -> Report {
 mod tests {
     use std::path::PathBuf;
 
-    use suds_link::Contents;
-    use suds_model::{Id, Nav, NavPage, SchemaVersion, Xref};
-
-    use super::workspace::Content;
     use super::*;
 
     fn check_example(path: &str) -> Vec<String> {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
         let root: PathBuf = root.canonicalize().unwrap();
-        let mut workspace = Workspace::read(&root).unwrap();
-        let xref: Xref =
-            serde_json::from_str(include_str!("../../tests/xref/mesh-guide.json")).unwrap();
-        use_sample(&mut workspace, xref);
+        let workspace = Workspace::read(&root).unwrap();
         let report = check(workspace, &root.join(path));
         assert_eq!(report.docleafs, 1);
         let shown_root = format!("{}/", root.display());
         report.problems.iter().map(|p| p.to_string().replace(&shown_root, "")).collect()
-    }
-
-    fn use_sample(workspace: &mut Workspace, xref: Xref) {
-        let id: &Id = &xref.id;
-        let docleaf = workspace.docleaf(id).unwrap();
-        let first = &xref.pages[0];
-        let item =
-            NavPage { page: first.id.clone(), title: first.title.clone(), children: Vec::new() };
-        let nav = Nav { schema: SchemaVersion, items: vec![item] };
-        workspace.docleafs[docleaf].set_content(Content {
-            contents: Contents::new(xref, &nav),
-            links: Vec::new(),
-            is_complete: true,
-            problems: Vec::new(),
-        });
     }
 
     #[test]
@@ -119,6 +97,22 @@ mod tests {
     #[test]
     fn the_api_example_has_no_broken_links() {
         assert_eq!(check_example("docleafs/zigbee-api"), Vec::<String>::new());
+    }
+
+    #[test]
+    fn the_guide_example_has_no_broken_links() {
+        assert_eq!(check_example("docleafs/mesh-guide"), Vec::<String>::new());
+    }
+
+    #[test]
+    fn broken_links_in_a_topic_are_reported() {
+        assert_eq!(
+            check_example("broken/dita"),
+            [
+                "error: key \"missing-key\" is not defined\n  --> broken/dita/broken.dita:6\n  help: define it in the map, such as <keydef keys=\"missing-key\" href=\"leaf://...\" scope=\"external\" format=\"html\"/>",
+                "error: page \"09-missing\" does not exist in leaf://bootloader-guide\n  --> broken/dita/broken.dita:6"
+            ]
+        );
     }
 
     #[test]
