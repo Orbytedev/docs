@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use indexmap::IndexMap;
-use suds_model::{ConfigError, Docspace, Id, PageId, Ref, Version};
+use suds_model::{ConfigError, Docspace, Id, Lock, PageId, Ref, Version};
 
 use crate::similar::{closest, did_you_mean, join};
 
@@ -89,6 +89,15 @@ impl Catalog {
         let releases = self.docspaces.entry(docspace.id.clone()).or_default();
         releases.by_version.insert(docspace.version.clone(), release);
         Ok(())
+    }
+
+    /// Adds a published docspace version from its lock.
+    pub fn add_lock(&mut self, lock: &Lock) {
+        let uses = lock.uses.iter().map(|used| (used.id.clone(), used.version.clone()));
+        let release =
+            Release { docleafs: lock.docleafs.keys().cloned().collect(), uses: uses.collect() };
+        let releases = self.docspaces.entry(lock.id.clone()).or_default();
+        releases.by_version.insert(lock.version.clone(), release);
     }
 
     pub fn set_latest(&mut self, docspace: &Id, version: &Version) -> Result<(), ResolveError> {
@@ -258,6 +267,21 @@ impl fmt::Display for VersionChoice {
 }
 
 impl Target {
+    /// For a reader whose URL says `latest`: a link inside the docspace being
+    /// read keeps saying `latest`, unless `reference` has a version.
+    pub fn kept_on_latest(mut self, reader: &Reader, reference: &Ref) -> Self {
+        let pinned = matches!(reference, Ref::Space { version: Some(_), .. });
+        if !pinned
+            && let Context::Docspace { id: read, version: read_version } = &reader.context
+            && let Self::Docspace { id, version, .. } = &mut self
+            && id == read
+            && *version == VersionChoice::Exact(read_version.clone())
+        {
+            *version = VersionChoice::Latest;
+        }
+        self
+    }
+
     pub fn docleaf(&self) -> Option<&Id> {
         match self {
             Self::Docspace { docleaf, .. } => docleaf.as_ref(),

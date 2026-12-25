@@ -14,7 +14,7 @@ Thiết kế đầy đủ: [SUDS v2: thiết kế bản 1.0](https://claude.ai/a
 | `crates/link` | Đọc `leaf://`, `space://`, `sym://`, chọn đích và kiểm tra trang, anchor, symbol | Có |
 | `crates/adapters` | Markdown, Doxygen, DITA | Có |
 | `crates/render` | JSON sang HTML và Markdown | Có |
-| `crates/web` | Web server, dùng chung cho website và `docs serve` | Khung |
+| `crates/web` | Web server, dùng chung cho website và `docs serve` | Có, chưa có lệnh nào chạy nó |
 | `crates/cli` | Lệnh `docs` | Có `docs build`, `docs check` |
 | `tools/no-comments` | Báo lỗi khi code có comment ngoài các ngoại lệ trong `CLAUDE.md` | Có |
 | `services/api` | Go: API và worker | Chưa bắt đầu |

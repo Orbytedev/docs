@@ -7,6 +7,6 @@ mod highlight;
 mod html;
 mod markdown;
 
-pub use fill::{FillError, LinkTarget, fill_assets, fill_links};
+pub use fill::{FillError, LinkTarget, add_anchor_aliases, fill_assets, fill_links};
 pub use html::html;
 pub use markdown::markdown;

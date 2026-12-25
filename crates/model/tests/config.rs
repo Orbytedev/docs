@@ -190,3 +190,15 @@ fn id_can_be_read_from_a_file_with_other_errors() {
         assert_eq!(suds_model::id_in_yaml(text), id.map(|id| Id::new(id).unwrap()), "{text}");
     }
 }
+
+#[test]
+fn a_docspace_cannot_take_an_id_that_the_website_uses() {
+    for name in ["assets", "d"] {
+        let yaml = format!("schema: 1\nid: {name}\nversion: '1'\nowner: team\nnav: []\n");
+        let error = Docspace::from_yaml(&yaml).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            format!("docspace id \"{name}\" is used by the website, choose another one")
+        );
+    }
+}

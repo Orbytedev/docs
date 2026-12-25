@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+{% if description %}<meta name="description" content="{{ description }}">
+{% endif %}<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top">
+<a class="brand" href="/">Docs</a>
+{% if docspace %}<a class="space" href="{{ docspace.href }}">{{ docspace.title }}</a>
+{% endif %}</header>
+<div class="layout">
+{% macro entries(items) %}<ul>
+{% for entry in items %}<li>{% if entry.href %}<a href="{{ entry.href }}"{% if entry.current %} aria-current="page"{% endif %}>{{ entry.title }}</a>{% else %}<span class="group">{{ entry.title }}</span>{% endif %}
+{% if entry.children %}{{ entries(entry.children) }}{% endif %}</li>
+{% endfor %}</ul>
+{% endmacro %}{% if menu %}<aside class="sidebar">
+<input type="checkbox" id="menu-toggle" class="menu-toggle">
+<label for="menu-toggle" class="menu-button">Menu</label>
+<nav class="menu" aria-label="Docspace">
+{{ entries(menu) }}</nav>
+</aside>
+{% endif %}<main id="content">
+{% if breadcrumb %}<nav class="breadcrumb" aria-label="Breadcrumb">
+<ol>
+{% for entry in breadcrumb %}<li>{% if entry.href %}<a href="{{ entry.href }}">{{ entry.title }}</a>{% else %}<span{% if entry.current %} aria-current="page"{% endif %}>{{ entry.title }}</span>{% endif %}</li>
+{% endfor %}</ol>
+</nav>
+{% endif %}<article>
+{{ content|safe }}</article>
+{% if previous or next %}<nav class="pager" aria-label="Pages">
+{% if previous %}<a class="previous" rel="prev" href="{{ previous.href }}"><small>Previous</small> {{ previous.title }}</a>
+{% endif %}{% if next %}<a class="next" rel="next" href="{{ next.href }}"><small>Next</small> {{ next.title }}</a>
+{% endif %}</nav>
+{% endif %}</main>
+{% if toc %}<aside class="contents">
+<nav class="toc" aria-label="On this page">
+<p>On this page</p>
+<ul>
+{% for section in toc %}<li class="level-{{ section.level }}"><a href="#{{ section.anchor }}">{{ section.title }}</a></li>
+{% endfor %}</ul>
+</nav>
+</aside>
+{% endif %}</div>
+</body>
+</html>
