@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, flash, install, test } from "./support";
+import { expect, flash, install, shells, test } from "./support";
 
 const group = (page: Page, index: number) => page.getByRole("tablist").nth(index);
 const tab = (page: Page, index: number, name: string) =>
@@ -91,4 +91,46 @@ test("tabs work when storage is blocked", async ({ page }) => {
   await page.goto(install);
   await tab(page, 0, "macOS").click();
   await expect(tab(page, 1, "macOS")).toHaveAttribute("aria-selected", "true");
+});
+
+test("a key with a modifier is left to the browser", async ({ page }) => {
+  await page.goto(install);
+  await tab(page, 0, "Windows").focus();
+  for (const key of ["Alt+ArrowRight", "Control+End", "Meta+ArrowRight", "Shift+ArrowRight"]) {
+    await page.keyboard.press(key);
+    await expect(tab(page, 0, "Windows"), key).toHaveAttribute("aria-selected", "true");
+  }
+});
+
+test("a modified click on a link leaves the tabs of this page alone", async ({ page }) => {
+  await page.goto(install);
+  const link = page.getByRole("link", { name: "the package manager" });
+  for (const modifier of ["ControlOrMeta", "Shift"] as const) {
+    await link.click({ modifiers: [modifier] });
+    await expect(tab(page, 0, "Windows")).toHaveAttribute("aria-selected", "true");
+  }
+});
+
+test("a choice does not hide the group it was made in", async ({ page }) => {
+  await page.goto(shells);
+  await tab(page, 1, "Linux").click();
+  await expect(page.getByText("Use a Linux shell in WSL.")).toBeVisible();
+  await expect(tab(page, 0, "Windows")).toHaveAttribute("aria-selected", "true");
+});
+
+test("the second of two equal titles is remembered", async ({ page }) => {
+  await page.goto(shells);
+  await group(page, 2).getByRole("tab", { name: "Old" }).nth(1).click();
+  await page.reload();
+  await expect(page.getByText("The second old release.")).toBeVisible();
+});
+
+test("every tab is printed under its title", async ({ page }) => {
+  await page.goto(install);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("tablist")).toHaveCount(0);
+  for (const text of ["Run the installer.", "Open the disk image.", "Use your package"]) {
+    await expect(page.getByText(text)).toBeVisible();
+  }
+  await expect(page.locator(".tab-title").first()).toBeVisible();
 });

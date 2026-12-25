@@ -315,6 +315,24 @@ th {
   display: none;
 }
 
+@media print {
+  .tab-list {
+    display: none;
+  }
+
+  .tabs-ready > .tab {
+    display: block;
+  }
+
+  .tabs-ready > .tab ~ .tab {
+    border-top: 1px solid var(--border);
+  }
+
+  .tabs-ready > .tab > .tab-title {
+    display: block;
+  }
+}
+
 .symbol {
   border-top: 1px solid var(--border);
   margin-top: 2rem;

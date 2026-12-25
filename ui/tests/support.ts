@@ -3,6 +3,7 @@ import { expect, test as base } from "@playwright/test";
 export const install = "/sample/1.0/setup/01-install";
 export const flash = "/sample/1.0/setup/02-flash";
 export const radio = "/sample/1.0/radio/01-api";
+export const shells = "/sample/1.0/setup/03-shells";
 
 export const test = base.extend<{ onlyLocal: void }>({
   onlyLocal: [

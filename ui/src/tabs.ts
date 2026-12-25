@@ -1,7 +1,7 @@
 import { read, write } from "./storage";
 
 interface Tab {
-  title: string;
+  name: string;
   button: HTMLButtonElement;
   panel: HTMLElement;
 }
@@ -20,8 +20,8 @@ function show(group: Group, shown: Tab): void {
   }
 }
 
-function showTitle(group: Group, title: string | null): void {
-  const tab = group.tabs.find((tab) => tab.title === title);
+function showName(group: Group, name: string | null): void {
+  const tab = group.tabs.find((tab) => tab.name === name);
   if (tab) show(group, tab);
 }
 
@@ -29,9 +29,10 @@ function choose(groups: Group[], group: Group, tab: Tab): void {
   const top = tab.button.getBoundingClientRect().top;
   show(group, tab);
   for (const other of groups) {
-    if (other !== group && other.key === group.key) showTitle(other, tab.title);
+    const holdsChoice = other.tabs.some((held) => held.panel.contains(tab.button));
+    if (!holdsChoice && other.key === group.key) showName(other, tab.name);
   }
-  write(group.key, tab.title);
+  write(group.key, tab.name);
   window.scrollBy(0, tab.button.getBoundingClientRect().top - top);
 }
 
@@ -50,11 +51,16 @@ function neighbour(tabs: Tab[], index: number, key: string): Tab | undefined {
   }
 }
 
+function modified(event: KeyboardEvent | MouseEvent): boolean {
+  return event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
+}
+
 function build(element: Element, number: number, groups: Group[]): Group {
   const list = document.createElement("div");
   list.className = "tab-list";
   list.setAttribute("role", "tablist");
   const panels = [...element.querySelectorAll<HTMLElement>(":scope > .tab")];
+  const titles: string[] = [];
   const tabs = panels.map((panel, index) => {
     const title = panel.querySelector(":scope > .tab-title")?.textContent ?? "";
     const button = document.createElement("button");
@@ -68,13 +74,15 @@ function build(element: Element, number: number, groups: Group[]): Group {
     panel.setAttribute("role", "tabpanel");
     panel.setAttribute("aria-labelledby", button.id);
     list.append(button);
-    return { title, button, panel };
+    const name = JSON.stringify([title, titles.filter((earlier) => earlier === title).length]);
+    titles.push(title);
+    return { name, button, panel };
   });
-  const titles = tabs.map((tab) => tab.title).sort();
-  const group = { key: `tabs:${JSON.stringify(titles)}`, tabs };
+  const group = { key: `tabs:${JSON.stringify([...titles].sort())}`, tabs };
   tabs.forEach((tab, index) => {
     tab.button.addEventListener("click", () => choose(groups, group, tab));
     tab.button.addEventListener("keydown", (event) => {
+      if (modified(event)) return;
       const next = neighbour(tabs, index, event.key);
       if (!next) return;
       event.preventDefault();
@@ -110,7 +118,7 @@ export function setUpTabs(): void {
   for (const group of groups) {
     const first = group.tabs[0];
     if (first) show(group, first);
-    showTitle(group, read(group.key));
+    showName(group, read(group.key));
   }
   const follow = () => {
     const element = target(location.hash);
@@ -121,6 +129,7 @@ export function setUpTabs(): void {
   follow();
   window.addEventListener("hashchange", follow);
   document.addEventListener("click", (event) => {
+    if (event.defaultPrevented || modified(event)) return;
     const link = event.target instanceof Element ? event.target.closest("a") : null;
     const samePage = link && link.pathname === location.pathname;
     const element = samePage ? target(link.hash) : null;
