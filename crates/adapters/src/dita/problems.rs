@@ -76,12 +76,13 @@ impl Problems {
 
 fn names_file(message: &str, file: &str) -> bool {
     let is_in_name = |c: char| c.is_alphanumeric() || "/_-%".contains(c);
-    message.match_indices(file).any(|(start, _)| {
-        let after = &message[start + file.len()..];
-        !message[..start].ends_with(|c| is_in_name(c) || c == '.')
-            && !after.starts_with(is_in_name)
-            && !after.strip_prefix('.').is_some_and(|rest| rest.starts_with(is_in_name))
-    })
+    !file.is_empty()
+        && message.match_indices(file).any(|(start, _)| {
+            let after = &message[start + file.len()..];
+            !message[..start].ends_with(|c| is_in_name(c) || c == '.')
+                && !after.starts_with(is_in_name)
+                && !after.strip_prefix('.').is_some_and(|rest| rest.starts_with(is_in_name))
+        })
 }
 
 pub(super) fn is_error(diagnostic: &Diagnostic) -> bool {
@@ -119,5 +120,10 @@ mod tests {
         let shown = problems.finish(log.collect());
         let shown: Vec<_> = shown.iter().map(|problem| problem.message.as_str()).collect();
         assert_eq!(shown, [&["topic a.dita does not exist"], &messages[3..]].concat());
+    }
+
+    #[test]
+    fn a_file_without_a_name_hides_nothing() {
+        assert!(!names_file("Check 'b.dita'", ""));
     }
 }
