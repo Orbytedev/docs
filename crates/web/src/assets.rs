@@ -8,6 +8,7 @@ use crate::failure::Failure;
 use crate::package::Package;
 
 const STYLE: &str = include_str!("../assets/site.css");
+const SCRIPT: &str = include_str!("../assets/site.js");
 
 const KEPT_IN_URLS: &AsciiSet =
     &NON_ALPHANUMERIC.remove(b'/').remove(b'.').remove(b'-').remove(b'_').remove(b'~');
@@ -18,6 +19,14 @@ pub(crate) fn url(package: &Sha256, path: &str) -> String {
 
 pub(crate) fn style() -> Response {
     ([(header::CONTENT_TYPE, "text/css; charset=utf-8")], STYLE).into_response()
+}
+
+pub(crate) fn script() -> Response {
+    let headers = [
+        (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+        (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+    ];
+    (headers, SCRIPT).into_response()
 }
 
 pub(crate) async fn file<S: Store>(

@@ -6,6 +6,7 @@
 <title>{{ title }}</title>
 {% if description %}<meta name="description" content="{{ description }}">
 {% endif %}<link rel="stylesheet" href="/assets/site.css">
+<script defer src="/assets/site.js"></script>
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
@@ -15,8 +16,10 @@
 {% endif %}</header>
 <div class="layout">
 {% macro entries(items) %}<ul>
-{% for entry in items %}<li>{% if entry.href %}<a href="{{ entry.href }}"{% if entry.current %} aria-current="page"{% endif %}>{{ entry.title }}</a>{% else %}<span class="group">{{ entry.title }}</span>{% endif %}
-{% if entry.children %}{{ entries(entry.children) }}{% endif %}</li>
+{% for entry in items %}<li>{% if entry.href %}<a href="{{ entry.href }}"{% if entry.current %} aria-current="page"{% endif %}>{{ entry.title }}</a>
+{% if entry.children %}{{ entries(entry.children) }}{% endif %}{% else %}<details open>
+<summary>{{ entry.title }}</summary>
+{% if entry.children %}{{ entries(entry.children) }}{% endif %}</details>{% endif %}</li>
 {% endfor %}</ul>
 {% endmacro %}{% if menu %}<aside class="sidebar">
 <input type="checkbox" id="menu-toggle" class="menu-toggle">

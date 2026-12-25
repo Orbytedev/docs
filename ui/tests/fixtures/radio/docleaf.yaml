@@ -1,0 +1,8 @@
+schema: 1
+id: radio
+version: "1.0"
+title: Radio guide
+owner: team-docs
+sources:
+  - type: markdown
+    path: docs/

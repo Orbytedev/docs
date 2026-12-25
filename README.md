@@ -18,7 +18,7 @@ Thiết kế đầy đủ: [SUDS v2: thiết kế bản 1.0](https://claude.ai/a
 | `crates/cli` | Lệnh `docs` | Có `docs build`, `docs check`, `docs serve` |
 | `tools/no-comments` | Báo lỗi khi code có comment ngoài các ngoại lệ trong `CLAUDE.md` | Có |
 | `services/api` | Go: API và worker | Chưa bắt đầu |
-| `ui` | TypeScript: tabs, tìm kiếm, menu | Chưa bắt đầu |
+| `ui` | TypeScript: tabs, tìm kiếm, menu | Có tabs và menu; xem [ui/README.md](ui/README.md) |
 | `examples` | Hai docspace mẫu có chung một docleaf, và các link hỏng cài sẵn | Có |
 
 ## Chạy trên máy
