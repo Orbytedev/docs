@@ -7,7 +7,7 @@ use suds_render::{FillError, LinkTarget, fill_assets, fill_links, html};
 use support::{emphasis, external, link, page, paragraph, text};
 
 fn target(href: &str, title: &str) -> LinkTarget {
-    LinkTarget { href: href.to_owned(), title: title.to_owned() }
+    LinkTarget { href: href.to_owned(), title: title.to_owned(), broken: None }
 }
 
 fn fill(html: &str) -> String {
@@ -97,5 +97,24 @@ fn images_get_the_address_of_their_package() {
     assert_eq!(
         fill_assets(&html, |path| format!("/assets/1\"/{path}")),
         "<p><img src=\"/assets/1&quot;/docs/a&amp;b.png\" alt=\"A\"></p>\n<p>x<img src=\"/assets/1&quot;/c.svg\" alt=\"\"></p>\n"
+    );
+}
+
+#[test]
+fn a_link_that_opens_nothing_is_marked_instead_of_pointing_somewhere() {
+    let html = html(&page(json!([paragraph(json!([
+        link("leaf://a", json!([text("b")])),
+        link("leaf://c", json!([])),
+    ]))])));
+    let filled = fill_links(&html, |reference| -> Result<_, ResolveError> {
+        Ok(LinkTarget {
+            broken: Some(format!("no \"{reference}\"")),
+            ..target("", &reference.to_string())
+        })
+    })
+    .unwrap();
+    assert_eq!(
+        filled,
+        "<p><a class=\"broken-link\" title=\"no &quot;leaf://a&quot;\">b</a><a class=\"broken-link\" title=\"no &quot;leaf://c&quot;\">leaf://c</a></p>\n"
     );
 }

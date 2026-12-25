@@ -218,3 +218,25 @@ fn errors_name_what_is_missing() {
         assert_eq!(open(ZIGBEE, address).unwrap_err().to_string(), message);
     }
 }
+
+#[test]
+fn a_published_lock_resolves_like_the_docspace_it_came_from() {
+    let lock = suds_model::Lock::from_json(&format!(
+        r#"{{ "schema": 1, "id": "zigbee", "version": "9.1.0",
+            "uses": [{{ "id": "bluetooth", "version": "11.1.0" }}],
+            "nav": [{{ "leaf": "zigbee-api", "version": "1" }}],
+            "docleafs": {{ "zigbee-api": {{ "version": "1", "package": "{}" }} }} }}"#,
+        "0".repeat(64)
+    ))
+    .unwrap();
+    let mut catalog = catalog();
+    catalog.add_lock(&lock);
+    let open = |address: &str| {
+        let reader = in_docspace("zigbee", "9.1.0", "zigbee-api");
+        resolve(&catalog, &reader, &parse(address).unwrap())
+            .map(|target| target.unwrap().url(None, None))
+    };
+    assert_eq!(open("leaf://radio-guide").unwrap(), "/bluetooth/11.1.0/radio-guide/");
+    assert_eq!(open("leaf://zigbee-api").unwrap(), "/zigbee/9.1.0/zigbee-api/");
+    assert_eq!(open("leaf://bootloader-guide").unwrap(), "/platform/latest/bootloader-guide/");
+}
