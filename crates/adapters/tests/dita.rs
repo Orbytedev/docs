@@ -5,7 +5,7 @@ use std::path::Path;
 use serde_json::{Value, json};
 use suds_adapters::{Adapted, adapt};
 use suds_model::{Id, Source, SourceKind};
-use support::{docleaf, html, paragraph, problems, text};
+use support::{docleaf, html, paragraph, problems, text, with_sources};
 
 const NO_PROBLEMS: Vec<String> = Vec::new();
 
@@ -27,9 +27,12 @@ fn concept(id: &str, body: &str) -> String {
 }
 
 fn read_source(root: &Path, path: &str, chip: Option<&str>) -> Adapted {
-    let id = |id| Id::new(id).unwrap();
-    let source = Source { kind: SourceKind::Dita, path: path.into(), chip: chip.map(id) };
-    adapt(root, &id("guide"), &source, chip.map(id).as_ref())
+    let with_chip = |chip: Option<&str>| {
+        let chip = chip.map(|chip| Id::new(chip).unwrap());
+        Source { kind: SourceKind::Dita, path: path.into(), chip }
+    };
+    let sources = [with_chip(chip), with_chip(chip.and(Some("other")))];
+    adapt(root, &with_sources("guide", &sources), &sources[0])
 }
 
 fn read(files: &[(&str, &str)]) -> Adapted {

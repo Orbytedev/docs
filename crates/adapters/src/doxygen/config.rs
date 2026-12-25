@@ -152,6 +152,15 @@ impl Settings {
         self.values("INCLUDE_PATH").iter().map(|path| directory.join(path)).collect()
     }
 
+    pub(super) fn tag_files(&self) -> impl Iterator<Item = &str> {
+        let written = self.values("TAGFILES").iter();
+        written.map(|value| value.split_once('=').map_or(value.as_str(), |(file, _)| file).trim())
+    }
+
+    pub(super) fn expands_macros(&self) -> bool {
+        self.is("MACRO_EXPANSION", "YES")
+    }
+
     pub(super) fn follows_includes(&self) -> bool {
         !self.is("ENABLE_PREPROCESSING", "NO") && !self.is("SEARCH_INCLUDES", "NO")
     }
