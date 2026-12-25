@@ -1,0 +1,129 @@
+import { read, write } from "./storage";
+
+interface Tab {
+  title: string;
+  button: HTMLButtonElement;
+  panel: HTMLElement;
+}
+
+interface Group {
+  key: string;
+  tabs: Tab[];
+}
+
+function show(group: Group, shown: Tab): void {
+  for (const tab of group.tabs) {
+    const selected = tab === shown;
+    tab.button.setAttribute("aria-selected", String(selected));
+    tab.button.tabIndex = selected ? 0 : -1;
+    tab.panel.hidden = !selected;
+  }
+}
+
+function showTitle(group: Group, title: string | null): void {
+  const tab = group.tabs.find((tab) => tab.title === title);
+  if (tab) show(group, tab);
+}
+
+function choose(groups: Group[], group: Group, tab: Tab): void {
+  const top = tab.button.getBoundingClientRect().top;
+  show(group, tab);
+  for (const other of groups) {
+    if (other !== group && other.key === group.key) showTitle(other, tab.title);
+  }
+  write(group.key, tab.title);
+  window.scrollBy(0, tab.button.getBoundingClientRect().top - top);
+}
+
+function neighbour(tabs: Tab[], index: number, key: string): Tab | undefined {
+  switch (key) {
+    case "ArrowRight":
+      return tabs[(index + 1) % tabs.length];
+    case "ArrowLeft":
+      return tabs.at(index - 1);
+    case "Home":
+      return tabs[0];
+    case "End":
+      return tabs.at(-1);
+    default:
+      return undefined;
+  }
+}
+
+function build(element: Element, number: number, groups: Group[]): Group {
+  const list = document.createElement("div");
+  list.className = "tab-list";
+  list.setAttribute("role", "tablist");
+  const panels = [...element.querySelectorAll<HTMLElement>(":scope > .tab")];
+  const tabs = panels.map((panel, index) => {
+    const title = panel.querySelector(":scope > .tab-title")?.textContent ?? "";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.id = `tab-${number}-${index}`;
+    button.textContent = title;
+    button.setAttribute("role", "tab");
+    button.setAttribute("aria-controls", `tab-panel-${number}-${index}`);
+    panel.id = `tab-panel-${number}-${index}`;
+    panel.tabIndex = 0;
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-labelledby", button.id);
+    list.append(button);
+    return { title, button, panel };
+  });
+  const titles = tabs.map((tab) => tab.title).sort();
+  const group = { key: `tabs:${JSON.stringify(titles)}`, tabs };
+  tabs.forEach((tab, index) => {
+    tab.button.addEventListener("click", () => choose(groups, group, tab));
+    tab.button.addEventListener("keydown", (event) => {
+      const next = neighbour(tabs, index, event.key);
+      if (!next) return;
+      event.preventDefault();
+      next.button.focus();
+      choose(groups, group, next);
+    });
+  });
+  element.prepend(list);
+  element.classList.add("tabs-ready");
+  return group;
+}
+
+function target(hash: string): HTMLElement | null {
+  try {
+    return document.getElementById(decodeURIComponent(hash.slice(1)));
+  } catch {
+    return null;
+  }
+}
+
+function reveal(groups: Group[], element: HTMLElement): void {
+  for (const group of groups) {
+    const tab = group.tabs.find((tab) => tab.panel.contains(element));
+    if (tab) show(group, tab);
+  }
+}
+
+export function setUpTabs(): void {
+  const groups: Group[] = [];
+  document.querySelectorAll(".tabs").forEach((element, number) => {
+    groups.push(build(element, number, groups));
+  });
+  for (const group of groups) {
+    const first = group.tabs[0];
+    if (first) show(group, first);
+    showTitle(group, read(group.key));
+  }
+  const follow = () => {
+    const element = target(location.hash);
+    if (!element) return;
+    reveal(groups, element);
+    element.scrollIntoView();
+  };
+  follow();
+  window.addEventListener("hashchange", follow);
+  document.addEventListener("click", (event) => {
+    const link = event.target instanceof Element ? event.target.closest("a") : null;
+    const samePage = link && link.pathname === location.pathname;
+    const element = samePage ? target(link.hash) : null;
+    if (element) reveal(groups, element);
+  });
+}

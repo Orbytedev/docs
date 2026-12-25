@@ -33,6 +33,7 @@ async fn route<S: Store>(store: &S, path: &str) -> Result<Response, Failure> {
     match segments.as_slice() {
         [""] => docs::home(store.site().await?.as_ref()),
         ["assets", "site.css"] => Ok(assets::style()),
+        ["assets", "site.js"] => Ok(assets::script()),
         ["assets", package, path @ ..] => assets::file(store, package, &path.join("/")).await,
         ["d", docleaf, version] => {
             let (docleaf, version) = (id(docleaf)?, number(version)?);

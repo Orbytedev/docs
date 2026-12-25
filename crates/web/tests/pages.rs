@@ -46,6 +46,16 @@ async fn the_home_of_a_docspace_shows_the_whole_menu() {
 }
 
 #[tokio::test]
+async fn a_menu_group_can_be_closed_and_starts_open() {
+    let page = examples_site().page(&format!("{ZIGBEE}/02-format")).await;
+    let menu = page.part("menu");
+    for title in ["Bootloading", "API reference"] {
+        let group = format!("<details open>\n<summary>{title}</summary>");
+        assert!(menu.contains(&group), "{title}: {menu}");
+    }
+}
+
+#[tokio::test]
 async fn a_docleaf_opens_its_first_page() {
     let store = examples_site();
     let first = store.page(&format!("{ZIGBEE}/")).await;
@@ -59,7 +69,8 @@ async fn a_page_has_the_menu_breadcrumb_contents_and_neighbours() {
     assert!(page.body.contains("<html lang=\"en\">"));
     assert!(page.body.contains("name=\"viewport\""));
     assert!(page.body.contains("href=\"/assets/site.css\""));
-    assert!(!page.body.contains("<script"));
+    assert_eq!(page.body.matches("<script").count(), 1);
+    assert!(page.body.contains("<script defer src=\"/assets/site.js\"></script>"));
 
     let menu = page.part("menu");
     assert!(menu.contains(&format!("href=\"{ZIGBEE}/02-format\" aria-current=\"page\"")));

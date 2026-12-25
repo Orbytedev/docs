@@ -1,0 +1,13 @@
+schema: 1
+id: sample
+version: "1.0"
+owner: team-docs
+nav:
+  - title: Guides
+    items:
+      - leaf: setup
+        version: "1.0"
+  - title: Reference
+    items:
+      - leaf: radio
+        version: "1.0"

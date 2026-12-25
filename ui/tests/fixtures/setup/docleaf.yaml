@@ -1,0 +1,8 @@
+schema: 1
+id: setup
+version: "1.0"
+title: Setup guide
+owner: team-docs
+sources:
+  - type: markdown
+    path: docs/

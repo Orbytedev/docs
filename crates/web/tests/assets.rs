@@ -45,6 +45,14 @@ async fn the_style_of_the_frame_is_not_restricted() {
 }
 
 #[tokio::test]
+async fn the_script_of_the_frame_is_served() {
+    let script = MemoryStore::default().get("/assets/site.js").await;
+    assert_eq!(script.status, StatusCode::OK);
+    assert_eq!(script.header("content-type"), Some("text/javascript; charset=utf-8"));
+    assert_eq!(script.header("x-content-type-options"), Some("nosniff"));
+}
+
+#[tokio::test]
 async fn nothing_outside_the_assets_of_a_package_can_be_read() {
     let (mut store, base) = store();
     for files in store.packages.values_mut() {

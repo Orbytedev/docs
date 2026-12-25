@@ -49,3 +49,30 @@ jobs:
       - run: cargo test --workspace --locked
         env:
           ANT_OPTS: -XX:TieredStopAtLevel=1
+
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci
+        working-directory: ui
+      - run: npm run typecheck
+        working-directory: ui
+      - run: npm run lint
+        working-directory: ui
+      - run: npm run build
+        working-directory: ui
+      - name: Check that the built script is committed
+        run: git diff --exit-code -- crates/web/assets
+      - run: npx playwright install --with-deps chromium
+        working-directory: ui
+      - run: cargo build --locked -p suds-cli
+      - run: npm test
+        working-directory: ui

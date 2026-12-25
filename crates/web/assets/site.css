@@ -110,13 +110,15 @@ a {
 }
 
 .menu a,
-.menu .group {
+.menu summary {
   display: block;
   padding: 0.25rem 0;
   text-decoration: none;
 }
 
-.menu .group {
+.menu summary {
+  display: list-item;
+  cursor: pointer;
   font-weight: 700;
 }
 
@@ -280,6 +282,37 @@ th {
 
 .tab + .tab {
   border-top: 1px solid var(--border);
+}
+
+.tab-list {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+  padding: 0 0.5rem;
+}
+
+.tab-list button {
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  padding: 0.4rem 0.75rem;
+  cursor: pointer;
+}
+
+.tab-list [aria-selected="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.tabs-ready > .tab {
+  border-top: 0;
+}
+
+.tabs-ready > .tab > .tab-title {
+  display: none;
 }
 
 .symbol {
