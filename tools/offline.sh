@@ -2,6 +2,8 @@
 set -eu
 
 : "${SUDO_UID:?run this with sudo}"
+HOME=$(getent passwd "$SUDO_UID" | cut -d: -f6)
+export HOME
 
 exec unshare --net -- sh -c '
   set -eu
