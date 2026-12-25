@@ -7,7 +7,15 @@ use regex_lite::Regex;
 use suds_model::SourcePos;
 
 use super::config::Settings;
+use super::run::Failure;
 use crate::Diagnostic;
+
+static COMMENTS_OF: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^CommentCnv: (.+?)(?: curPos=\d+)?$").expect("pattern is valid"));
+
+static CODE_OF: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^Preprocessor output of (.+) \(size: \d+ bytes\):$").expect("pattern is valid")
+});
 
 pub(super) struct Included {
     pub(super) files: BTreeSet<String>,
@@ -24,21 +32,28 @@ pub(super) struct Search<'a> {
 impl Search<'_> {
     pub(super) fn run<'f>(
         &self,
-        comments: &str,
+        log: &str,
         inputs: impl Iterator<Item = &'f str>,
-    ) -> Included {
+    ) -> Result<Included, Failure> {
+        let commented = self.files_with_comments(log);
         let example_paths = self.settings.example_paths(self.directory);
         let mut finder = Finder {
             search: self,
             examples: self.examples(&example_paths),
             example_paths,
             include_paths: self.settings.include_paths(self.directory),
+            preprocessed: preprocessed_names(log),
             waiting: Vec::new(),
             seen: BTreeSet::new(),
             outside: Vec::new(),
         };
-        finder.read_comments(comments, self.doxyfile);
+        finder.read_comments(log, self.doxyfile);
         for input in inputs {
+            if !commented.contains(input) {
+                return Err(Failure::new(format!(
+                    "cannot check which files {input} includes, because this version of Doxygen does not show its comments"
+                )));
+            }
             finder.read_code(&self.root.join(input));
         }
         while let Some(path) = finder.waiting.pop() {
@@ -47,10 +62,17 @@ impl Search<'_> {
                 finder.read_comments(&String::from_utf8_lossy(&bytes), &self.start_of(&path));
             }
         }
-        Included {
+        Ok(Included {
             files: finder.seen.iter().filter_map(|path| self.relative(path)).collect(),
             outside: finder.outside,
-        }
+        })
+    }
+
+    fn files_with_comments(&self, log: &str) -> BTreeSet<String> {
+        log.lines()
+            .filter_map(|line| COMMENTS_OF.captures(line))
+            .filter_map(|found| self.relative(Path::new(&found[1])))
+            .collect()
     }
 
     fn examples(&self, paths: &[PathBuf]) -> Vec<PathBuf> {
@@ -84,11 +106,21 @@ impl Search<'_> {
     }
 }
 
+fn preprocessed_names(log: &str) -> BTreeSet<String> {
+    static INCLUDE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^\s*#include (.+?): ").expect("pattern is valid"));
+    log.lines()
+        .filter_map(|line| INCLUDE.captures(line))
+        .map(|found| found[1].trim_matches(['"', '<', '>']).to_owned())
+        .collect()
+}
+
 struct Finder<'a> {
     search: &'a Search<'a>,
     examples: Vec<PathBuf>,
     example_paths: Vec<PathBuf>,
     include_paths: Vec<PathBuf>,
+    preprocessed: BTreeSet<String>,
     waiting: Vec<PathBuf>,
     seen: BTreeSet<PathBuf>,
     outside: Vec<Diagnostic>,
@@ -140,19 +172,27 @@ impl Finder<'_> {
             Regex::new(r#"^\s*#\s*(?:include|include_next|import)\s*["<]([^">]+)[">]"#)
                 .expect("pattern is valid")
         });
+        static ANY_INCLUDE: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"#\s*(?:include|import)").expect("pattern is valid"));
         if !self.search.settings.follows_includes() {
             return;
         }
         let Ok(bytes) = fs::read(path) else { return };
         let mut place = self.search.start_of(path);
         for (line, text) in (1..).zip(String::from_utf8_lossy(&bytes).lines()) {
-            let Some(found) = INCLUDE.captures(text) else { continue };
-            let parent = path.parent().into_iter().map(Path::to_owned);
-            let mut candidates =
-                parent.chain(self.include_paths.clone()).map(|parent| parent.join(&found[1]));
-            if let Some(included) = candidates.find(|path| path.is_file()) {
-                place.line = line;
-                self.include(&found[1], &included, place.clone());
+            let names = match INCLUDE.captures(text) {
+                Some(found) => BTreeSet::from([found[1].to_owned()]),
+                None if ANY_INCLUDE.is_match(text) => self.preprocessed.clone(),
+                None => continue,
+            };
+            place.line = line;
+            for name in names {
+                let parent = path.parent().into_iter().map(Path::to_owned);
+                let mut candidates =
+                    parent.chain(self.include_paths.clone()).map(|parent| parent.join(&name));
+                if let Some(included) = candidates.find(|path| path.is_file()) {
+                    self.include(&name, &included, place.clone());
+                }
             }
         }
     }
@@ -189,9 +229,11 @@ impl<'a> Places<'a> {
         self.line += lines.next().unwrap_or_default();
         for next in lines {
             self.place = self.current();
-            if self.line.starts_with("CommentCnv: ") {
+            if COMMENTS_OF.is_match(&self.line) || CODE_OF.is_match(&self.line) {
                 self.place.line = 0;
-            } else if self.line != "output=[" || self.place.line != 0 {
+            } else if !["output=[", "---------"].contains(&self.line.as_str())
+                || self.place.line != 0
+            {
                 self.place.line += 1;
             } else {
                 self.place.line = 1;
@@ -202,15 +244,17 @@ impl<'a> Places<'a> {
 
     fn current(&self) -> SourcePos {
         static MARK: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(r#"^CommentCnv: (.+)$|\\ifile "([^"]+)"|\\iline (\d+)"#)
-                .expect("pattern is valid")
+            Regex::new(r#"\\ifile "([^"]+)"|\\iline (\d+)"#).expect("pattern is valid")
         });
+        if let Some(file) = COMMENTS_OF.captures(&self.line).or(CODE_OF.captures(&self.line)) {
+            return self.search.start_of(Path::new(&file[1]));
+        }
         let mut place = self.place.clone();
         for mark in MARK.captures_iter(&self.line) {
-            if let Some(file) = mark.get(1).or(mark.get(2)) {
+            if let Some(file) = mark.get(1) {
                 place = self.search.start_of(Path::new(file.as_str()));
             }
-            if let Some(line) = mark.get(3).and_then(|line| line.as_str().parse().ok()) {
+            if let Some(line) = mark.get(2).and_then(|line| line.as_str().parse().ok()) {
                 place.line = line;
             }
         }

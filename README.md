@@ -25,7 +25,7 @@ Thiết kế đầy đủ: [SUDS v2: thiết kế bản 1.0](https://claude.ai/a
 
 Cần [rustup](https://rustup.rs). Phiên bản Rust nằm trong `rust-toolchain.toml` và được cài tự động.
 Cần thêm [Doxygen](https://www.doxygen.nl/download.html) trên `PATH` để chạy test và đọc docleaf có
-nguồn `doxygen`. CI dùng bản 1.17.0.
+nguồn `doxygen`. Cần bản 1.9.8 trở lên; CI dùng bản 1.17.0.
 
 ```sh
 cargo test --workspace

@@ -9,6 +9,8 @@ use super::warnings;
 
 pub(super) const PROGRAM: &str = "doxygen";
 
+const OLDEST_VERSION: [u32; 3] = [1, 9, 8];
+
 const XML_DIRECTORY: &str = "xml";
 
 const OVERRIDES: &str = r#"
@@ -68,7 +70,7 @@ impl Failure {
 }
 
 pub(super) struct Run {
-    pub(super) comments: String,
+    pub(super) log: String,
     pub(super) warnings: String,
     directory: TempDir,
 }
@@ -83,7 +85,19 @@ pub(super) fn version() -> Result<String, Failure> {
     let output = Command::new(PROGRAM).arg("--version").output().map_err(cannot_run)?;
     let text = String::from_utf8_lossy(&output.stdout);
     match text.split_whitespace().next() {
-        Some(version) if output.status.success() => Ok(version.to_owned()),
+        Some(version) if output.status.success() => {
+            let numbers: Vec<u32> =
+                version.split('.').map_while(|number| number.parse().ok()).collect();
+            if numbers.as_slice() < OLDEST_VERSION.as_slice() {
+                return Err(Failure {
+                    message: format!("Doxygen {version} is too old"),
+                    suggestion: Some(
+                        "install Doxygen 1.9.8 or newer from https://www.doxygen.nl/download.html",
+                    ),
+                });
+            }
+            Ok(version.to_owned())
+        }
         _ => Err(failed(&output)),
     }
 }
@@ -102,9 +116,9 @@ pub(super) fn run(root: &Path, directory: &Path, config: &[u8]) -> Result<Run, F
     for (name, path) in [("OUTPUT_DIRECTORY", temporary.path()), ("STRIP_FROM_PATH", root)] {
         config.extend_from_slice(format!("{name} = {}\n", quoted(path)?).as_bytes());
     }
-    let output = doxygen(&["-d", "commentcnv", "-"], directory, &config)?;
+    let output = doxygen(&["-d", "commentcnv", "-d", "preprocessor", "-"], directory, &config)?;
     let text = |bytes: &[u8]| String::from_utf8_lossy(bytes).into_owned();
-    Ok(Run { comments: text(&output.stdout), warnings: text(&output.stderr), directory: temporary })
+    Ok(Run { log: text(&output.stdout), warnings: text(&output.stderr), directory: temporary })
 }
 
 fn doxygen(arguments: &[&str], directory: &Path, config: &[u8]) -> Result<Output, Failure> {

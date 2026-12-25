@@ -985,11 +985,22 @@ fn files_outside_the_docleaf_cannot_be_read_in_other_ways() {
             "/** V @same{@incl}ude ../secret.txt\n */ int v;",
             "error include/a.h:2 \"../secret.txt\" is a file outside the docleaf, it cannot be included",
         ),
+        (
+            "INPUT = include\nMACRO_EXPANSION = YES",
+            "#define H \"../../secret.txt\"\n#include H\n/** V */ int v[SIZE];",
+            "error include/a.h:3 \"../../secret.txt\" is a file outside the docleaf, it cannot be included",
+        ),
+        (
+            "INPUT = include\nMACRO_EXPANSION = YES",
+            "#include \"../inner.h\"\n/** V */ int v[SIZE];",
+            "error inner.h:2 \"../secret.txt\" is a file outside the docleaf, it cannot be included",
+        ),
     ] {
         let dir = docleaf(&[
             ("leaf/Doxyfile", doxyfile.as_bytes()),
             ("leaf/include/a.h", format!("/** @file */\n{header}\n").as_bytes()),
             ("leaf/doc.txt", b"Text.\n@verbinclude ../secret.txt\n"),
+            ("leaf/inner.h", b"#define O \"../secret.txt\"\n#include O\n"),
             ("secret.txt", secret.as_bytes()),
         ]);
         let adapted = read_source(&dir.path().join("leaf"), "Doxyfile", None, None);
@@ -1043,4 +1054,48 @@ fn reference_to_a_repeated_typedef_is_a_link_to_its_struct() {
     let adapted = read_correct(&[("include/a.h", content)]);
     let link = &symbols(&adapted, "include/a.h")[1]["children"][0]["children"][1];
     assert_eq!(link["ref"]["anchor"], "s");
+}
+
+#[test]
+fn alias_in_an_included_file_cannot_include_a_file_outside_the_docleaf() {
+    let dir = docleaf(&[
+        ("leaf/Doxyfile", b"INPUT = include\nALIASES = \"show=@verbinclude ../secret.txt\"\n"),
+        ("leaf/include/a.h", b"/** @file */\n/** V\n * @includedoc doc.txt */ int v;\n"),
+        ("leaf/doc.txt", b"Text.\n@show\n"),
+        ("secret.txt", b"secret\n"),
+    ]);
+    let adapted = read_source(&dir.path().join("leaf"), "Doxyfile", None, None);
+    assert_eq!(
+        problems(&adapted),
+        ["error doc.txt:2 \"../secret.txt\" is a file outside the docleaf, it cannot be included"]
+    );
+    assert!(adapted.pages.is_empty());
+}
+
+#[test]
+fn markdown_page_cannot_include_a_file_outside_the_docleaf() {
+    let dir = docleaf(&[
+        ("leaf/Doxyfile", b"INPUT = page.md"),
+        ("leaf/page.md", b"# Page\n\n@verbinclude ../secret.txt\n"),
+        ("secret.txt", b"secret\n"),
+    ]);
+    let adapted = read_source(&dir.path().join("leaf"), "Doxyfile", None, None);
+    assert_eq!(
+        problems(&adapted),
+        ["error page.md:3 \"../secret.txt\" is a file outside the docleaf, it cannot be included"]
+    );
+    assert!(adapted.pages.is_empty());
+}
+
+#[test]
+fn included_name_from_a_macro_can_be_a_file_in_the_docleaf() {
+    let dir = docleaf(&[
+        ("Doxyfile", b"INPUT = a.h\nMACRO_EXPANSION = YES"),
+        ("a.h", b"/** @file */\n#define H \"size.txt\"\n#include H\n#include MISSING\n/** V */ int v[SIZE];\n"),
+        ("size.txt", b"#define SIZE 42\n"),
+    ]);
+    let adapted = read_source(dir.path(), "Doxyfile", None, None);
+    assert_eq!(problems(&adapted), Vec::<String>::new());
+    assert_eq!(signatures(&adapted, "a.h")[1], "int v[42]");
+    assert!(adapted.files.contains("size.txt"));
 }

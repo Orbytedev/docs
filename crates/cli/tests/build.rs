@@ -132,6 +132,35 @@ fn missing_doxygen_is_an_error_that_says_how_to_install_it() {
     assert!(run.stderr.contains(error), "{}", run.stderr);
 }
 
+#[cfg(unix)]
+fn check_with_changed_doxygen(script: &str) -> String {
+    let programs = tempfile::tempdir().unwrap();
+    let program = programs.path().join("doxygen");
+    fs::write(&program, format!("#!/bin/sh\nPATH=${{PATH#*:}}\n{script}\n")).unwrap();
+    let executable = std::os::unix::fs::PermissionsExt::from_mode(0o755);
+    fs::set_permissions(&program, executable).unwrap();
+    let path = format!("{}:{}", programs.path().display(), std::env::var("PATH").unwrap());
+    let run = example_docleaf("zigbee-api").docs_with_path(&["check", "."], &path);
+    assert_eq!(run.code, Some(1));
+    run.stderr
+}
+
+#[cfg(unix)]
+#[test]
+fn old_doxygen_is_an_error() {
+    let errors = check_with_changed_doxygen("echo 1.9.7");
+    let error = "error: Doxygen 1.9.7 is too old\n  --> Doxyfile:1\n  help: install Doxygen 1.9.8 or newer from https://www.doxygen.nl/download.html\n";
+    assert!(errors.contains(error), "{errors}");
+}
+
+#[cfg(unix)]
+#[test]
+fn doxygen_that_does_not_show_the_comments_it_reads_is_an_error() {
+    let errors = check_with_changed_doxygen("doxygen \"$@\" | sed 's/^CommentCnv:/Comments:/'");
+    let error = "error: cannot check which files include/example_network.h includes, because this version of Doxygen does not show its comments\n  --> Doxyfile:1\n";
+    assert!(errors.contains(error), "{errors}");
+}
+
 #[test]
 fn every_json_file_matches_its_schema() {
     let api = build_api(&example_docleaf("zigbee-api"));

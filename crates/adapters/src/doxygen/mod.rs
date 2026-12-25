@@ -104,7 +104,7 @@ impl Leaf<'_> {
             settings: &given,
             doxyfile: &doxyfile,
         };
-        let included = search.run(&output.comments, compounds.input_files());
+        let included = search.run(&output.log, compounds.input_files())?;
         adapted.files.extend(included.files);
         if !included.outside.is_empty() {
             adapted.diagnostics.extend(included.outside);
