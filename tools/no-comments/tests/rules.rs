@@ -1,13 +1,15 @@
 use std::path::Path;
 
-use no_comments::check_rust;
+use no_comments::{Language, check};
 
 fn lines(source: &str) -> Vec<usize> {
     lines_in("crates/a/src/lib.rs", source)
 }
 
 fn lines_in(path: &str, source: &str) -> Vec<usize> {
-    check_rust(Path::new(path), source).into_iter().map(|violation| violation.line).collect()
+    let path = Path::new(path);
+    let language = Language::of(path).unwrap();
+    check(language, path, source).into_iter().map(|violation| violation.line).collect()
 }
 
 #[test]

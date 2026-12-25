@@ -37,10 +37,28 @@ fn reports_the_file_and_line() {
 }
 
 #[test]
-fn fails_on_languages_it_cannot_check() {
-    for path in ["services/api/main.go", "ui/a.ts", "ui/a.tsx", "ui/a.js"] {
-        let (code, text) = run("language", &[(path, "x\n")]);
+fn checks_every_supported_extension() {
+    for path in [
+        "a.rs", "a.go", "a.ts", "a.mts", "a.cts", "a.tsx", "a.js", "a.mjs", "a.cjs", "a.jsx",
+        "a.css",
+    ] {
+        let (code, text) = run("extensions", &[(path, "/* Bad. */\n")]);
         assert_eq!(code, Some(1), "{path}");
-        assert!(text.contains(path), "{text}");
+        assert!(text.contains(&format!("{path}:1: /* Bad. */")), "{text}");
     }
+}
+
+#[test]
+fn ignores_files_that_are_not_code() {
+    let files = [("README.md", "// Text.\n"), ("Makefile", "// Text.\n")];
+    assert_eq!(run("other", &files), (Some(0), String::new()));
+}
+
+#[test]
+fn reads_paths_from_the_given_root() {
+    let ignore = "// prettier-ignore\nf( 1 );\n";
+    let (code, text) = run("ui/nested", &[("ui/a.ts", ignore), ("site/a.ts", ignore)]);
+    assert_eq!(code, Some(1));
+    assert!(text.contains("site/a.ts:1"), "{text}");
+    assert!(!text.contains("ui/a.ts"), "{text}");
 }
