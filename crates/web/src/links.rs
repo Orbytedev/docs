@@ -67,7 +67,11 @@ impl<S: Store> Links<'_, S> {
             Ok(None) => return Ok(Err(format!("{reference} is not an internal address"))),
             Err(error) => return Ok(Err(error.to_string())),
         };
-        let shown = self.kept_on_latest(reference, target.clone());
+        let shown = if self.reads_latest {
+            target.clone().kept_on_latest(self.reader, reference)
+        } else {
+            target.clone()
+        };
         let package = match &target {
             Target::Standalone { docleaf, version } => self.standalone(docleaf, version)?,
             Target::Docspace { id, docleaf: None, .. } => {
@@ -129,21 +133,6 @@ impl<S: Store> Links<'_, S> {
         docleaf
             .map(|docleaf| docleaf.package.clone())
             .ok_or_else(|| Failure::Broken(format!("the lock of {id} {version} is incomplete")))
-    }
-
-    fn kept_on_latest(&self, reference: &Ref, mut target: Target) -> Target {
-        let pinned = matches!(reference, Ref::Space { version: Some(_), .. });
-        if self.reads_latest
-            && !pinned
-            && let suds_link::Context::Docspace { id: read, version: read_version } =
-                &self.reader.context
-            && let Target::Docspace { id, version, .. } = &mut target
-            && id == read
-            && *version == VersionChoice::Exact(read_version.clone())
-        {
-            *version = VersionChoice::Latest;
-        }
-        target
     }
 }
 

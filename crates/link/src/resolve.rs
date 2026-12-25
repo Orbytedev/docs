@@ -267,6 +267,21 @@ impl fmt::Display for VersionChoice {
 }
 
 impl Target {
+    /// For a reader whose URL says `latest`: a link inside the docspace being
+    /// read keeps saying `latest`, unless `reference` has a version.
+    pub fn kept_on_latest(mut self, reader: &Reader, reference: &Ref) -> Self {
+        let pinned = matches!(reference, Ref::Space { version: Some(_), .. });
+        if !pinned
+            && let Context::Docspace { id: read, version: read_version } = &reader.context
+            && let Self::Docspace { id, version, .. } = &mut self
+            && id == read
+            && *version == VersionChoice::Exact(read_version.clone())
+        {
+            *version = VersionChoice::Latest;
+        }
+        self
+    }
+
     pub fn docleaf(&self) -> Option<&Id> {
         match self {
             Self::Docspace { docleaf, .. } => docleaf.as_ref(),

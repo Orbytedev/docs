@@ -5,7 +5,14 @@
   "type": "object",
   "properties": {
     "id": {
-      "$ref": "#/$defs/Id"
+      "description": "Other than `assets` and `d`, which the website uses in URLs.",
+      "$ref": "#/$defs/Id",
+      "not": {
+        "enum": [
+          "assets",
+          "d"
+        ]
+      }
     },
     "nav": {
       "type": "array",

@@ -36,7 +36,7 @@ async fn route<S: Store>(store: &S, path: &str) -> Result<Response, Failure> {
         ["assets", package, path @ ..] => assets::file(store, package, &path.join("/")).await,
         ["d", docleaf, version] => {
             let (docleaf, version) = (id(docleaf)?, number(version)?);
-            Ok(redirect(&format!("/d/{docleaf}/{version}/")))
+            Ok(redirect(StatusCode::PERMANENT_REDIRECT, &format!("/d/{docleaf}/{version}/")))
         }
         ["d", docleaf, version, page @ ..] => {
             let place = Place::Standalone { docleaf: id(docleaf)?, version: number(version)? };
@@ -44,12 +44,15 @@ async fn route<S: Store>(store: &S, path: &str) -> Result<Response, Failure> {
         }
         [docspace, version] => {
             let (docspace, version) = (id(docspace)?, shown(version)?);
-            Ok(redirect(&format!("/{docspace}/{version}/")))
+            Ok(redirect(StatusCode::PERMANENT_REDIRECT, &format!("/{docspace}/{version}/")))
         }
         [docspace, version, ""] => docs::docspace(store, &id(docspace)?, &shown(version)?).await,
         [docspace, version, docleaf] => {
             let (docspace, version) = (id(docspace)?, shown(version)?);
-            Ok(redirect(&format!("/{docspace}/{version}/{}/", id(docleaf)?)))
+            Ok(redirect(
+                StatusCode::PERMANENT_REDIRECT,
+                &format!("/{docspace}/{version}/{}/", id(docleaf)?),
+            ))
         }
         [docspace, version, docleaf, page @ ..] => {
             let place = Place::Docspace {
@@ -89,8 +92,8 @@ fn shown(segment: &str) -> Result<docs::Shown, Failure> {
     }
 }
 
-pub(crate) fn redirect(location: &str) -> Response {
-    (StatusCode::PERMANENT_REDIRECT, [(header::LOCATION, location)]).into_response()
+pub(crate) fn redirect(status: StatusCode, location: &str) -> Response {
+    (status, [(header::LOCATION, location)]).into_response()
 }
 
 async fn not_found<S: Store>(store: &S, path: &str) -> Response {

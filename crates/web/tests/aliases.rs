@@ -6,13 +6,13 @@ use support::examples_site;
 #[tokio::test]
 async fn an_old_page_name_is_redirected_to_the_new_one() {
     let store = examples_site();
-    for base in [
-        "/zigbee/9.1.0/bootloader-guide",
-        "/btmesh/latest/bootloader-guide",
-        "/d/bootloader-guide/0.2",
+    for (base, status) in [
+        ("/zigbee/9.1.0/bootloader-guide", StatusCode::PERMANENT_REDIRECT),
+        ("/d/bootloader-guide/0.2", StatusCode::PERMANENT_REDIRECT),
+        ("/btmesh/latest/bootloader-guide", StatusCode::TEMPORARY_REDIRECT),
     ] {
         let response = store.get(&format!("{base}/old-format")).await;
-        assert_eq!(response.status, StatusCode::PERMANENT_REDIRECT, "{base}");
+        assert_eq!(response.status, status, "{base}");
         assert_eq!(response.header("location"), Some(format!("{base}/02-format").as_str()));
     }
 }

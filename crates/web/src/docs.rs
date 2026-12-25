@@ -40,6 +40,7 @@ pub(crate) fn home(site: &Site) -> Result<Response, Failure> {
             format!("<a href=\"/{id}/latest/\">{id}</a> <span class=\"version\">latest is {version}</span>")
         });
         let versions: String = versions
+            .into_iter()
             .map(|version| format!("<li><a href=\"/{id}/{version}/\">{version}</a></li>"))
             .collect();
         rows += &format!("<li>{name}\n<ul class=\"versions\">{versions}</ul></li>\n");
@@ -196,8 +197,13 @@ pub(crate) async fn docleaf<S: Store>(
     };
     let Some(listed) = xref.pages.iter().find(|page| page.id == id) else {
         let renamed = xref.pages.iter().find(|page| page.aliases.contains(&id));
+        let status = if reads_latest {
+            StatusCode::TEMPORARY_REDIRECT
+        } else {
+            StatusCode::PERMANENT_REDIRECT
+        };
         return renamed
-            .map(|page| redirect(&format!("{base}{}", page.id)))
+            .map(|page| redirect(status, &format!("{base}{}", page.id)))
             .ok_or(Failure::NotFound);
     };
 
@@ -237,7 +243,7 @@ pub(crate) async fn docleaf<S: Store>(
             frame.breadcrumb.extend(groups.into_iter().map(Entry::text));
             frame.menu = menu(store, lock, &space_base, &Open::Page { docleaf, page: &id }).await?;
             let docleafs = docleafs_in_order(&lock.nav);
-            let here = docleafs.iter().position(|leaf| *leaf == docleaf);
+            let here = position.and(docleafs.iter().position(|leaf| *leaf == docleaf));
             if frame.previous.is_none()
                 && let Some(before) = here.and_then(|here| here.checked_sub(1))
             {

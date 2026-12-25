@@ -1,7 +1,8 @@
 mod support;
 
 use axum::http::StatusCode;
-use support::{MemoryStore, examples_site};
+use serde_json::json;
+use support::{Leaf, MemoryStore, config, examples_site, page};
 
 const ZIGBEE: &str = "/zigbee/9.1.0/bootloader-guide";
 
@@ -177,4 +178,40 @@ async fn a_page_missing_from_its_package_is_an_error_not_a_blank_page() {
     }
     let response = store.get(&format!("{ZIGBEE}/02-format")).await;
     assert_eq!(response.status, StatusCode::INTERNAL_SERVER_ERROR);
+}
+
+#[tokio::test]
+async fn versions_are_listed_newest_first_by_their_numbers() {
+    let mut store = MemoryStore::default();
+    store.add_package(Leaf::new(
+        &config("guide", "1", "Guide", ""),
+        json!([page("start", "Start", vec![])]),
+    ));
+    for version in ["1.9", "12.0.0", "1.10", "9.1.0"] {
+        store.release(&format!(
+            "schema: 1\nid: product\nversion: \"{version}\"\nowner: team\nnav:\n  - {{ leaf: guide, version: \"1\" }}\n"
+        ));
+    }
+    let body = store.page("/").await.body;
+    let at = |version: &str| body.find(&format!("href=\"/product/{version}/\"")).unwrap();
+    let order = [at("12.0.0"), at("9.1.0"), at("1.10"), at("1.9")];
+    assert!(order.is_sorted(), "{body}");
+}
+
+#[tokio::test]
+async fn a_page_that_is_not_in_the_menu_has_no_neighbours() {
+    let mut store = MemoryStore::default();
+    for id in ["first", "middle", "last"] {
+        let mut leaf = Leaf::new(
+            &config(id, "1", id, ""),
+            json!([page("start", "Start", vec![]), page("hidden", "Hidden", vec![])]),
+        );
+        leaf.nav.items.truncate(1);
+        store.add_package(leaf);
+    }
+    store.release(
+        "schema: 1\nid: product\nversion: \"1\"\nowner: team\nnav:\n  - { leaf: first, version: \"1\" }\n  - { leaf: middle, version: \"1\" }\n  - { leaf: last, version: \"1\" }\n",
+    );
+    let hidden = store.page("/product/1/middle/hidden").await;
+    assert!(!hidden.body.contains("class=\"pager\""), "{}", hidden.body);
 }

@@ -10,6 +10,8 @@ use crate::{Id, PageAddress, SchemaVersion, Version};
 pub enum ConfigError {
     #[error(transparent)]
     Yaml(#[from] serde_saphyr::Error),
+    #[error("docspace id \"{0}\" is used by the website, choose another one")]
+    ReservedId(Id),
     #[error("docleaf {docleaf} appears in the menu with two versions: {first} and {second}")]
     ConflictingVersions { docleaf: Id, first: Version, second: Version },
 }
@@ -59,11 +61,15 @@ pub enum SourceKind {
     Dita,
 }
 
+const RESERVED_DOCSPACE_IDS: [&str; 2] = ["assets", "d"];
+
 /// Contents of `docspace.yaml`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Docspace {
     pub schema: SchemaVersion,
+    /// Other than `assets` and `d`, which the website uses in URLs.
+    #[schemars(extend("not" = { "enum": RESERVED_DOCSPACE_IDS }))]
     pub id: Id,
     pub version: Version,
     /// Team that approves upgrades of this docspace.
@@ -128,6 +134,9 @@ impl Docspace {
     /// Reads `docspace.yaml` and checks that each docleaf has a single version.
     pub fn from_yaml(text: &str) -> Result<Self, ConfigError> {
         let docspace: Self = serde_saphyr::from_str(text)?;
+        if RESERVED_DOCSPACE_IDS.contains(&docspace.id.as_str()) {
+            return Err(ConfigError::ReservedId(docspace.id));
+        }
         docspace.docleafs()?;
         Ok(docspace)
     }

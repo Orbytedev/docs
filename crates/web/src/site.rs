@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
 use suds_link::{Catalog, ResolveError};
@@ -46,9 +47,35 @@ impl Site {
         self.release(docspace, self.latest.get(docspace)?)
     }
 
-    pub(crate) fn docspaces(
-        &self,
-    ) -> impl Iterator<Item = (&Id, Option<&Version>, impl Iterator<Item = &Version>)> {
-        self.releases.iter().map(|(id, versions)| (id, self.latest.get(id), versions.keys().rev()))
+    pub(crate) fn docspaces(&self) -> impl Iterator<Item = (&Id, Option<&Version>, Vec<&Version>)> {
+        self.releases
+            .iter()
+            .map(|(id, versions)| (id, self.latest.get(id), newest_first(versions.keys())))
     }
+}
+
+fn newest_first<'a>(versions: impl Iterator<Item = &'a Version>) -> Vec<&'a Version> {
+    let mut versions: Vec<_> = versions.collect();
+    versions.sort_by_cached_key(|version| Reverse(parts(version.as_str())));
+    versions
+}
+
+fn parts(version: &str) -> Vec<(usize, &str)> {
+    version
+        .as_bytes()
+        .chunk_by(|a, b| a.is_ascii_digit() == b.is_ascii_digit())
+        .scan(0, |start, chunk| {
+            let part = &version[*start..*start + chunk.len()];
+            *start += chunk.len();
+            Some(part)
+        })
+        .map(|part| {
+            if part.starts_with(|c: char| c.is_ascii_digit()) {
+                let number = part.trim_start_matches('0');
+                (number.len(), number)
+            } else {
+                (0, part)
+            }
+        })
+        .collect()
 }

@@ -240,3 +240,22 @@ fn a_published_lock_resolves_like_the_docspace_it_came_from() {
     assert_eq!(open("leaf://zigbee-api").unwrap(), "/zigbee/9.1.0/zigbee-api/");
     assert_eq!(open("leaf://bootloader-guide").unwrap(), "/platform/latest/bootloader-guide/");
 }
+
+#[test]
+fn a_reader_on_latest_stays_on_latest() {
+    for (rule, address, url) in [
+        ("same docspace", "leaf://bootloader-guide", "/zigbee/latest/bootloader-guide/"),
+        ("space without version", "space://zigbee", "/zigbee/latest/"),
+        ("a written version is kept", "space://zigbee@9.1.0", "/zigbee/9.1.0/"),
+        ("uses keeps its version", "leaf://clock-api", "/platform/6.0/clock-api/"),
+    ] {
+        let reader = reader(ZIGBEE);
+        let reference = parse(address).unwrap();
+        let target = resolve(&catalog(), &reader, &reference).unwrap().unwrap();
+        assert_eq!(
+            target.kept_on_latest(&reader, &reference).url(None, None),
+            url,
+            "{rule}: {address}"
+        );
+    }
+}
