@@ -38,7 +38,7 @@ fn declares_exported_name(item: Node, source: &str) -> bool {
         "field_declaration" if item.child_by_field_name("name").is_none() => item
             .child_by_field_name("type")
             .is_some_and(|embedded| is_exported(type_name(&source[embedded.byte_range()]))),
-        "type_elem" if item.named_child_count() == 1 => {
+        "type_elem" if is_embedded_interface(item) => {
             is_exported(type_name(&source[item.byte_range()]))
         }
         "function_declaration"
@@ -53,6 +53,11 @@ fn declares_exported_name(item: Node, source: &str) -> bool {
             .any(|name| is_exported(&source[name.byte_range()])),
         _ => false,
     }
+}
+
+fn is_embedded_interface(item: Node) -> bool {
+    item.named_child_count() == 1
+        && item.parent().is_some_and(|parent| parent.kind() == "interface_type")
 }
 
 fn type_name(embedded: &str) -> &str {

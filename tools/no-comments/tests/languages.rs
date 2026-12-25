@@ -78,6 +78,7 @@ fn go_rejects_docs_that_are_not_on_an_exported_name() {
         ("package a\n\ntype S struct {\n\t// Docs.\n\ta Name\n}\n", vec![4]),
         ("package a\n\ntype S struct {\n\ta int // Docs.\n\tB int\n}\n", vec![4]),
         ("package a\n\ntype I interface {\n\t// Docs.\n\treader\n}\n", vec![4]),
+        ("package a\n\nvar x Map[\n\t// Docs.\n\tString,\n]\n", vec![4]),
         ("package a\n\ntype I interface {\n\t// Docs.\n\tA | B\n}\n", vec![4]),
         ("package a\n\nfunc F() {\n\t// Docs.\n\tvar A = 1\n}\n", vec![4]),
         ("package a\n\n// Docs.\nimport \"B\"\n", vec![3]),
