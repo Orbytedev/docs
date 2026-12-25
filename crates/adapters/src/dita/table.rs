@@ -89,7 +89,7 @@ impl<'a> Reader<'a, '_> {
     pub(super) fn simple_table(&mut self, table: Node<'a>) -> Block {
         let key_column = number(table, "keycol");
         let mut rows = Vec::new();
-        for row in elements(table) {
+        for row in rows_after_title(table) {
             let is_head = matches!(row.tag_name().name(), "sthead" | "chhead");
             if !is_head && !matches!(row.tag_name().name(), "strow" | "chrow") {
                 self.unsupported(row);
@@ -110,7 +110,7 @@ impl<'a> Reader<'a, '_> {
         let is_used = |names: &&[&str; 2]| elements(table).any(|row| find(row, names).is_some());
         let columns: Vec<_> = PROPERTIES.iter().filter(is_used).collect();
         let mut rows = Vec::new();
-        for row in elements(table) {
+        for row in rows_after_title(table) {
             let cells = columns.iter().map(|names| match find(row, names) {
                 Some(entry) => Cell {
                     header: row.has_tag_name("prophead"),
@@ -123,6 +123,10 @@ impl<'a> Reader<'a, '_> {
         }
         Block::Table { rows }
     }
+}
+
+fn rows_after_title<'a>(table: Node<'a>) -> impl Iterator<Item = Node<'a>> {
+    elements(table).filter(|node| !matches!(node.tag_name().name(), "title" | "desc"))
 }
 
 fn skip_covered(column: &mut usize, covered: &mut [usize]) {

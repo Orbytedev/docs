@@ -59,7 +59,7 @@ impl Problems {
         covered.extend(self.diagnostics.iter().filter(|problem| is_error(problem)).map(place));
         for Entry { diagnostic, missing_key } in log {
             let is_repeated = covered.contains(&place(&diagnostic))
-                || self.reported_files.iter().any(|file| diagnostic.message.contains(file));
+                || self.reported_files.iter().any(|file| names_file(&diagnostic.message, file));
             if missing_key.is_some() || !is_repeated {
                 self.diagnostics.push(diagnostic);
             }
@@ -74,6 +74,16 @@ impl Problems {
     }
 }
 
+fn names_file(message: &str, file: &str) -> bool {
+    let is_in_name = |c: char| c.is_alphanumeric() || "/_-%".contains(c);
+    message.match_indices(file).any(|(start, _)| {
+        let after = &message[start + file.len()..];
+        !message[..start].ends_with(|c| is_in_name(c) || c == '.')
+            && !after.starts_with(is_in_name)
+            && !after.strip_prefix('.').is_some_and(|rest| rest.starts_with(is_in_name))
+    })
+}
+
 pub(super) fn is_error(diagnostic: &Diagnostic) -> bool {
     diagnostic.severity == Severity::Error
 }
@@ -82,4 +92,32 @@ pub(super) fn missing_key(source: SourcePos, key: &str) -> Diagnostic {
     Diagnostic::error(source, format!("key {key:?} is not defined")).suggest(format!(
         "define it in the map, such as <keydef keys=\"{key}\" href=\"leaf://...\" scope=\"external\" format=\"html\"/>"
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_reported_file_hides_only_the_log_lines_about_that_file() {
+        let error = |line, message: &str| {
+            Diagnostic::error(SourcePos { file: "guide.ditamap".to_owned(), line }, message)
+        };
+        let messages = [
+            "Check 'a.dita'.",
+            "file:a.dita is empty",
+            "cannot read a.dita",
+            "cannot read data.dita",
+            "cannot read sub/a.dita",
+            "cannot read a.dita.bak",
+        ];
+        let log = (2..)
+            .zip(messages)
+            .map(|(line, message)| Entry { diagnostic: error(line, message), missing_key: None });
+        let mut problems = Problems::default();
+        problems.missing_file("a.dita", error(1, "topic a.dita does not exist"));
+        let shown = problems.finish(log.collect());
+        let shown: Vec<_> = shown.iter().map(|problem| problem.message.as_str()).collect();
+        assert_eq!(shown, [&["topic a.dita does not exist"], &messages[3..]].concat());
+    }
 }

@@ -176,7 +176,8 @@ fn menu_entries_that_cannot_be_shown_are_reported() {
             &map("<topichead navtitle=\"Group\"><topicref href=\"a.dita\"/></topichead>
 <topicref href=\"a.dita\"/>
 <topicref href=\"https://example.com\" scope=\"external\" format=\"html\" navtitle=\"Site\"/>
-<topicref href=\"gone.dita\"/>"),
+<topicref href=\"gone.dita\"/>
+<topicref href=\"https://example.com\" scope=\"external\" format=\"html\" toc=\"no\"/>"),
         ),
         ("a.dita", &concept("a", "")),
     ]);
@@ -337,6 +338,33 @@ fn table_row_with_missing_cells_is_a_warning() {
     );
     let rows = &blocks(&adapted, "a")[0]["rows"];
     assert_eq!(rows[1], json!([cell(false, 1, 1, "4"), cell(false, 1, 1, "")]));
+}
+
+#[test]
+fn tables_of_dita_2_keep_their_titles() {
+    let content = "<refbody><section><simpletable><title>One</title><strow><stentry>1</stentry></strow></simpletable></section>
+<properties><title>Two</title><property><proptype>t</proptype></property></properties></refbody>";
+    let adapted = read(&[
+        ("guide.ditamap", &map("<topicref href=\"a.dita\"/>")),
+        ("a.dita", &topic("reference", "a", content).replace("DTD DITA ", "DTD DITA 2.0 ")),
+    ]);
+    assert_eq!(problems(&adapted), NO_PROBLEMS);
+    let table = |value| json!({ "type": "table", "rows": [[cell(false, 1, 1, value)]] });
+    let title = |value| paragraph(json!([strong(value)]));
+    assert_eq!(blocks(&adapted, "a"), [title("One"), table("1"), title("Two"), table("t")]);
+}
+
+#[test]
+fn images_inside_text_stay_in_the_text() {
+    let image = "<image href=\"img/a.png\" placement=\"break\"/>";
+    let content = format!(
+        "<conbody><p>a <ph>{image}</ph></p><p><xref href=\"https://example.com\" scope=\"external\" format=\"html\">{image}</xref></p><p><xref href=\"#a\">{image}</xref></p></conbody>"
+    );
+    let found = body("concept", &content);
+    let image = json!({ "type": "image", "src": "img/a.png", "alt": "" });
+    assert_eq!(found[0], paragraph(json!([text("a "), image])));
+    assert_eq!(found[1]["children"][0]["children"], json!([image]));
+    assert_eq!(found[2]["children"][0]["children"], json!([image]));
 }
 
 #[test]
@@ -605,12 +633,13 @@ fn related_links_are_shown_but_not_links_made_from_the_menu() {
 fn unknown_elements_and_wrong_xml_are_errors() {
     assert_eq!(
         body_problems(
-            "<p>a</p>\n<p><fn>x</fn></p>\n<lq>quote</lq>\n<codeblock>a <fn>b</fn></codeblock>"
+            "<p>a</p>\n<p><fn>x</fn></p>\n<lq>quote</lq>\n<codeblock>a <fn>b</fn></codeblock>\n<p>a <required-cleanup>b</required-cleanup></p>"
         ),
         [
             "error a.dita:6 <fn> is not supported",
             "error a.dita:7 <lq> is not supported",
             "error a.dita:8 <fn> is not supported",
+            "error a.dita:9 <required-cleanup> is not supported",
         ]
     );
     let problems = body_problems("<p>a</p>\n<strange/>");
@@ -721,6 +750,78 @@ fn files_outside_the_docleaf_cannot_be_read() {
     let example = "<codeblock><![CDATA[<!ENTITY e SYSTEM \"../secret.txt\">]]></codeblock>";
     let own_entity = "\"concept.dtd\" [<!ENTITY name \"Mesh\">]";
     assert_eq!(read(own_entity, &format!("<p>&name;</p>{example}")), NO_PROBLEMS);
+}
+
+#[test]
+fn every_file_that_dita_ot_parses_is_checked() {
+    let with_entity = |id: &str| {
+        let entity = "\"concept.dtd\" [<!ENTITY e SYSTEM \"../secret.txt\">]";
+        concept(id, "<p id=\"p\">&e;</p>").replacen("\"concept.dtd\"", entity, 1)
+    };
+    let values = "<!DOCTYPE val [<!ENTITY e SYSTEM \"../secret.txt\">]>
+<val><prop att=\"platform\" val=\"x\" action=\"flag\"><startflag><alt-text>&e;</alt-text></startflag></prop></val>";
+    let map = map("<topicref href=\"a.dita\"><ditavalref href=\"f.ditaval\"/></topicref>
+<topicref href=\"b.DITA\"/>
+<topicref href=\"c.txt\" format=\"dita\"/>");
+    let topic = concept("a", "<p conref=\"d.inc#d/p\"/><p platform=\"x\">x</p>");
+    let dir = docleaf(&[
+        ("leaf/guide.ditamap", map.as_bytes()),
+        ("leaf/a.dita", topic.as_bytes()),
+        ("leaf/b.DITA", with_entity("b").as_bytes()),
+        ("leaf/c.txt", with_entity("c").as_bytes()),
+        ("leaf/d.inc", with_entity("d").as_bytes()),
+        ("leaf/f.ditaval", values.as_bytes()),
+        ("secret.txt", b"SECRET"),
+    ]);
+    let adapted = read_source(&dir.path().join("leaf"), "guide.ditamap", None);
+    assert!(!format!("{adapted:?}").contains("SECRET"));
+    let message = "entities that read other files are not supported";
+    assert_eq!(
+        problems(&adapted),
+        [
+            format!("error b.DITA:2 {message}"),
+            format!("error c.txt:2 {message}"),
+            format!("error d.inc:2 {message}"),
+            format!("error f.ditaval:1 {message}"),
+        ]
+    );
+}
+
+#[test]
+fn xml_shown_as_code_can_have_any_document_type() {
+    let example = "<!DOCTYPE own SYSTEM \"own.dtd\">\n<own/>";
+    let adapted = read(&[
+        ("guide.ditamap", &map("<topicref href=\"a.dita\"/>")),
+        ("a.dita", &concept("a", "<codeblock><coderef href=\"own.xml\"/></codeblock>")),
+        ("own.xml", example),
+    ]);
+    assert_eq!(problems(&adapted), NO_PROBLEMS);
+    assert_eq!(blocks(&adapted, "a"), [json!({ "type": "code", "value": example })]);
+    assert!(adapted.files.contains("own.xml"));
+}
+
+#[test]
+fn image_outside_the_docleaf_does_not_hide_other_errors() {
+    let content = "<p><image href=\"../x.png\" scope=\"external\"/></p>\n<p conref=\"#a/gone\"/>";
+    let found = body_problems(content);
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert_eq!(found[0], "error a.dita:5 image \"../x.png\" does not exist");
+    assert!(found[1].starts_with("error a.dita:6 Unable to find the @conref target"), "{found:?}");
+}
+
+#[test]
+fn topics_with_the_same_page_id_are_errors() {
+    let adapted = read(&[
+        ("guide.ditamap", &map("<topicref href=\"a.dita\"/>\n<topicref href=\"a.xml\"/>")),
+        ("a.dita", &concept("a", "")),
+        ("a.xml", &concept("b", "")),
+    ]);
+    assert_eq!(
+        problems(&adapted),
+        ["error guide.ditamap:5 a.xml and a.dita have the same page ID \"a\""]
+    );
+    assert_eq!(adapted.pages.len(), 1);
+    assert!(!adapted.complete);
 }
 
 #[test]

@@ -94,6 +94,7 @@ impl Menu<'_> {
                 }
                 None
             }
+            Kind::Topic { .. } | Kind::Other { .. } if !entry.is_in_menu => None,
             Kind::Other { href } => {
                 let message = format!("{href:?} is not a DITA topic, so it cannot be in the menu");
                 self.problems.add(
@@ -102,7 +103,6 @@ impl Menu<'_> {
                 );
                 None
             }
-            Kind::Topic { .. } if !entry.is_in_menu => None,
             Kind::Topic { uri, has_fragment } => {
                 let page = (self.page)(uri);
                 let is_new = page.is_none() || self.shown.insert(uri.clone());

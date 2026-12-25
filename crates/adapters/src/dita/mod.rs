@@ -166,7 +166,17 @@ impl Leaf<'_> {
             let place = source.place(node);
             match xml::load(directory, &decode(uri)) {
                 Ok(text) => match PageId::new(self.page_name(source, uri)) {
-                    Ok(id) => texts.push((uri, id, text)),
+                    Ok(id) => match texts.iter().find(|(_, other, _)| *other == id) {
+                        Some((other, _, _)) => {
+                            let (file, other) = (source.file(uri), source.file(other));
+                            let message =
+                                format!("{file} and {other} have the same page ID \"{id}\"");
+                            let error =
+                                Diagnostic::error(place, message).suggest("rename one of them");
+                            problems.lost_content(error);
+                        }
+                        None => texts.push((uri, id, text)),
+                    },
                     Err(error) => {
                         problems.lost_content(Diagnostic::error(place, error.to_string()));
                     }
@@ -291,27 +301,27 @@ impl Source<'_> {
     }
 
     fn refused_files(&self, directory: &Path, read: &mut BTreeSet<String>) -> Vec<Diagnostic> {
-        let mut uris: BTreeSet<String> = BTreeSet::new();
-        for file in self.job.files() {
-            if file.is_read() || file.source.starts_with("file:") {
-                uris.insert(file.source.clone());
-            }
-        }
+        let parsed_in_job = self.job.files().filter(|file| file.is_parsed());
+        let mut parsed: BTreeSet<String> = parsed_in_job.map(|file| file.source.clone()).collect();
+        parsed.extend(self.names.values().cloned());
         for uri in self.job.uris() {
-            uris.extend(merged_sources(directory, uri));
+            parsed.extend(merged_sources(directory, uri));
         }
+        let local =
+            self.job.files().filter(|file| file.is_code() || file.source.starts_with("file:"));
+        let mut uris: BTreeSet<&String> = local.map(|file| &file.source).collect();
+        uris.extend(&parsed);
+        let is_code = |uri: &str| self.job.files().any(|file| file.source == uri && file.is_code());
         let mut refused = Vec::new();
-        for uri in &uris {
+        for uri in uris {
             let path = self.sources.path(uri);
             let found = path.as_ref().map(|path| files::read(self.root, path));
             match (path, found) {
                 (Some(path), Some(Ok(bytes))) => {
-                    if is_dita(&path) {
+                    if parsed.contains(uri) {
                         refused.extend(doctype::check(self.root, &path, &bytes));
                     }
-                    if self.job.files().any(|file| file.source == *uri && file.is_read())
-                        || is_dita(&path)
-                    {
+                    if parsed.contains(uri) || is_code(uri) {
                         read.insert(path);
                     }
                 }
@@ -325,10 +335,6 @@ impl Source<'_> {
         }
         refused
     }
-}
-
-fn is_dita(path: &str) -> bool {
-    [".dita", ".ditamap", ".xml"].iter().any(|extension| path.ends_with(extension))
 }
 
 fn merged_sources(directory: &Path, uri: &str) -> BTreeSet<String> {

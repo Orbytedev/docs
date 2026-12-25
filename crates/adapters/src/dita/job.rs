@@ -6,7 +6,7 @@ use super::xml;
 
 const FILE: &str = ".job.xml";
 
-const FORMATS_THAT_ARE_READ: &[&str] = &["coderef", "dita", "ditamap"];
+const FORMATS_THAT_ARE_PARSED: &[&str] = &["dita", "ditamap", "ditaval"];
 
 pub(super) struct Job {
     pub(super) map: String,
@@ -20,8 +20,12 @@ pub(super) struct File {
 }
 
 impl File {
-    pub(super) fn is_read(&self) -> bool {
-        self.format.as_deref().is_some_and(|format| FORMATS_THAT_ARE_READ.contains(&format))
+    pub(super) fn is_parsed(&self) -> bool {
+        self.format.as_deref().is_some_and(|format| FORMATS_THAT_ARE_PARSED.contains(&format))
+    }
+
+    pub(super) fn is_code(&self) -> bool {
+        self.format.as_deref() == Some("coderef")
     }
 }
 

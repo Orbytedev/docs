@@ -28,11 +28,12 @@ impl<'a> Reader<'a, '_> {
             return;
         };
         let text = plain_text(&children);
-        let has_own_text = !text.trim().is_empty() && !has_generated_text(node);
+        let has_image = node.descendants().any(|child| child.has_tag_name("image"));
+        let has_own_content = has_image || (!text.trim().is_empty() && !has_generated_text(node));
         match self.find(node, href) {
             Ok(Found::Topic(target)) => {
                 let children = match target.shows {
-                    _ if has_own_text => children,
+                    _ if has_own_content => children,
                     Shows::ItsHeading => Vec::new(),
                     Shows::Title(value) => vec![Inline::Text { value }],
                     Shows::PartOfText => children,
@@ -48,6 +49,7 @@ impl<'a> Reader<'a, '_> {
                 self.problems_with_address(href, &source);
                 let is_external = matches!(target, Ref::External { .. });
                 let children = match text.trim() {
+                    _ if has_image => children,
                     "" if is_external => vec![Inline::Text { value: href.to_owned() }],
                     text if text == href && !is_external => Vec::new(),
                     _ => children,

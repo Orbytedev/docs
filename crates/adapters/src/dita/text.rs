@@ -128,8 +128,14 @@ impl<'a> Reader<'a, '_> {
                     }
                 }
             }
-            "simpletable" | "choicetable" => blocks.push(self.simple_table(node)),
-            "properties" => blocks.push(self.properties(node)),
+            "simpletable" | "choicetable" => {
+                self.caption(node, blocks);
+                blocks.push(self.simple_table(node));
+            }
+            "properties" => {
+                self.caption(node, blocks);
+                blocks.push(self.properties(node));
+            }
             "image" => {
                 if let Some((src, alt)) = self.image(node) {
                     blocks.push(Block::Image { src, alt });
@@ -286,9 +292,7 @@ impl<'a> Reader<'a, '_> {
         let mut line = Line::default();
         for child in node.children() {
             let Some(text) = child.text().filter(|_| child.is_text()) else {
-                if !self.inline(child, &mut line) {
-                    self.unsupported(child);
-                }
+                self.only_inline(child, &mut line);
                 continue;
             };
             for (index, text) in text.split('\n').enumerate() {
@@ -353,11 +357,26 @@ impl<'a> Reader<'a, '_> {
     fn line(&mut self, node: Node<'a>) -> Line {
         let mut line = Line::default();
         for child in node.children() {
-            if !self.inline(child, &mut line) {
-                self.unsupported(child);
-            }
+            self.only_inline(child, &mut line);
         }
         line
+    }
+
+    fn only_inline(&mut self, node: Node<'a>, line: &mut Line) {
+        if self.inline(node, line) {
+            return;
+        }
+        if node.has_tag_name("image") {
+            self.inline_image(node, line);
+        } else {
+            self.unsupported(node);
+        }
+    }
+
+    fn inline_image(&mut self, node: Node<'a>, line: &mut Line) {
+        if let Some((src, alt)) = self.image(node) {
+            line.push(Inline::Image { src, alt });
+        }
     }
 
     fn inline(&mut self, node: Node<'a>, line: &mut Line) -> bool {
@@ -378,17 +397,14 @@ impl<'a> Reader<'a, '_> {
                         if !is_generated(node, "genshortdesc") {
                             self.warning(child, "the <desc> of a link is not shown");
                         }
-                    } else if !self.inline(child, &mut children) {
-                        self.unsupported(child);
+                    } else {
+                        self.only_inline(child, &mut children);
                     }
                 }
                 self.link(node, children.finish(), line);
             }
-            "required-cleanup" => self.warning(node, "<required-cleanup> is not shown"),
             "image" if node.attribute("placement") != Some("break") => {
-                if let Some((src, alt)) = self.image(node) {
-                    line.push(Inline::Image { src, alt });
-                }
+                self.inline_image(node, line);
             }
             _ => {
                 let Some(style) = style(node) else { return false };
@@ -429,9 +445,7 @@ impl<'a> Reader<'a, '_> {
             if !line.0.is_empty() {
                 line.push_text(" > ");
             }
-            if !self.inline(child, &mut line) {
-                self.unsupported(child);
-            }
+            self.only_inline(child, &mut line);
         }
         line.0
     }
@@ -451,8 +465,9 @@ impl<'a> Reader<'a, '_> {
             Ok(src) => Some((src, alt)),
             Err(error) => {
                 let place = self.place(node);
-                let uri = files::join(files::parent(self.page.uri), href).unwrap_or_default();
-                self.problems.missing_file(&self.source.file(&uri), error.at(place));
+                let uri = files::join(files::parent(self.page.uri), href);
+                let file = self.source.file(uri.as_deref().unwrap_or(href));
+                self.problems.missing_file(&file, error.at(place));
                 None
             }
         }
