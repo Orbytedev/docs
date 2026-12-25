@@ -62,7 +62,7 @@ impl<'a> Compounds<'a> {
             .map(|node| Compound {
                 id: node.attribute("id").unwrap_or_default(),
                 kind: node.attribute("kind").unwrap_or_default(),
-                name: element(node, "compoundname").map(plain).unwrap_or_default(),
+                name: element(node, "compoundname").map(plain_code).unwrap_or_default(),
                 node,
             })
             .collect();
@@ -99,11 +99,15 @@ pub(super) fn raw_text(node: Node) -> String {
 }
 
 pub(super) fn plain(node: Node) -> String {
-    static GENERATED_NAME: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"(\w+::)*@\d+").expect("pattern is valid"));
     let text = raw_text(node);
     let words: Vec<_> = text.split_ascii_whitespace().collect();
-    GENERATED_NAME.replace_all(&words.join(" "), "{...}").into_owned()
+    words.join(" ")
+}
+
+pub(super) fn plain_code(node: Node) -> String {
+    static GENERATED_NAME: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(\w+::)*@\d+").expect("pattern is valid"));
+    GENERATED_NAME.replace_all(&plain(node), "{...}").into_owned()
 }
 
 pub(super) fn is_generated_name(name: &str) -> bool {

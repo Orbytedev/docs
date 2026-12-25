@@ -478,7 +478,7 @@ impl<'a, 'r> Reader<'a, 'r> {
             };
             line.push(Inline::Link { target, children, source: self.place.clone() });
             return;
-        } else {
+        } else if node.attribute("refid") != Some("") {
             self.warning(format!(
                 "{:?} is not a link, because its target has no page",
                 plain(node)
@@ -527,7 +527,7 @@ fn as_code(inlines: Vec<Inline>) -> Vec<Inline> {
 }
 
 fn special_character(node: Node) -> Option<String> {
-    if node.has_children() || node.attributes().len() > 0 {
+    if node.has_children() || node.attributes().len() > 0 || is_empty_paragraph(node) {
         return None;
     }
     let name = match node.tag_name().name() {
@@ -540,6 +540,11 @@ fn special_character(node: Node) -> Option<String> {
     };
     let name = name.replace("umlaut", "uml");
     html::decode_entity(&format!("&{name};"))
+}
+
+fn is_empty_paragraph(node: Node) -> bool {
+    let written = &node.document().input_text()[node.range()];
+    node.has_tag_name("para") && !written.ends_with("/>")
 }
 
 fn plain_code(node: Node) -> Block {

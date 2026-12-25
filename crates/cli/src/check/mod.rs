@@ -126,6 +126,7 @@ mod tests {
         assert_eq!(
             check_example("broken/doxygen"),
             [
+                "error: unable to resolve reference to 'example_missing' for \\ref command\n  --> broken/doxygen/broken.h:3",
                 "error: page \"09-missing\" does not exist in leaf://bootloader-guide\n  --> broken/doxygen/broken.h:4"
             ]
         );

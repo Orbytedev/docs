@@ -669,7 +669,12 @@ XML_OUTPUT = other \\";
         ("my docs/include/a.h", header.as_bytes()),
     ]);
     let adapted = read_source(dir.path(), "my docs/Doxyfile", None, None);
-    assert_eq!(problems(&adapted), Vec::<String>::new());
+    assert_eq!(
+        problems(&adapted),
+        [
+            "warning my docs/include/a.h:2 argument 'wrong' of command @param is not found in the argument list of f(int a)"
+        ]
+    );
     assert_eq!(page_ids(&adapted), ["include/a.h"]);
     let mut left: Vec<_> =
         fs::read_dir(dir.path().join("my docs")).unwrap().map(|e| e.unwrap().file_name()).collect();
@@ -735,4 +740,307 @@ fn problems_with_the_source_are_errors() {
             shown.display()
         )]
     );
+}
+
+#[cfg(unix)]
+#[test]
+fn doxyfile_cannot_run_programs() {
+    let script = "#!/bin/sh\ntouch \"$(dirname \"$0\")/ran\"\ncat \"$1\" 2>/dev/null\n";
+    let filters = "INPUT_FILTER = \"sh dot\"
+FILTER_PATTERNS = \"*.h=sh dot\"
+FILTER_SOURCE_FILES = YES
+FILTER_SOURCE_PATTERNS = \"*.h=sh dot\"
+FILE_VERSION_FILTER = \"sh dot\"
+";
+    let doxyfile = "INPUT = include\n@INCLUDE = more.cfg\nDOT_PATH = .\nEXTERNAL_TOOL_PATH = .\nSOURCE_BROWSER = YES\nPROJECT_BRIEF = \"open";
+    let header = "/** @file */\n/** f\n * @dot\n * digraph { a }\n * @enddot */ void f(void);\n";
+    let dir = docleaf(&[
+        ("Doxyfile", doxyfile.as_bytes()),
+        ("more.cfg", filters.as_bytes()),
+        ("dot", script.as_bytes()),
+        ("include/a.h", header.as_bytes()),
+    ]);
+    let executable = std::os::unix::fs::PermissionsExt::from_mode(0o755);
+    fs::set_permissions(dir.path().join("dot"), executable).unwrap();
+    let adapted = read_source(dir.path(), "Doxyfile", None, None);
+    assert!(!dir.path().join("ran").exists());
+    let problems = problems(&adapted);
+    for key in ["INPUT_FILTER", "FILTER_PATTERNS"] {
+        let warning =
+            format!("warning Doxyfile:1 {key} is ignored, because it makes Doxygen run a program");
+        assert!(problems.contains(&warning), "{problems:?}");
+    }
+}
+
+#[test]
+fn files_outside_the_docleaf_cannot_be_included() {
+    let read_with = |doxyfile: &str, comment: &str| {
+        let header = format!("/** @file */\n/** f\n * {comment} */\nvoid f(void);\n");
+        let dir = docleaf(&[
+            ("leaf/Doxyfile", format!("INPUT = include\n{doxyfile}").as_bytes()),
+            ("leaf/include/a.h", header.as_bytes()),
+            ("leaf/examples/deep/in.c", b"int in;\n"),
+            ("secret.c", b"int secret;\n"),
+        ]);
+        let root = dir.path().canonicalize().unwrap();
+        let comment = comment.replace("ROOT", root.to_str().unwrap());
+        let header = format!("/** @file */\n/** f\n * {comment} */\nvoid f(void);\n");
+        fs::write(root.join("leaf/include/a.h"), header).unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink("../../secret.c", root.join("leaf/examples/link.c")).unwrap();
+        let adapted = read_source(&root.join("leaf"), "Doxyfile", None, None);
+        let shown = format!("{:?}", adapted.pages);
+        let problems: Vec<_> = problems(&adapted)
+            .into_iter()
+            .map(|problem| problem.replace(root.to_str().unwrap(), "ROOT"))
+            .collect();
+        (shown, problems, adapted.files.contains("examples/deep/in.c"))
+    };
+    let inside = read_with("EXAMPLE_PATH = examples\nEXAMPLE_RECURSIVE = YES", "@include in.c");
+    assert!(inside.0.contains("int in;"));
+    assert_eq!((inside.1, inside.2), (Vec::new(), true));
+
+    for comment in [
+        "@include ROOT/secret.c",
+        "@verbinclude \"../secret.c\"",
+        "@includelineno{} ROOT/secret.c",
+        "@snippet ROOT/secret.c a",
+    ] {
+        let (shown, problems, _) = read_with("", comment);
+        assert!(!shown.contains("int secret;"), "{comment}");
+        let name = if comment.contains("..") { "../secret.c" } else { "ROOT/secret.c" };
+        let error = format!(
+            "error include/a.h:3 {name:?} is a file outside the docleaf, it cannot be included"
+        );
+        assert!(problems.contains(&error), "{comment}: {problems:?}");
+    }
+    if cfg!(unix) {
+        let (shown, problems, _) = read_with("EXAMPLE_PATH = examples", "@include link.c");
+        assert!(!shown.contains("int secret;"));
+        let error =
+            "error include/a.h:3 \"link.c\" is a file outside the docleaf, it cannot be included";
+        assert!(problems.contains(&error.to_owned()), "{problems:?}");
+    }
+    let (shown, problems, _) = read_with("EXAMPLE_PATH = ..", "@include secret.c");
+    assert!(!shown.contains("int secret;"));
+    assert_eq!(
+        problems,
+        ["error Doxyfile:1 EXAMPLE_PATH has \"..\", which is outside the docleaf"]
+    );
+    let (shown, problems, _) =
+        read_with("ALIASES = \"show{1}=@include \\1\"", "@show{ROOT/secret.c}");
+    assert!(!shown.contains("int secret;"));
+    assert_eq!(
+        problems,
+        [
+            "error include/a.h:3 \"ROOT/secret.c\" is a file outside the docleaf, it cannot be included"
+        ]
+    );
+}
+
+#[test]
+fn links_that_doxygen_cannot_resolve_are_errors() {
+    let (_, problems) = description_problems(
+        "@ref missing\n@link gone x @endlink\n@leaf{other} @space{a,b, c}\n@unknown\n@include no.c",
+    );
+    assert_eq!(
+        problems,
+        [
+            "error include/a.h:3 unable to resolve reference to 'missing' for \\ref command",
+            "error include/a.h:4 unable to resolve link to 'gone' for \\link command",
+            "error include/a.h:5 @leaf needs an address and a text: @leaf{address,text}",
+            "error include/a.h:5 @space needs an address and a text: @space{address,text}",
+            "warning include/a.h:6 Found unknown command '@unknown'",
+            "error include/a.h:7 included file 'no.c' is not found. Check your EXAMPLE_PATH",
+        ]
+    );
+}
+
+#[test]
+fn warnings_about_links_cannot_be_turned_off() {
+    let doxyfile = "INPUT = include\nWARNINGS = NO\nWARN_IF_DOC_ERROR = NO\nWARN_FORMAT = \"x\"\n";
+    let header = "/** @file */\n/** @ref missing */ void f(void);\n";
+    let dir = docleaf(&[("Doxyfile", doxyfile.as_bytes()), ("include/a.h", header.as_bytes())]);
+    let adapted = read_source(dir.path(), "Doxyfile", None, None);
+    assert_eq!(
+        problems(&adapted),
+        ["error include/a.h:2 unable to resolve reference to 'missing' for \\ref command"]
+    );
+}
+
+#[test]
+fn leaf_and_space_commands_are_links() {
+    for markdown in ["YES", "NO"] {
+        let doxyfile =
+            format!("INPUT = include\nMARKDOWN_SUPPORT = {markdown}\nALIASES = \"mine=Mine\"\n");
+        let header = "/** @file */\n/** @leaf{boot/02-format#header,image header} @space{btmesh@1.0/a,x} @mine */ void f(void);\n";
+        let dir = docleaf(&[("Doxyfile", doxyfile.as_bytes()), ("include/a.h", header.as_bytes())]);
+        let adapted = read_source(dir.path(), "Doxyfile", None, None);
+        assert_eq!(problems(&adapted), Vec::<String>::new());
+        let source = json!({ "file": "include/a.h", "line": 2 });
+        assert_eq!(
+            symbols(&adapted, "include/a.h")[0]["children"][0]["children"],
+            json!([
+                { "type": "link", "children": [text("image header")], "source": source,
+                  "ref": { "kind": "leaf", "leaf": "boot", "page": "02-format", "anchor": "header" } },
+                text(" "),
+                { "type": "link", "children": [text("x")], "source": source,
+                  "ref": { "kind": "space", "space": "btmesh", "version": "1.0", "leaf": "a" } },
+                text(" Mine"),
+            ])
+        );
+    }
+}
+
+#[test]
+fn empty_cells_and_items_have_no_text() {
+    let content = description("| A | B |\n|---|---|\n| 1 |   |\n\n<ul><li></li></ul>");
+    assert_eq!(content[0]["rows"][1][1]["children"], json!([]));
+    assert_eq!(content[1]["items"], json!([{ "children": [] }]));
+}
+
+#[test]
+fn typedef_with_the_name_of_its_struct_adds_its_own_description() {
+    let content = "/** @file */
+/** About the struct. */ struct s { int a; /**< a */ };
+/** About the typedef. */ typedef struct s s;
+/** Both. */ typedef struct t { int a; /**< a */ } t;
+";
+    let adapted = read_correct(&[("include/a.h", content)]);
+    assert_eq!(signatures(&adapted, "include/a.h"), ["struct s", "struct t"]);
+    let symbols = symbols(&adapted, "include/a.h");
+    let words = |value: &str| paragraph(json!([text(value)]));
+    let children = symbols[0]["children"].as_array().unwrap();
+    assert_eq!(children[..2], [words("About the struct."), words("About the typedef.")]);
+    let children = symbols[1]["children"].as_array().unwrap();
+    assert_eq!(children[..2], [words("Both."), label("Fields")]);
+}
+
+#[test]
+fn headings_in_a_group_of_fields_have_an_anchor() {
+    let content = "/** @file */
+/** S */ struct s {
+  /** @name Radio
+   * Text.
+   * <h2>More</h2>
+   * @{ */
+  int a; /**< a */
+  /** @} */
+};
+";
+    let adapted = read_correct(&[("include/a.h", content)]);
+    let children = symbols(&adapted, "include/a.h")[0]["children"].clone();
+    let heading = children.as_array().unwrap().iter().find(|b| b["type"] == "heading").unwrap();
+    assert_eq!(heading["anchor"], "more");
+}
+
+#[test]
+fn written_text_that_looks_like_a_generated_name_is_kept() {
+    let content = "/** @defgroup a Mail v@2
+ * @{ */
+/** E */ enum e { A = '@1' /**< a */ };
+/** M */
+#define M \"a  v@2\"
+/** @} */
+";
+    let adapted = read_correct(&[("include/a.h", content)]);
+    assert_eq!(adapted.pages[0].title, "Mail v@2");
+    let symbols = symbols(&adapted, "a");
+    assert_eq!(symbols[1]["signature"], "#define M \"a  v@2\"");
+    let value = &symbols[0]["children"][2]["rows"][1][1]["children"][0]["children"][0]["value"];
+    assert_eq!(value, "'@1'");
+}
+
+#[test]
+fn written_paragraph_sign_is_kept() {
+    assert_eq!(description("A &para; b"), json!([paragraph(json!([text("A ¶ b")]))]));
+}
+
+#[test]
+fn files_outside_the_docleaf_cannot_be_read_in_other_ways() {
+    let secret = "#define SIZE 42\nINPUT = include\n";
+    for (doxyfile, header, error) in [
+        (
+            "@INCLUDE = ../secret.txt",
+            "",
+            "error Doxyfile:1 cannot include \"../secret.txt\": the path leaves the docleaf directory",
+        ),
+        (
+            "INPUT = include\nMACRO_EXPANSION = YES",
+            "#include \"../../secret.txt\"\n/** V */ int v[SIZE];",
+            "error include/a.h:2 \"../../secret.txt\" is a file outside the docleaf, it cannot be included",
+        ),
+        (
+            "INPUT = include",
+            "/** V\n * @includedoc doc.txt */ int v;",
+            "error doc.txt:2 \"../secret.txt\" is a file outside the docleaf, it cannot be included",
+        ),
+        (
+            "INPUT = include",
+            "/** V\n * @verbinclude\n * ../secret.txt\n */ int v;",
+            "error include/a.h:3 \"../secret.txt\" is a file outside the docleaf, it cannot be included",
+        ),
+        (
+            "INPUT = include\nALIASES = \"same{1}=\\1\"",
+            "/** V @same{@incl}ude ../secret.txt\n */ int v;",
+            "error include/a.h:2 \"../secret.txt\" is a file outside the docleaf, it cannot be included",
+        ),
+    ] {
+        let dir = docleaf(&[
+            ("leaf/Doxyfile", doxyfile.as_bytes()),
+            ("leaf/include/a.h", format!("/** @file */\n{header}\n").as_bytes()),
+            ("leaf/doc.txt", b"Text.\n@verbinclude ../secret.txt\n"),
+            ("secret.txt", secret.as_bytes()),
+        ]);
+        let adapted = read_source(&dir.path().join("leaf"), "Doxyfile", None, None);
+        assert_eq!(problems(&adapted), [error]);
+        assert!(adapted.pages.is_empty() && !adapted.complete);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn input_file_that_links_outside_the_docleaf_is_an_error() {
+    let dir = docleaf(&[
+        ("leaf/Doxyfile", b"INPUT = include"),
+        ("leaf/include/b.h", b"/** @file */\n"),
+        ("secret.h", b"/** @file */\n/** V */ int v;\n"),
+    ]);
+    let leaf = dir.path().join("leaf");
+    std::os::unix::fs::symlink("../../secret.h", leaf.join("include/a.h")).unwrap();
+    let adapted = read_source(&leaf, "Doxyfile", None, None);
+    assert_eq!(
+        problems(&adapted),
+        ["error Doxyfile:1 Doxygen reads include/a.h, which is outside the docleaf"]
+    );
+}
+
+#[test]
+fn included_files_belong_to_the_docleaf() {
+    let dir = docleaf(&[
+        ("docs/Doxyfile", b"@INCLUDE_PATH = cfg\n@INCLUDE = common.cfg\n"),
+        ("docs/cfg/common.cfg", b"INPUT = a.h\nINCLUDE_PATH = inc"),
+        ("docs/a.h", b"/** @file */\n#include <b.h>\n/** @include s.c */ int v;\n"),
+        ("docs/inc/b.h", b"\n"),
+        ("docs/s.c", b"int s;\n"),
+    ]);
+    let adapted = read_source(dir.path(), "docs/Doxyfile", None, None);
+    assert_eq!(problems(&adapted), Vec::<String>::new());
+    let files: Vec<_> = adapted.files.iter().map(String::as_str).collect();
+    assert_eq!(
+        files,
+        ["docs/Doxyfile", "docs/a.h", "docs/cfg/common.cfg", "docs/inc/b.h", "docs/s.c"]
+    );
+}
+
+#[test]
+fn reference_to_a_repeated_typedef_is_a_link_to_its_struct() {
+    let content = "/** @file */
+/** S */ struct s { int a; /**< a */ };
+/** T. */ typedef struct s s;
+/** See ::s. */ void f(void);
+";
+    let adapted = read_correct(&[("include/a.h", content)]);
+    let link = &symbols(&adapted, "include/a.h")[1]["children"][0]["children"][1];
+    assert_eq!(link["ref"]["anchor"], "s");
 }

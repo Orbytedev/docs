@@ -64,7 +64,16 @@ là một trang:
 | `@page setup`, `@mainpage` | `setup`, `index` |
 
 Anchor của symbol là tên symbol. Ảnh, công thức, biểu đồ, HTML viết tay và class C++ chưa được hỗ trợ
-và là lỗi. `@leaf`, `@space`, `TAGFILES` và cảnh báo của Doxygen chưa được đọc.
+và là lỗi. `TAGFILES` chưa được đọc.
+
+- Link: `@leaf{<docleaf>/<trang>#<anchor>,chữ}` và `@space{<docspace>@<version>/<docleaf>/<trang>,chữ}`
+  dùng được mà không cần khai báo trong `Doxyfile`. Dấu phẩy trong chữ viết là `\,`.
+- Cảnh báo của Doxygen được báo lại kèm file và dòng. `@ref`, `@link`, `@copydoc` sai tên và file
+  `@include` không tìm thấy là lỗi.
+- `Doxyfile` không được chạy chương trình khác: `INPUT_FILTER`, `FILTER_PATTERNS`,
+  `FILE_VERSION_FILTER` và `CITE_BIB_FILES` bị bỏ qua kèm cảnh báo.
+- `INPUT`, `@INCLUDE`, `EXAMPLE_PATH`, `IMAGE_PATH`, `INCLUDE_PATH` và mọi file được `@include` hay
+  `#include` phải nằm trong thư mục docleaf. File có thật ở ngoài là lỗi.
 
 Đừng sửa tay file trong `schemas/`. Sửa kiểu dữ liệu trong `crates/model`, rồi chạy:
 

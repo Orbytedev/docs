@@ -7,6 +7,7 @@ use suds_model::{Id, NavPage, PageId, SourcePos, SymbolKind};
 
 use super::xml::{
     Compound, Compounds, Node, element, elements, is_documented, is_generated_name, place, plain,
+    plain_code,
 };
 use crate::Diagnostic;
 
@@ -70,6 +71,21 @@ pub(super) struct Symbol<'a> {
     pub(super) kind: SymbolKind,
     pub(super) name: String,
     pub(super) place: SourcePos,
+    pub(super) typedefs: Vec<Typedef<'a>>,
+}
+
+pub(super) struct Typedef<'a> {
+    pub(super) node: Node<'a>,
+    pub(super) place: SourcePos,
+}
+
+impl<'a> Symbol<'a> {
+    pub(super) fn typedefs_with_own_description(&self) -> impl Iterator<Item = &Typedef<'a>> {
+        let text = |node| {
+            descriptions(node).map(plain).filter(|text| !text.is_empty()).collect::<Vec<_>>()
+        };
+        self.typedefs.iter().filter(move |typedef| text(typedef.node) != text(self.node))
+    }
 }
 
 pub(super) struct Settings<'a> {
@@ -102,7 +118,7 @@ pub(super) fn read<'a>(compounds: &'a Compounds<'a>, settings: &Settings) -> Out
     let compounds = written.into_iter().chain(compounds.of_kind("group"));
     let compounds = compounds.chain(planner.compounds.of_kind("file").filter(|f| is_header(f)));
     let mut pages: Vec<_> = compounds.filter_map(|compound| planner.page(compound)).collect();
-    remove_repeated_typedefs(&mut pages);
+    merge_repeated_typedefs(&mut pages);
     Outline { pages, diagnostics: planner.diagnostics, is_complete: planner.is_complete }
 }
 
@@ -261,14 +277,20 @@ impl<'a> Planner<'a, '_> {
                 continue;
             }
             let place = self.place(compound.node);
-            found.push(Symbol { node: compound.node, kind, name: compound.name.clone(), place });
+            found.push(Symbol {
+                node: compound.node,
+                kind,
+                name: compound.name.clone(),
+                place,
+                typedefs: Vec::new(),
+            });
             for section in elements(compound.node, "sectiondef") {
                 for member in elements(section, "memberdef") {
                     match member.attribute("kind") {
                         Some("variable") => {}
                         Some("enum") => found.extend(self.member(member)),
                         kind => {
-                            let name = element(member, "name").map(plain).unwrap_or_default();
+                            let name = element(member, "name").map(plain_code).unwrap_or_default();
                             let message = format!(
                                 "{} \"{name}\" inside \"{}\" is not supported",
                                 kind.unwrap_or_default(),
@@ -286,7 +308,7 @@ impl<'a> Planner<'a, '_> {
 
     fn member(&mut self, node: Node<'a>) -> Option<Symbol<'a>> {
         let place = self.place(node);
-        let name = element(node, "name").map(plain).unwrap_or_default();
+        let name = element(node, "name").map(plain_code).unwrap_or_default();
         let kind = match node.attribute("kind").unwrap_or_default() {
             "define" => SymbolKind::Macro,
             "enum" => SymbolKind::Enum,
@@ -300,11 +322,11 @@ impl<'a> Planner<'a, '_> {
         };
         let name = if is_generated_name(&name) {
             let first_value = element(node, "enumvalue").and_then(|value| element(value, "name"));
-            first_value.map(plain).unwrap_or(name)
+            first_value.map(plain_code).unwrap_or(name)
         } else {
             name
         };
-        Some(Symbol { node, kind, name, place })
+        Some(Symbol { node, kind, name, place, typedefs: Vec::new() })
     }
 
     fn check_parts(&mut self, node: Node, known: &[&str], place: &SourcePos) {
@@ -326,26 +348,37 @@ impl<'a> Planner<'a, '_> {
     }
 }
 
-fn remove_repeated_typedefs(pages: &mut [Page]) {
-    let types: BTreeSet<String> = pages
-        .iter()
-        .flat_map(|page| &page.sections)
-        .flat_map(|section| &section.symbols)
-        .filter_map(|symbol| Some(format!("{} {}", keyword(symbol.kind)?, symbol.name)))
-        .collect();
-    for page in pages {
+fn merge_repeated_typedefs(pages: &mut [Page]) {
+    let full_name = |symbol: &Symbol| Some(format!("{} {}", keyword(symbol.kind)?, symbol.name));
+    let types: BTreeSet<String> = all_symbols(pages).filter_map(full_name).collect();
+    let mut typedefs: HashMap<String, Vec<Typedef>> = HashMap::new();
+    for page in &mut *pages {
         for section in &mut page.sections {
             section.symbols.retain(|symbol| {
-                let names_itself = element(symbol.node, "type").map(plain).is_some_and(|of| {
-                    of.split_once(' ').is_some_and(|(_, name)| name == symbol.name)
-                        && types.contains(&of)
-                });
-                symbol.kind != SymbolKind::Typedef || !names_itself
+                let of = element(symbol.node, "type").map(plain_code).unwrap_or_default();
+                let names_itself = of.split_once(' ').is_some_and(|(_, name)| name == symbol.name);
+                let is_repeated =
+                    symbol.kind == SymbolKind::Typedef && names_itself && types.contains(&of);
+                if is_repeated {
+                    let typedef = Typedef { node: symbol.node, place: symbol.place.clone() };
+                    typedefs.entry(of).or_default().push(typedef);
+                }
+                !is_repeated
             });
         }
         page.sections
             .retain(|section| !section.symbols.is_empty() || section.description.is_some());
     }
+    let sections = pages.iter_mut().flat_map(|page| &mut page.sections);
+    for symbol in sections.flat_map(|section| &mut section.symbols) {
+        if let Some(found) = full_name(symbol).and_then(|name| typedefs.remove(&name)) {
+            symbol.typedefs = found;
+        }
+    }
+}
+
+fn all_symbols<'p, 'a>(pages: &'p [Page<'a>]) -> impl Iterator<Item = &'p Symbol<'a>> {
+    pages.iter().flat_map(|page| &page.sections).flat_map(|section| &section.symbols)
 }
 
 pub(super) fn keyword(kind: SymbolKind) -> Option<&'static str> {
@@ -484,12 +517,19 @@ impl<'a> Anchors<'a> {
                     self.add_descriptions(value, page, anchor.as_ref(), &mut used);
                 }
                 for section in elements(symbol.node, "sectiondef") {
+                    if let Some(description) = element(section, "description") {
+                        self.add_headings(description, page, anchor.as_ref(), &mut used);
+                    }
                     for field in elements(section, "memberdef") {
                         self.add_target(field, page, anchor.as_ref());
                         self.add_descriptions(field, page, anchor.as_ref(), &mut used);
                     }
                 }
                 self.add_descriptions(symbol.node, page, anchor.as_ref(), &mut used);
+                for typedef in &symbol.typedefs {
+                    self.add_target(typedef.node, page, anchor.as_ref());
+                    self.add_descriptions(typedef.node, page, anchor.as_ref(), &mut used);
+                }
             }
         }
     }

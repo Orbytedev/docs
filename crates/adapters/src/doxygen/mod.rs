@@ -1,7 +1,10 @@
+mod config;
+mod inclusion;
 mod outline;
 mod run;
 mod symbol;
 mod text;
+mod warnings;
 mod xml;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -12,6 +15,7 @@ use suds_model::{Block, Id, Inline, Nav, Page, SchemaVersion, SourcePos};
 
 use crate::files::{self, FileError};
 use crate::{Adapted, Diagnostic};
+use inclusion::Search;
 use outline::{Anchors, Settings};
 use run::Failure;
 use text::Reader;
@@ -66,34 +70,52 @@ impl Leaf<'_> {
         if found.is_dir() {
             return Err(Failure::new("the source of type doxygen must be a Doxyfile"));
         }
-        let config = files::read(self.root, &doxyfile).map_err(cannot_read)?;
-        adapted.files.insert(doxyfile.clone());
 
         let version = run::version()?;
         adapted.tools.insert(run::PROGRAM.to_owned(), version);
         let root = fs::canonicalize(self.root).map_err(|error| cannot_read(error.into()))?;
+        let config = config::read(&root, &doxyfile)?;
+        adapted.files.extend(config.files);
         let directory = files::parent(&doxyfile);
-        let output = run::run(&root, &root.join(directory), &config)?;
+        let working_directory = root.join(directory);
+        let given = run::settings(&working_directory, &config.text)?;
+        given.check_directories(&root, &working_directory)?;
+        let doxyfile = start_of(&doxyfile);
+        for name in given.ignored() {
+            let message = format!("{name} is ignored, because it makes Doxygen run a program");
+            adapted.diagnostics.push(Diagnostic::warning(doxyfile.clone(), message));
+        }
+        let output = run::run(&root, &working_directory, &config.text)?;
 
-        let texts = xml::load(&output.path())?;
+        let texts = xml::load(&output.xml())?;
         let documents = texts.iter().map(|text| xml::parse(text)).collect::<Result<Vec<_>, _>>()?;
         let compounds = Compounds::new(&documents);
         for file in compounds.input_files() {
-            if Path::new(file).is_absolute() {
+            let is_outside = matches!(files::locate(&root, file), Err(FileError::Outside));
+            if is_outside || Path::new(file).is_absolute() {
                 let message = format!("Doxygen reads {file}, which is outside the docleaf");
                 return Err(Failure::new(message));
             }
             adapted.files.insert(file.to_owned());
         }
-        let settings = Settings {
+        let search = Search {
             root: &root,
-            directory,
-            doxyfile: start_of(&doxyfile),
-            page_prefix: self.page_prefix,
+            directory: &working_directory,
+            settings: &given,
+            doxyfile: &doxyfile,
         };
+        let included = search.run(&output.comments, compounds.input_files());
+        adapted.files.extend(included.files);
+        if !included.outside.is_empty() {
+            adapted.diagnostics.extend(included.outside);
+            adapted.complete = false;
+            return Ok(());
+        }
+        adapted.diagnostics.extend(warnings::read(&output.warnings, &root, &doxyfile));
+        let settings = Settings { root: &root, directory, doxyfile, page_prefix: self.page_prefix };
         let outline = outline::read(&compounds, &settings);
         adapted.complete = outline.is_complete;
-        adapted.diagnostics = outline.diagnostics;
+        adapted.diagnostics.extend(outline.diagnostics);
         if outline.pages.is_empty() && adapted.complete {
             return Err(Failure::new("Doxygen found no documented groups, headers or pages"));
         }

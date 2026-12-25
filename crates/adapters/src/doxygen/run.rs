@@ -4,11 +4,14 @@ use std::process::{Command, Output, Stdio};
 
 use tempfile::TempDir;
 
+use super::config::Settings;
+use super::warnings;
+
 pub(super) const PROGRAM: &str = "doxygen";
 
 const XML_DIRECTORY: &str = "xml";
 
-const OVERRIDES: &str = "
+const OVERRIDES: &str = r#"
 GENERATE_XML = YES
 XML_OUTPUT = xml
 XML_PROGRAMLISTING = NO
@@ -27,7 +30,31 @@ NUM_PROC_THREADS = 1
 QUIET = YES
 WARN_AS_ERROR = NO
 WARN_LOGFILE =
-";
+WARNINGS = YES
+WARN_IF_DOC_ERROR = YES
+WARN_IF_UNDOCUMENTED = NO
+WARN_IF_INCOMPLETE_DOC = NO
+WARN_NO_PARAMDOC = NO
+WARN_IF_UNDOC_ENUM_VAL = NO
+WARN_LAYOUT_FILE = NO
+INPUT_FILTER =
+FILTER_PATTERNS =
+FILTER_SOURCE_FILES = NO
+FILTER_SOURCE_PATTERNS =
+FILE_VERSION_FILTER =
+CITE_BIB_FILES =
+LAYOUT_FILE =
+CLANG_ASSISTED_PARSING = NO
+USE_HTAGS = NO
+DOT_PATH =
+DIA_PATH =
+MSCGEN_TOOL =
+MERMAID_PATH =
+PLANTUML_JAR_PATH =
+EXTERNAL_TOOL_PATH =
+ALIASES += "leaf{2}=<a href=\"leaf://\1\">\2</a>"
+ALIASES += "space{2}=<a href=\"space://\1\">\2</a>"
+"#;
 
 pub(super) struct Failure {
     pub(super) message: String,
@@ -40,12 +67,14 @@ impl Failure {
     }
 }
 
-pub(super) struct Xml {
+pub(super) struct Run {
+    pub(super) comments: String,
+    pub(super) warnings: String,
     directory: TempDir,
 }
 
-impl Xml {
-    pub(super) fn path(&self) -> PathBuf {
+impl Run {
+    pub(super) fn xml(&self) -> PathBuf {
         self.directory.path().join(XML_DIRECTORY)
     }
 }
@@ -59,29 +88,41 @@ pub(super) fn version() -> Result<String, Failure> {
     }
 }
 
-pub(super) fn run(root: &Path, directory: &Path, doxyfile: &[u8]) -> Result<Xml, Failure> {
+pub(super) fn settings(directory: &Path, config: &[u8]) -> Result<Settings, Failure> {
+    let output = doxygen(&["-x", "-"], directory, config)?;
+    Ok(Settings::parse(&String::from_utf8_lossy(&output.stdout)))
+}
+
+pub(super) fn run(root: &Path, directory: &Path, config: &[u8]) -> Result<Run, Failure> {
     let temporary = tempfile::tempdir().map_err(cannot_run)?;
-    let mut config = doxyfile.to_vec();
+    let mut config = config.to_vec();
     config.extend_from_slice(b"\n");
     config.extend_from_slice(OVERRIDES.as_bytes());
+    config.extend_from_slice(format!("WARN_FORMAT = \"{}\"\n", warnings::FORMAT).as_bytes());
     for (name, path) in [("OUTPUT_DIRECTORY", temporary.path()), ("STRIP_FROM_PATH", root)] {
         config.extend_from_slice(format!("{name} = {}\n", quoted(path)?).as_bytes());
     }
+    let output = doxygen(&["-d", "commentcnv", "-"], directory, &config)?;
+    let text = |bytes: &[u8]| String::from_utf8_lossy(bytes).into_owned();
+    Ok(Run { comments: text(&output.stdout), warnings: text(&output.stderr), directory: temporary })
+}
+
+fn doxygen(arguments: &[&str], directory: &Path, config: &[u8]) -> Result<Output, Failure> {
     let mut process = Command::new(PROGRAM)
-        .arg("-")
+        .args(arguments)
         .current_dir(directory)
         .stdin(Stdio::piped())
-        .stdout(Stdio::null())
+        .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
         .map_err(cannot_run)?;
-    let written = process.stdin.take().map_or(Ok(()), |mut stdin| stdin.write_all(&config));
+    let written = process.stdin.take().map_or(Ok(()), |mut stdin| stdin.write_all(config));
     let output = process.wait_with_output().map_err(cannot_run)?;
     if !output.status.success() {
         return Err(failed(&output));
     }
     written.map_err(cannot_run)?;
-    Ok(Xml { directory: temporary })
+    Ok(output)
 }
 
 fn quoted(path: &Path) -> Result<String, Failure> {
