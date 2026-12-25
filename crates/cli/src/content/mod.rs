@@ -32,7 +32,7 @@ pub(crate) fn read_sources(root: &Path, docleaf: &Docleaf, problems: &mut Vec<Pr
     };
     let mut origins: BTreeMap<PageId, &str> = BTreeMap::new();
     for source in &docleaf.sources {
-        let read = adapt(root, &docleaf.id, source, docleaf.page_prefix(source));
+        let read = adapt(root, docleaf, source);
         problems.extend(read.diagnostics.into_iter().map(Problem::from));
         for page in &read.pages {
             if let Some(first) = origins.insert(page.id.clone(), &source.path) {

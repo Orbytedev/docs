@@ -68,8 +68,8 @@ và là lỗi.
 
 - Link: `@leaf{<docleaf>/<trang>#<anchor>,chữ}` và `@space{<docspace>@<version>/<docleaf>/<trang>,chữ}`
   dùng được mà không cần khai báo trong `Doxyfile`. Dấu phẩy trong chữ viết là `\,`.
-- `@ref` tới docleaf API khác: chép file `assets/<Doxyfile>.tag` trong package của docleaf đó vào thư mục
-  docleaf của mình, rồi khai báo `TAGFILES = zigbee-api.tag`. Link được lưu là `sym://` hoặc `leaf://`
+- `@ref` tới docleaf API khác: chép file `assets/<Doxyfile>.tag` trong package của docleaf đó
+  (`<Doxyfile>.<chip>.tag` khi docleaf có nhiều chip) vào thư mục docleaf của mình, rồi khai báo `TAGFILES = zigbee-api.tag`. Link được lưu là `sym://` hoặc `leaf://`
   tới docleaf nguồn, nên phần sau dấu `=` của `TAGFILES` không được dùng. Tag file không do `docs build`
   tạo ra là lỗi. Tên có trong chính docleaf luôn được chọn trước tên trong tag file.
 - Link viết như `[x](leaf:tên)` hay `[](leaf://tên)` bị Doxygen để nguyên thành chữ, nên là lỗi. Muốn

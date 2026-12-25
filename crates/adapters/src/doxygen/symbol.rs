@@ -82,7 +82,9 @@ fn fields<'a>(node: Node<'a>, reader: &mut Reader<'a, '_>, blocks: &mut Vec<Bloc
         }
         let description = element(section, "description");
         if !rows.is_empty() || description.is_some() {
-            let title = element(section, "header").map(plain);
+            let header = element(section, "header");
+            header.into_iter().for_each(|title| reader.check_title(title));
+            let title = header.map(plain);
             blocks.push(label(title.as_deref().unwrap_or("Fields")));
             blocks.extend(description.into_iter().flat_map(|text| reader.blocks(text)));
             if !rows.is_empty() {

@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
-use suds_model::{Block, Id, Inline, Nav, Page, SchemaVersion, SourcePos};
+use suds_model::{Block, Docleaf, Inline, Nav, Page, SchemaVersion, SourcePos};
 
 use crate::files::{self, FileError};
 use crate::{Adapted, Asset, Diagnostic};
@@ -21,14 +21,9 @@ use outline::{Anchors, Settings};
 use run::Failure;
 use tag::TagFile;
 use text::Reader;
-use xml::Compounds;
+use xml::{Compounds, element};
 
-pub(crate) fn read(
-    root: &Path,
-    docleaf: &Id,
-    source: &suds_model::Source,
-    page_prefix: Option<&Id>,
-) -> Adapted {
+pub(crate) fn read(root: &Path, docleaf: &Docleaf, source: &suds_model::Source) -> Adapted {
     let mut adapted = Adapted {
         pages: Vec::new(),
         nav: Nav { schema: SchemaVersion, items: Vec::new() },
@@ -38,8 +33,8 @@ pub(crate) fn read(
         complete: true,
         diagnostics: Vec::new(),
     };
-    let leaf = Leaf { root, docleaf, page_prefix, chip: source.chip.as_ref() };
-    if let Err(failure) = leaf.read(&source.path, &mut adapted) {
+    let leaf = Leaf { root, docleaf, source };
+    if let Err(failure) = leaf.read(&mut adapted) {
         let mut error = Diagnostic::error(start_of(&source.path), failure.message);
         error.suggestion = failure.suggestion.map(str::to_owned);
         adapted.diagnostics.push(error);
@@ -57,13 +52,14 @@ fn start_of(file: &str) -> SourcePos {
 
 struct Leaf<'a> {
     root: &'a Path,
-    docleaf: &'a Id,
-    page_prefix: Option<&'a Id>,
-    chip: Option<&'a Id>,
+    docleaf: &'a Docleaf,
+    source: &'a suds_model::Source,
 }
 
 impl Leaf<'_> {
-    fn read(&self, source_path: &str, adapted: &mut Adapted) -> Result<(), Failure> {
+    fn read(&self, adapted: &mut Adapted) -> Result<(), Failure> {
+        let source_path = &self.source.path;
+        let page_prefix = self.docleaf.page_prefix(self.source);
         let cannot_read = |error: FileError| Failure::new(error.to_string());
         let doxyfile = files::join("", source_path)
             .filter(|_| !source_path.starts_with('/'))
@@ -124,7 +120,7 @@ impl Leaf<'_> {
             return Ok(());
         }
         adapted.diagnostics.extend(warnings::read(&output.warnings, &root, &doxyfile));
-        let settings = Settings { root: &root, directory, doxyfile, page_prefix: self.page_prefix };
+        let settings = Settings { root: &root, directory, doxyfile, page_prefix };
         let outline = outline::read(&compounds, &settings);
         adapted.complete = outline.is_complete;
         adapted.diagnostics.extend(outline.diagnostics);
@@ -133,10 +129,11 @@ impl Leaf<'_> {
         }
         adapted.nav.items = outline::menu(&compounds, &outline.pages);
         let anchors = Anchors::new(&outline.pages);
-        let contents = tag::write(self.docleaf, self.chip, &outline.pages, &anchors, directory);
-        let path = format!("{}.tag", settings.doxyfile.file);
+        let contents = tag::write(self.docleaf, self.source, &outline.pages, &anchors, directory);
+        let chip = page_prefix.map(|chip| format!(".{chip}")).unwrap_or_default();
+        let path = format!("{}{chip}.tag", settings.doxyfile.file);
         adapted.assets.push(Asset { path, contents });
-        let mut reader = Reader::new(self.docleaf, &anchors, &tags, settings.doxyfile);
+        let mut reader = Reader::new(&self.docleaf.id, &anchors, &tags, settings.doxyfile);
         adapted.pages = outline.pages.iter().map(|page| self.page(page, &mut reader)).collect();
         adapted.complete &= reader.is_complete;
         adapted.diagnostics.extend(reader.diagnostics);
@@ -148,11 +145,13 @@ impl Leaf<'_> {
         let anchor = reader.anchors.title(&plan.id);
         let mut content = vec![Block::Heading { level: 1, anchor, children: title(&plan.title) }];
         reader.start(&plan.place, 1);
+        element(plan.node, "title").into_iter().for_each(|title| reader.check_title(title));
         for description in outline::descriptions(plan.node) {
             content.extend(reader.blocks(description));
         }
         for (index, section) in plan.sections.iter().enumerate() {
             if let Some(text) = &section.title {
+                section.header.into_iter().for_each(|title| reader.check_title(title));
                 let anchor = reader.anchors.section(&plan.id, index);
                 content.push(Block::Heading { level: 2, anchor, children: title(text) });
             }
@@ -161,7 +160,7 @@ impl Leaf<'_> {
                 content.extend(reader.blocks(description));
             }
             for symbol in &section.symbols {
-                content.push(symbol::block(symbol, self.chip, reader));
+                content.push(symbol::block(symbol, self.source.chip.as_ref(), reader));
             }
         }
         Page {

@@ -475,6 +475,10 @@ impl<'a, 'r> Reader<'a, 'r> {
         }
     }
 
+    pub(super) fn check_title(&mut self, title: Node<'a>) {
+        title.children().for_each(|part| self.check_links_left_as_text(part));
+    }
+
     fn check_links_left_as_text(&mut self, node: Node<'a>) {
         static LINK: LazyLock<Regex> = LazyLock::new(|| {
             Regex::new(r"\]\(<?((?:leaf|space|sym):[^\s)>]*)").expect("pattern is valid")

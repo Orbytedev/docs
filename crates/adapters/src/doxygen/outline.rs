@@ -70,6 +70,7 @@ impl<'a> Page<'a> {
 
 pub(super) struct Section<'a> {
     pub(super) title: Option<String>,
+    pub(super) header: Option<Node<'a>>,
     pub(super) description: Option<Node<'a>>,
     pub(super) symbols: Vec<Symbol<'a>>,
 }
@@ -249,7 +250,7 @@ impl<'a> Planner<'a, '_> {
         let mut sections = Vec::new();
         if !structs.is_empty() {
             let title = Some("Data structures".to_owned());
-            sections.push(Section { title, description: None, symbols: structs });
+            sections.push(Section { title, header: None, description: None, symbols: structs });
         }
         for section in elements(compound, "sectiondef") {
             let title = match section.attribute("kind").unwrap_or_default() {
@@ -266,7 +267,8 @@ impl<'a> Planner<'a, '_> {
             }
             let description = element(section, "description");
             if !symbols.is_empty() || description.is_some() {
-                sections.push(Section { title, description, symbols });
+                let header = element(section, "header");
+                sections.push(Section { title, header, description, symbols });
             }
         }
         sections

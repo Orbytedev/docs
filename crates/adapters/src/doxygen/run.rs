@@ -6,6 +6,7 @@ use std::process::{Command, Output, Stdio};
 use tempfile::TempDir;
 
 use super::config::Settings;
+use super::inclusion;
 use super::tag::TagFile;
 use super::warnings;
 
@@ -139,6 +140,16 @@ pub(super) fn run(
     let output = doxygen(&["-d", "commentcnv", "-d", "preprocessor", "-"], directory, &config)?;
     let text = |bytes: &[u8]| String::from_utf8_lossy(bytes).into_owned();
     Ok(Run { log: text(&output.stdout), warnings: text(&output.stderr), directory: temporary })
+}
+
+pub(super) fn shows_included_files() -> Result<bool, Failure> {
+    let directory = tempfile::tempdir().map_err(cannot_run)?;
+    for (name, text) in [("a.h", "#include \"b.h\"\n"), ("b.h", "\n")] {
+        fs::write(directory.path().join(name), text).map_err(cannot_run)?;
+    }
+    let config = format!("INPUT = a.h\n{OVERRIDES}\nGENERATE_XML = NO\n");
+    let output = doxygen(&["-d", "preprocessor", "-"], directory.path(), config.as_bytes())?;
+    Ok(inclusion::shows_included_file(&String::from_utf8_lossy(&output.stdout), "b.h"))
 }
 
 fn doxygen(arguments: &[&str], directory: &Path, config: &[u8]) -> Result<Output, Failure> {

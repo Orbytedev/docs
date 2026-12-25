@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 use roxmltree::Document;
-use suds_model::{Id, PageId, Ref, SymbolKind};
+use suds_model::{Docleaf, Id, PageId, Ref, Source, SymbolKind};
 
 use super::config::Settings;
 use super::outline::{Anchors, MAIN_PAGE, Page, Symbol, Target, written_id};
@@ -15,6 +15,8 @@ use crate::files::{self, FileError};
 
 const DOCLEAF: &str = "docleaf";
 const CHIP: &str = "chip";
+const SYMBOLS: &str = "symbols";
+const SHARED: &str = "shared";
 const ENUM_VALUE: &str = "enumvalue";
 const TYPES: &[&str] = &["struct", "union"];
 
@@ -56,8 +58,8 @@ pub(super) fn read_all(
             .filter(|_| !Path::new(written).is_absolute())
             .ok_or(FileError::Outside)
             .map_err(|error| cannot_read(written, error.to_string()))?;
-        let contents =
-            files::read(root, &path).map_err(|error| cannot_read(written, error.to_string()))?;
+        let contents = files::read_exact_name(root, &path)
+            .map_err(|error| cannot_read(written, error.to_string()))?;
         let tag = str::from_utf8(&contents).ok().and_then(Tag::parse).ok_or_else(|| Failure {
             suggestion: Some(
                 "use the .tag file in the assets of the package of the docleaf to link to",
@@ -112,6 +114,7 @@ impl std::fmt::Display for Address {
 struct Tag {
     docleaf: Id,
     chip: Option<Id>,
+    shares_symbols: bool,
     compounds: Vec<Compound>,
 }
 
@@ -150,6 +153,7 @@ impl Tag {
         Some(Self {
             docleaf: Id::new(root.attribute(DOCLEAF)?).ok()?,
             chip: root.attribute(CHIP).map(Id::new).transpose().ok()?,
+            shares_symbols: root.attribute(SYMBOLS) == Some(SHARED),
             compounds: elements(root, "compound").map(Compound::parse).collect::<Option<_>>()?,
         })
     }
@@ -175,7 +179,8 @@ impl Tag {
         }
         let target = |address: Address| {
             let only = |name: &String| {
-                symbols.get(name.as_str()).is_some_and(|all| all.iter().eq([&address]))
+                !self.shares_symbols
+                    && symbols.get(name.as_str()).is_some_and(|all| all.iter().eq([&address]))
             };
             let leaf = self.docleaf.clone();
             match address.anchor.clone().filter(only) {
@@ -202,6 +207,7 @@ impl Tag {
         let mut xml = Xml::default();
         let mut attributes = vec![(DOCLEAF, self.docleaf.as_str())];
         attributes.extend(self.chip.iter().map(|chip| (CHIP, chip.as_str())));
+        attributes.extend(self.shares_symbols.then_some((SYMBOLS, SHARED)));
         xml.open("tagfile", &attributes);
         self.compounds.iter().for_each(|compound| compound.write(&mut xml));
         xml.close("tagfile");
@@ -295,8 +301,8 @@ impl Member {
 }
 
 pub(super) fn write(
-    docleaf: &Id,
-    chip: Option<&Id>,
+    docleaf: &Docleaf,
+    source: &Source,
     pages: &[Page],
     anchors: &Anchors,
     directory: &str,
@@ -306,8 +312,14 @@ pub(super) fn write(
     for page in pages {
         compounds.extend(page.symbols().filter_map(|symbol| type_compound(symbol, page, anchors)));
     }
-    compounds.extend(names_compound(docleaf, pages, anchors));
-    Tag { docleaf: docleaf.clone(), chip: chip.cloned(), compounds }.to_xml().into_bytes()
+    compounds.extend(names_compound(&docleaf.id, pages, anchors));
+    let tag = Tag {
+        docleaf: docleaf.id.clone(),
+        chip: source.chip.clone(),
+        shares_symbols: docleaf.shares_symbols(source),
+        compounds,
+    };
+    tag.to_xml().into_bytes()
 }
 
 fn page_compound(page: &Page, directory: &str) -> Compound {
@@ -320,8 +332,9 @@ fn page_compound(page: &Page, directory: &str) -> Compound {
     }
     let file = element(page.node, "location").and_then(|place| place.attribute("file"));
     let parent = files::parent(file.unwrap_or_default());
-    let parent = parent.strip_prefix(directory).unwrap_or(parent).trim_start_matches('/');
-    let path = (!parent.is_empty()).then(|| format!("{parent}/"));
+    let parent = format!("{parent}/");
+    let path = parent.strip_prefix(&format!("{directory}/")).unwrap_or(&parent);
+    let path = (!path.is_empty()).then(|| path.to_owned());
     Compound { path, ..compound }
 }
 

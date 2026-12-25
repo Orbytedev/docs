@@ -105,6 +105,16 @@ impl Docleaf {
         rest.iter().all(|source| source.chip.as_ref() == Some(chip)).then_some(chip)
     }
 
+    /// Whether another Doxygen source may have a symbol that a `sym://` link to
+    /// this source also finds.
+    pub fn shares_symbols(&self, source: &Source) -> bool {
+        let found = self.sources.iter().filter(|other| {
+            other.kind == SourceKind::Doxygen
+                && (source.chip.is_none() || other.chip == source.chip)
+        });
+        found.count() > 1
+    }
+
     /// What goes before the page IDs of a source: its chip when the docleaf has
     /// at least two different chips, so that pages of the same name stay apart.
     pub fn page_prefix<'a>(&self, source: &'a Source) -> Option<&'a Id> {

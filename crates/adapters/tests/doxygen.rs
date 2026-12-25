@@ -6,30 +6,27 @@ use std::path::Path;
 use serde_json::{Value, json};
 use suds_adapters::{Adapted, adapt};
 use suds_model::{Id, Source, SourceKind};
-use support::{docleaf, paragraph, problems, text};
+use support::{docleaf, paragraph, problems, text, with_sources};
 
 const DOXYFILE: &str = "PROJECT_NAME = \"Test\"\nINPUT = include\n";
 
-fn read_source(root: &Path, path: &str, chip: Option<&str>, prefix: Option<&str>) -> Adapted {
-    read_docleaf("api", root, path, chip, prefix)
+fn doxygen(path: &str, chip: Option<&str>) -> Source {
+    let chip = chip.map(|chip| Id::new(chip).unwrap());
+    Source { kind: SourceKind::Doxygen, path: path.into(), chip }
 }
 
-fn read_docleaf(
-    docleaf: &str,
-    root: &Path,
-    path: &str,
-    chip: Option<&str>,
-    prefix: Option<&str>,
-) -> Adapted {
-    let id = |id| Id::new(id).unwrap();
-    let source = Source { kind: SourceKind::Doxygen, path: path.into(), chip: chip.map(id) };
-    adapt(root, &id(docleaf), &source, prefix.map(id).as_ref())
+fn read_source(root: &Path, path: &str) -> Adapted {
+    read_first("api", root, &[doxygen(path, None)])
+}
+
+fn read_first(docleaf: &str, root: &Path, sources: &[Source]) -> Adapted {
+    adapt(root, &with_sources(docleaf, sources), &sources[0])
 }
 
 fn read(files: &[(&str, &str)]) -> Adapted {
     let mut all: Vec<(&str, &[u8])> = vec![("Doxyfile", DOXYFILE.as_bytes())];
     all.extend(files.iter().map(|(path, contents)| (*path, contents.as_bytes())));
-    read_source(docleaf(&all).path(), "Doxyfile", None, None)
+    read_source(docleaf(&all).path(), "Doxyfile")
 }
 
 #[track_caller]
@@ -658,9 +655,11 @@ fn chip_is_in_the_page_id_and_on_every_symbol() {
         "/** @defgroup radio Radio\n * See @ref f.\n * @{ */\n/** f */ void f(void);\n/** @} */\n";
     let dir =
         docleaf(&[("mg24/Doxyfile", DOXYFILE.as_bytes()), ("mg24/include/a.h", header.as_bytes())]);
-    let one = read_source(dir.path(), "mg24/Doxyfile", Some("efr32mg24"), None);
+    let mg24 = doxygen("mg24/Doxyfile", Some("efr32mg24"));
+    let one = read_first("api", dir.path(), std::slice::from_ref(&mg24));
     assert_eq!(page_ids(&one), ["radio"]);
-    let several = read_source(dir.path(), "mg24/Doxyfile", Some("efr32mg24"), Some("efr32mg24"));
+    let several =
+        read_first("api", dir.path(), &[mg24, doxygen("mg26/Doxyfile", Some("efr32mg26"))]);
     assert_eq!(problems(&several), Vec::<String>::new());
     assert_eq!(page_ids(&several), ["efr32mg24/radio"]);
     assert_eq!(several.nav.items[0].page.as_str(), "efr32mg24/radio");
@@ -687,7 +686,7 @@ XML_OUTPUT = other \\";
         ("my docs/Doxyfile", doxyfile.as_bytes()),
         ("my docs/include/a.h", header.as_bytes()),
     ]);
-    let adapted = read_source(dir.path(), "my docs/Doxyfile", None, None);
+    let adapted = read_source(dir.path(), "my docs/Doxyfile");
     assert_eq!(
         problems(&adapted),
         [
@@ -707,7 +706,7 @@ fn directory_with_spaces_works() {
         ("a b \"c\" #d/Doxyfile", DOXYFILE.as_bytes()),
         ("a b \"c\" #d/include/a.h", b"/** @file */\n/** f */ void f(void);\n"),
     ]);
-    let adapted = read_source(&dir.path().join("a b \"c\" #d"), "Doxyfile", None, None);
+    let adapted = read_source(&dir.path().join("a b \"c\" #d"), "Doxyfile");
     assert_eq!(problems(&adapted), Vec::<String>::new());
     assert_eq!(page_ids(&adapted), ["include/a.h"]);
 }
@@ -729,7 +728,7 @@ fn reading_in_two_directories_gives_the_same_pages() {
 fn problems_with_the_source_are_errors() {
     let read_path = |files: &[(&str, &str)], path: &str| {
         let files: Vec<_> = files.iter().map(|(path, text)| (*path, text.as_bytes())).collect();
-        let adapted = read_source(docleaf(&files).path(), path, None, None);
+        let adapted = read_source(docleaf(&files).path(), path);
         assert!(!adapted.complete);
         problems(&adapted)
     };
@@ -750,7 +749,7 @@ fn problems_with_the_source_are_errors() {
         ("leaf/Doxyfile", b"INPUT = ../include"),
         ("include/a.h", b"/** @file */\n/** a */ int a;\n"),
     ]);
-    let outside = read_source(&dir.path().join("leaf"), "Doxyfile", None, None);
+    let outside = read_source(&dir.path().join("leaf"), "Doxyfile");
     let shown = dir.path().canonicalize().unwrap().join("include/a.h");
     assert_eq!(
         problems(&outside),
@@ -781,7 +780,7 @@ FILE_VERSION_FILTER = \"sh dot\"
     ]);
     let executable = std::os::unix::fs::PermissionsExt::from_mode(0o755);
     fs::set_permissions(dir.path().join("dot"), executable).unwrap();
-    let adapted = read_source(dir.path(), "Doxyfile", None, None);
+    let adapted = read_source(dir.path(), "Doxyfile");
     assert!(!dir.path().join("ran").exists());
     let problems = problems(&adapted);
     for key in ["INPUT_FILTER", "FILTER_PATTERNS"] {
@@ -807,7 +806,7 @@ fn files_outside_the_docleaf_cannot_be_included() {
         fs::write(root.join("leaf/include/a.h"), header).unwrap();
         #[cfg(unix)]
         std::os::unix::fs::symlink("../../secret.c", root.join("leaf/examples/link.c")).unwrap();
-        let adapted = read_source(&root.join("leaf"), "Doxyfile", None, None);
+        let adapted = read_source(&root.join("leaf"), "Doxyfile");
         let shown = format!("{:?}", adapted.pages);
         let problems: Vec<_> = problems(&adapted)
             .into_iter()
@@ -880,7 +879,7 @@ fn warnings_about_links_cannot_be_turned_off() {
     let doxyfile = "INPUT = include\nWARNINGS = NO\nWARN_IF_DOC_ERROR = NO\nWARN_FORMAT = \"x\"\n";
     let header = "/** @file */\n/** @ref missing */ void f(void);\n";
     let dir = docleaf(&[("Doxyfile", doxyfile.as_bytes()), ("include/a.h", header.as_bytes())]);
-    let adapted = read_source(dir.path(), "Doxyfile", None, None);
+    let adapted = read_source(dir.path(), "Doxyfile");
     assert_eq!(
         problems(&adapted),
         ["error include/a.h:2 unable to resolve reference to 'missing' for \\ref command"]
@@ -894,7 +893,7 @@ fn leaf_and_space_commands_are_links() {
             format!("INPUT = include\nMARKDOWN_SUPPORT = {markdown}\nALIASES = \"mine=Mine\"\n");
         let header = "/** @file */\n/** @leaf{boot/02-format#header,image header} @space{btmesh@1.0/a,x} @mine */ void f(void);\n";
         let dir = docleaf(&[("Doxyfile", doxyfile.as_bytes()), ("include/a.h", header.as_bytes())]);
-        let adapted = read_source(dir.path(), "Doxyfile", None, None);
+        let adapted = read_source(dir.path(), "Doxyfile");
         assert_eq!(problems(&adapted), Vec::<String>::new());
         let source = json!({ "file": "include/a.h", "line": 2 });
         assert_eq!(
@@ -1022,7 +1021,7 @@ fn files_outside_the_docleaf_cannot_be_read_in_other_ways() {
             ("leaf/inner.h", b"#define O \"../secret.txt\"\n#include O\n"),
             ("secret.txt", secret.as_bytes()),
         ]);
-        let adapted = read_source(&dir.path().join("leaf"), "Doxyfile", None, None);
+        let adapted = read_source(&dir.path().join("leaf"), "Doxyfile");
         assert_eq!(problems(&adapted), [error]);
         assert!(adapted.pages.is_empty() && !adapted.complete);
     }
@@ -1038,7 +1037,7 @@ fn input_file_that_links_outside_the_docleaf_is_an_error() {
     ]);
     let leaf = dir.path().join("leaf");
     std::os::unix::fs::symlink("../../secret.h", leaf.join("include/a.h")).unwrap();
-    let adapted = read_source(&leaf, "Doxyfile", None, None);
+    let adapted = read_source(&leaf, "Doxyfile");
     assert_eq!(
         problems(&adapted),
         ["error Doxyfile:1 Doxygen reads include/a.h, which is outside the docleaf"]
@@ -1054,7 +1053,7 @@ fn included_files_belong_to_the_docleaf() {
         ("docs/inc/b.h", b"\n"),
         ("docs/s.c", b"int s;\n"),
     ]);
-    let adapted = read_source(dir.path(), "docs/Doxyfile", None, None);
+    let adapted = read_source(dir.path(), "docs/Doxyfile");
     assert_eq!(problems(&adapted), Vec::<String>::new());
     let files: Vec<_> = adapted.files.iter().map(String::as_str).collect();
     assert_eq!(
@@ -1083,7 +1082,7 @@ fn alias_in_an_included_file_cannot_include_a_file_outside_the_docleaf() {
         ("leaf/doc.txt", b"Text.\n@show\n"),
         ("secret.txt", b"secret\n"),
     ]);
-    let adapted = read_source(&dir.path().join("leaf"), "Doxyfile", None, None);
+    let adapted = read_source(&dir.path().join("leaf"), "Doxyfile");
     assert_eq!(
         problems(&adapted),
         ["error doc.txt:2 \"../secret.txt\" is a file outside the docleaf, it cannot be included"]
@@ -1098,7 +1097,7 @@ fn markdown_page_cannot_include_a_file_outside_the_docleaf() {
         ("leaf/page.md", b"# Page\n\n@verbinclude ../secret.txt\n"),
         ("secret.txt", b"secret\n"),
     ]);
-    let adapted = read_source(&dir.path().join("leaf"), "Doxyfile", None, None);
+    let adapted = read_source(&dir.path().join("leaf"), "Doxyfile");
     assert_eq!(
         problems(&adapted),
         ["error page.md:3 \"../secret.txt\" is a file outside the docleaf, it cannot be included"]
@@ -1113,7 +1112,7 @@ fn included_name_from_a_macro_can_be_a_file_in_the_docleaf() {
         ("a.h", b"/** @file */\n#define H \"size.txt\"\n#include H\n#include MISSING\n/** V */ int v[SIZE];\n"),
         ("size.txt", b"#define SIZE 42\n"),
     ]);
-    let adapted = read_source(dir.path(), "Doxyfile", None, None);
+    let adapted = read_source(dir.path(), "Doxyfile");
     assert_eq!(problems(&adapted), Vec::<String>::new());
     assert_eq!(signatures(&adapted, "a.h")[1], "int v[42]");
     assert!(adapted.files.contains("size.txt"));
@@ -1140,17 +1139,22 @@ const CLOCK: &str = "/** @file */
 /** Stat. */ int clock_stat(void);
 ";
 
-fn tag_file(chip: Option<&str>, prefix: Option<&str>) -> Vec<u8> {
+fn tag_file(sources: &[Source]) -> (String, Vec<u8>) {
     let dir = docleaf(&[
         ("mg24/Doxyfile", DOXYFILE.as_bytes()),
         ("mg24/include/radio.h", RADIO.as_bytes()),
         ("mg24/include/clock.h", CLOCK.as_bytes()),
     ]);
-    let adapted = read_source(dir.path(), "mg24/Doxyfile", chip, prefix);
+    let adapted = read_first("api", dir.path(), sources);
     assert_eq!(problems(&adapted), Vec::<String>::new());
     let [tag] = &adapted.assets[..] else { panic!("{:?}", adapted.assets) };
-    assert_eq!(tag.path, "mg24/Doxyfile.tag");
-    tag.contents.clone()
+    (tag.path.clone(), tag.contents.clone())
+}
+
+fn api_tag() -> Vec<u8> {
+    let (path, contents) = tag_file(&[doxygen("mg24/Doxyfile", None)]);
+    assert_eq!(path, "mg24/Doxyfile.tag");
+    contents
 }
 
 fn read_with_tag(tag: &[u8], header: &str) -> Adapted {
@@ -1159,7 +1163,7 @@ fn read_with_tag(tag: &[u8], header: &str) -> Adapted {
         ("docs/a.h", header.as_bytes()),
         ("tags/api.tag", tag),
     ]);
-    read_docleaf("app", dir.path(), "docs/Doxyfile", None, None)
+    read_first("app", dir.path(), &[doxygen("docs/Doxyfile", None)])
 }
 
 fn link_targets(adapted: &Adapted) -> Vec<(String, String)> {
@@ -1197,7 +1201,7 @@ fn references_through_a_tag_file_open_the_other_docleaf() {
  * @see radio_send() */
 void f(void);
 ";
-    let adapted = read_with_tag(&tag_file(None, None), header);
+    let adapted = read_with_tag(&api_tag(), header);
     assert_targets(
         &adapted,
         &[
@@ -1225,7 +1229,9 @@ void f(void);
 #[test]
 fn references_through_a_tag_file_keep_the_chip() {
     let header = "/** @file */\n/** @ref radio_send @ref setup */ void f(void);\n";
-    let tag = tag_file(Some("efr32mg24"), Some("efr32mg24"));
+    let chip = |chip| doxygen("mg24/Doxyfile", Some(chip));
+    let (path, tag) = tag_file(&[chip("efr32mg24"), chip("efr32mg26")]);
+    assert_eq!(path, "mg24/Doxyfile.efr32mg24.tag");
     assert_targets(
         &read_with_tag(&tag, header),
         &[
@@ -1236,9 +1242,61 @@ fn references_through_a_tag_file_keep_the_chip() {
 }
 
 #[test]
+fn reference_to_a_symbol_that_another_source_may_have_opens_the_exact_one() {
+    let header = "/** @file */\n/** @ref radio_send */ void f(void);\n";
+    let (first, chip) = (doxygen("mg24/Doxyfile", None), Some("efr32mg24"));
+    let with_chip = doxygen("mg24/Doxyfile", chip);
+    for sources in [
+        [first.clone(), doxygen("b/Doxyfile", None)],
+        [first, doxygen("b/Doxyfile", chip)],
+        [with_chip, doxygen("b/Doxyfile", chip)],
+    ] {
+        let (_, tag) = tag_file(&sources);
+        let adapted = read_with_tag(&tag, header);
+        assert_targets(&adapted, &[("radio_send", "leaf://api/radio#radio_send")]);
+    }
+}
+
+#[test]
+fn tag_file_has_the_directory_of_each_header() {
+    let dir = docleaf(&[
+        ("api/Doxyfile", b"INPUT = include ../api-common"),
+        ("api/include/a.h", b"/** @file */\n/** a */ void a(void);\n"),
+        ("api-common/b.h", b"/** @file */\n/** b */ void b(void);\n"),
+    ]);
+    let adapted = read_source(dir.path(), "api/Doxyfile");
+    let tag = str::from_utf8(&adapted.assets[0].contents).unwrap();
+    let paths: Vec<_> = tag.lines().filter(|line| line.starts_with("<path>")).collect();
+    assert_eq!(paths, ["<path>api-common/</path>", "<path>include/</path>"]);
+}
+
+#[test]
+fn internal_link_in_a_title_is_an_error() {
+    let header = "/** @file */
+/** @defgroup a See [x](leaf:boot)
+ * @{ */
+/** @name Part [y](leaf:other)
+ * @{ */
+/** f */ void f(void);
+/** @} */
+/** @} */
+/** @page p About [z](sym:g)
+ * Text. */
+";
+    assert_eq!(
+        problems(&read(&[("include/a.h", header)])),
+        [
+            "error include/a.h:2 \"leaf:boot\": write leaf:// with two slashes",
+            "error include/a.h:2 \"leaf:other\": write leaf:// with two slashes",
+            "error include/a.h:9 \"sym:g\": write sym:// with two slashes",
+        ]
+    );
+}
+
+#[test]
 fn reference_to_a_name_that_two_symbols_have_opens_the_exact_one() {
     let header = "/** @file */\n/** @ref clock_stat() */ void f(void);\n";
-    let adapted = read_with_tag(&tag_file(None, None), header);
+    let adapted = read_with_tag(&api_tag(), header);
     assert_targets(&adapted, &[("clock_stat()", "leaf://api/include/clock.h#clock_stat-1")]);
 }
 
@@ -1262,10 +1320,10 @@ fn names_in_the_docleaf_come_before_names_in_a_tag_file() {
  * Text. */
 /** @mainpage My main */
 ";
-    let with_tag = read_with_tag(&tag_file(None, None), header);
+    let with_tag = read_with_tag(&api_tag(), header);
     assert_eq!(problems(&with_tag), Vec::<String>::new());
     let dir = docleaf(&[("docs/Doxyfile", b"INPUT = a.h"), ("docs/a.h", header.as_bytes())]);
-    let without_tag = read_docleaf("app", dir.path(), "docs/Doxyfile", None, None);
+    let without_tag = read_first("app", dir.path(), &[doxygen("docs/Doxyfile", None)]);
     assert_eq!(link_targets(&without_tag).len(), 8);
     assert_eq!((with_tag.pages, with_tag.nav), (without_tag.pages, without_tag.nav));
 }
@@ -1274,7 +1332,7 @@ fn names_in_the_docleaf_come_before_names_in_a_tag_file() {
 fn symbols_added_to_a_group_from_a_tag_file_are_shown() {
     let header =
         "/** @addtogroup radio\n * @{ */\n/** More. */ void radio_more(void);\n/** @} */\n";
-    let adapted = read_with_tag(&tag_file(None, None), header);
+    let adapted = read_with_tag(&api_tag(), header);
     assert_eq!(problems(&adapted), Vec::<String>::new());
     assert_eq!(signatures(&adapted, "radio"), ["void radio_more(void)"]);
 }
@@ -1283,7 +1341,7 @@ fn symbols_added_to_a_group_from_a_tag_file_are_shown() {
 fn name_that_is_not_in_the_tag_file_is_an_error() {
     let header = "/** @file */\n/** @ref radio_sned */ void f(void);\n";
     assert_eq!(
-        problems(&read_with_tag(&tag_file(None, None), header)),
+        problems(&read_with_tag(&api_tag(), header)),
         ["error docs/a.h:2 unable to resolve reference to 'radio_sned' for \\ref command"]
     );
 }
@@ -1297,10 +1355,11 @@ fn tag_file_that_cannot_be_used_is_an_error() {
         ("leaf/foreign.tag", foreign.as_bytes()),
         ("leaf/bad-id.tag", bad_id.as_bytes()),
         ("leaf/text.tag", b"not XML"),
-        ("api.tag", &tag_file(None, None)),
+        ("api.tag", &api_tag()),
     ]);
     let root = dir.path().join("leaf");
     for (written, reason) in [
+        ("Foreign.tag", "\"Foreign.tag\": the file does not exist"),
         ("missing.tag=x", "\"missing.tag\": the file does not exist"),
         ("../api.tag", "\"../api.tag\": the path leaves the docleaf directory"),
         ("/api.tag", "\"/api.tag\": the path leaves the docleaf directory"),
@@ -1309,7 +1368,7 @@ fn tag_file_that_cannot_be_used_is_an_error() {
         ("text.tag", "\"text.tag\": it was not made by docs build"),
     ] {
         fs::write(root.join("Doxyfile"), format!("{DOXYFILE}TAGFILES = {written}\n")).unwrap();
-        let adapted = read_source(&root, "Doxyfile", None, None);
+        let adapted = read_source(&root, "Doxyfile");
         assert_eq!(
             problems(&adapted),
             [format!("error Doxyfile:1 cannot read the tag file {reason}")]
@@ -1387,7 +1446,7 @@ fn comment_about_include_is_not_an_include() {
         ("one/leaf/size.txt", b"#define SIZE 42\n"),
         ("size.txt", b"outside\n"),
     ]);
-    let adapted = read_source(&dir.path().join("one/leaf"), "Doxyfile", None, None);
+    let adapted = read_source(&dir.path().join("one/leaf"), "Doxyfile");
     assert_eq!(problems(&adapted), Vec::<String>::new());
     assert!(adapted.files.contains("size.txt"));
 }
@@ -1400,7 +1459,7 @@ fn included_file_cannot_include_a_file_outside_the_docleaf_through_a_macro() {
         ("leaf/inc/deep/b.h", b"#define H \"../../../size.txt\"\n\n#include H\n"),
         ("size.txt", b"outside\n"),
     ]);
-    let adapted = read_source(&dir.path().join("leaf"), "Doxyfile", None, None);
+    let adapted = read_source(&dir.path().join("leaf"), "Doxyfile");
     assert_eq!(
         problems(&adapted),
         [
