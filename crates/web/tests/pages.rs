@@ -1,5 +1,7 @@
 mod support;
 
+use suds_model::{Id, Version};
+
 use axum::http::StatusCode;
 use serde_json::json;
 use support::{Leaf, MemoryStore, config, examples_site, page};
@@ -19,6 +21,16 @@ async fn the_home_page_lists_the_docspaces() {
 async fn an_empty_site_says_so() {
     let home = MemoryStore::default().page("/").await;
     assert!(home.body.contains("No docspace is published yet."));
+}
+
+#[tokio::test]
+async fn the_home_lists_the_docleafs_added_to_it() {
+    let mut store = MemoryStore::default();
+    let version = Version::new("1.0").unwrap();
+    store.site.add_to_home(Id::new("guide").unwrap(), version, "A <guide>".to_owned());
+    let home = store.page("/").await;
+    assert!(home.body.contains("<a href=\"/d/guide/1.0/\">A &lt;guide&gt;</a>"), "{}", home.body);
+    assert!(!home.body.contains("No docspace is published yet."), "{}", home.body);
 }
 
 #[tokio::test]

@@ -1,3 +1,4 @@
+mod local;
 mod preview;
 
 use std::io::ErrorKind;
@@ -76,6 +77,7 @@ async fn serve(root: &Path, port: u16) -> Result<ExitCode, Failed> {
             .route("/", get(async move || Redirect::temporary(&home)))
             .fallback_service(app);
     }
+    let app = local::only(app, address.port());
     println!("Serving docs at http://{address}/");
     for address in addresses {
         println!("  {address}");

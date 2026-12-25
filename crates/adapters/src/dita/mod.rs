@@ -64,6 +64,7 @@ pub(crate) fn read(
         files: BTreeSet::new(),
         tools: BTreeMap::new(),
         complete: true,
+        tool_unavailable: false,
         diagnostics: Vec::new(),
     };
     let leaf = Leaf { root, docleaf, page_prefix };
@@ -89,7 +90,8 @@ struct Leaf<'a> {
 impl Leaf<'_> {
     fn read(&self, source_path: &str, adapted: &mut Adapted) -> Result<(), Failure> {
         let (root, map) = self.locate(source_path)?;
-        adapted.tools.insert(run::NAME.to_owned(), run::version()?);
+        let version = run::version().inspect_err(|_| adapted.tool_unavailable = true)?;
+        adapted.tools.insert(run::NAME.to_owned(), version);
         let run = run::run(&root.join(&map))?;
         let directory = &run.directory;
         let sources = Sources::new(&root, directory);

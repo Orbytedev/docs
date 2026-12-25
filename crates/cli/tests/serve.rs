@@ -99,8 +99,13 @@ impl Server {
     }
 
     fn get(&self, path: &str) -> (u16, String) {
+        self.get_as(path, Some(&self.address))
+    }
+
+    fn get_as(&self, path: &str, host: Option<&str>) -> (u16, String) {
         let mut stream = TcpStream::connect(&self.address).unwrap();
-        let request = format!("GET {path} HTTP/1.0\r\nHost: {}\r\n\r\n", self.address);
+        let host = host.map_or_else(String::new, |host| format!("Host: {host}\r\n"));
+        let request = format!("GET {path} HTTP/1.0\r\n{host}\r\n");
         stream.write_all(request.as_bytes()).unwrap();
         let mut response = String::new();
         stream.read_to_string(&mut response).unwrap();
@@ -159,6 +164,86 @@ fn a_docleaf_without_a_docspace_opens_on_its_own() {
     assert!(home.contains("location: /d/guide/1.0/\r\n"), "{home}");
     let stopped = server.stop();
     assert!(stopped.stdout.ends_with("/\n  /d/guide/1.0/\n"), "{}", stopped.stdout);
+}
+
+#[test]
+fn docleafs_without_a_docspace_are_listed_on_the_home_page() {
+    let (_checkout, server) = Server::in_checkout(&[
+        ("a/docleaf.yaml", &markdown("first")),
+        ("a/docs/start.md", "# Start\n"),
+        ("b/docleaf.yaml", &markdown("second")),
+        ("b/docs/start.md", "# Start\n"),
+    ]);
+    let home = server.page("/");
+    assert!(home.contains("<a href=\"/d/first/1.0/\">The first</a>"), "{home}");
+    assert!(home.contains("<a href=\"/d/second/1.0/\">The second</a>"), "{home}");
+    server.stop();
+}
+
+#[test]
+fn a_wrong_source_path_does_not_hide_the_rest_of_the_docleaf() {
+    let sources = "sources:\n  - { type: markdown, path: docs }\n  - { type: doxygen, path: Missing }\n  - { type: dita, path: missing.ditamap }\n";
+    let (_checkout, server) = Server::in_checkout(&[
+        ("docleaf.yaml", &docleaf("guide", sources)),
+        ("docs/start.md", "# Start\n"),
+    ]);
+    server.page("/d/guide/1.0/start");
+    let stopped = server.stop();
+    assert!(stopped.stderr.contains("Missing"), "{}", stopped.stderr);
+    assert!(!stopped.stderr.contains("not shown"), "{}", stopped.stderr);
+    assert_eq!(stopped.code, Some(0));
+}
+
+#[test]
+fn a_second_docleaf_with_the_same_id_is_not_shown() {
+    let (_checkout, server) = Server::in_checkout(&[
+        ("a/docleaf.yaml", &markdown("guide")),
+        ("a/docs/start.md", "# Start\n"),
+        ("b/docleaf.yaml", &markdown("guide")),
+        ("b/docs/start.md", "# Start\n"),
+    ]);
+    let stopped = server.stop();
+    let last = "not shown: docleaf \"guide\" in b/docleaf.yaml\n";
+    assert!(stopped.stderr.ends_with(last), "{}", stopped.stderr);
+    assert_eq!(stopped.code, Some(1));
+}
+
+#[test]
+fn a_directory_that_cannot_be_read_is_not_shown() {
+    let checkout = Checkout::without_git(&[
+        ("docleaf.yaml", &markdown("guide")),
+        ("docs/start.md", "# Start\n"),
+        ("locked/docleaf.yaml", &markdown("locked")),
+    ]);
+    let locked = checkout.path().join("locked");
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o0)).unwrap();
+    if fs::read_dir(&locked).is_ok() {
+        return;
+    }
+    let stopped = Server::start(command(&checkout.path(), &["--port", "0"])).stop();
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
+    let last = "not shown: the directory locked\n";
+    assert!(stopped.stderr.ends_with(last), "{}", stopped.stderr);
+    assert_eq!(stopped.code, Some(1));
+}
+
+#[test]
+fn only_requests_for_this_machine_are_answered() {
+    let (_checkout, server) = Server::in_checkout(&[
+        ("docleaf.yaml", &markdown("guide")),
+        ("docs/start.md", "# Secret\n"),
+    ]);
+    let port = server.address.rsplit(':').next().unwrap().to_owned();
+    for path in ["/", "/d/guide/1.0/start"] {
+        for host in [Some(format!("evil.example:{port}")), Some("127.0.0.1:1".to_owned()), None] {
+            let (status, response) = server.get_as(path, host.as_deref());
+            assert_eq!(status, 403, "{path} {host:?}: {response}");
+            assert!(!response.contains("Secret"), "{response}");
+        }
+    }
+    let local = format!("LocalHost:{port}");
+    assert_eq!(server.get_as("/d/guide/1.0/start", Some(&local)).0, 200);
+    server.stop();
 }
 
 #[test]

@@ -4,13 +4,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use suds_adapters::Adapted;
 use suds_model::{
-    Docleaf, Git, Id, Lock, LockedDocleaf, LockedDocspace, NavItem, SchemaVersion, Sha256,
-    SourceKind, Version,
+    Docleaf, Git, Id, Lock, LockedDocleaf, LockedDocspace, NavItem, SchemaVersion, Sha256, Version,
 };
 use suds_web::{Site, Store, StoreError};
 
 use crate::build::{self, Package};
-use crate::check::{LocalDocspace, Workspace};
+use crate::check::{LocalDocleaf, LocalDocspace, Workspace};
 use crate::content;
 use crate::problem::Problem;
 
@@ -44,8 +43,12 @@ impl Store for LocalStore {
 
 pub(super) fn build(workspace: &Workspace, stop: &AtomicBool) -> Built {
     let mut problems = workspace.problems.clone();
-    let mut not_shown: Vec<_> =
-        workspace.unread_docleafs.iter().map(|file| format!("the docleaf in {file}")).collect();
+    let mut not_shown: Vec<_> = workspace
+        .unread_docleafs
+        .iter()
+        .map(|file| format!("the docleaf in {file}"))
+        .chain(workspace.unread_directories.iter().map(|dir| format!("the directory {dir}")))
+        .collect();
     let mut site = Site::default();
     let mut packages = BTreeMap::new();
     let mut shown: BTreeMap<Id, LockedDocleaf> = BTreeMap::new();
@@ -55,17 +58,18 @@ pub(super) fn build(workspace: &Workspace, stop: &AtomicBool) -> Built {
         }
         let config = &docleaf.config;
         if workspace.docleaf(&config.id) != Some(index) {
+            not_shown.push(named(docleaf));
             continue;
         }
         let mut found = Vec::new();
         let content = content::read_sources(docleaf.dir(), config, &mut found);
-        let package = can_be_shown(config, &content).then(|| package(config, content, &mut found));
+        let package = can_be_shown(&content).then(|| package(config, content, &mut found));
         found.extend(workspace.check_primary_docspace(docleaf));
         Problem::sort_by_place(&mut found);
         found.dedup();
         problems.extend(found.into_iter().map(|problem| problem.in_directory(&docleaf.shown_dir)));
         let Some(package) = package else {
-            not_shown.push(format!("docleaf \"{}\" in {}", config.id, docleaf.shown_file()));
+            not_shown.push(named(docleaf));
             continue;
         };
         let hash = package.hash_of("manifest.json").expect("the manifest was added");
@@ -88,16 +92,26 @@ pub(super) fn build(workspace: &Workspace, stop: &AtomicBool) -> Built {
         site.add_release(lock);
         site.set_latest(&id, &version).expect("the release was just added");
     }
-    let alone: Vec<_> = shown
+    let alone: Vec<_> = workspace
+        .docleafs
         .iter()
-        .filter(|(id, _)| !in_docspaces.contains(*id))
-        .map(|(id, locked)| standalone(id, &locked.version))
+        .filter(|docleaf| !in_docspaces.contains(&docleaf.config.id))
+        .filter_map(|docleaf| Some((docleaf, shown.get(&docleaf.config.id)?)))
         .collect();
-    let home = match alone.as_slice() {
+    let mut alone_addresses = Vec::new();
+    for (docleaf, locked) in alone {
+        let (id, version) = (&docleaf.config.id, &locked.version);
+        let address = standalone(id, version);
+        if !alone_addresses.contains(&address) {
+            site.add_to_home(id.clone(), version.clone(), docleaf.config.title.clone());
+            alone_addresses.push(address);
+        }
+    }
+    let home = match alone_addresses.as_slice() {
         [only] if workspace.docspaces.is_empty() => Some(only.clone()),
         _ => None,
     };
-    addresses.extend(alone);
+    addresses.extend(alone_addresses);
 
     let preview = (!shown.is_empty()).then(|| Preview {
         store: LocalStore { site: Arc::new(site), packages },
@@ -107,13 +121,12 @@ pub(super) fn build(workspace: &Workspace, stop: &AtomicBool) -> Built {
     Built { preview, problems, not_shown }
 }
 
-fn can_be_shown(docleaf: &Docleaf, content: &Adapted) -> bool {
-    let has_its_tools = docleaf.sources.iter().all(|source| match source.kind {
-        SourceKind::Markdown => true,
-        SourceKind::Doxygen => content.tools.contains_key("doxygen"),
-        SourceKind::Dita => content.tools.contains_key("dita-ot"),
-    });
-    has_its_tools && !content.pages.is_empty()
+fn named(docleaf: &LocalDocleaf) -> String {
+    format!("docleaf \"{}\" in {}", docleaf.config.id, docleaf.shown_file())
+}
+
+fn can_be_shown(content: &Adapted) -> bool {
+    !content.tool_unavailable && !content.pages.is_empty()
 }
 
 fn package(docleaf: &Docleaf, content: Adapted, problems: &mut Vec<Problem>) -> Package {

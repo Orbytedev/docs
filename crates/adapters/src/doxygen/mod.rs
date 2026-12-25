@@ -31,6 +31,7 @@ pub(crate) fn read(root: &Path, docleaf: &Docleaf, source: &suds_model::Source) 
         files: BTreeSet::new(),
         tools: BTreeMap::new(),
         complete: true,
+        tool_unavailable: false,
         diagnostics: Vec::new(),
     };
     let leaf = Leaf { root, docleaf, source };
@@ -69,7 +70,7 @@ impl Leaf<'_> {
             return Err(Failure::new("the source of type doxygen must be a Doxyfile"));
         }
 
-        let version = run::version()?;
+        let version = run::version().inspect_err(|_| adapted.tool_unavailable = true)?;
         adapted.tools.insert(run::PROGRAM.to_owned(), version);
         let root = fs::canonicalize(self.root).map_err(|error| cannot_read(error.into()))?;
         let config = config::read(&root, &doxyfile)?;

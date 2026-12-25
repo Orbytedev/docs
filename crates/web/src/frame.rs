@@ -1,4 +1,3 @@
-use std::fmt::Write as _;
 use std::sync::LazyLock;
 
 use axum::http::StatusCode;
@@ -63,17 +62,23 @@ fn escape(
         write!(out, "{value}")?;
         return Ok(());
     }
-    for c in value.to_string().chars() {
+    out.write_str(&escaped(&value.to_string()))?;
+    Ok(())
+}
+
+pub(crate) fn escaped(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
         match c {
-            '&' => out.write_str("&amp;")?,
-            '<' => out.write_str("&lt;")?,
-            '>' => out.write_str("&gt;")?,
-            '"' => out.write_str("&quot;")?,
-            '\'' => out.write_str("&#39;")?,
-            _ => out.write_char(c)?,
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            _ => out.push(c),
         }
     }
-    Ok(())
+    out
 }
 
 impl Frame {

@@ -21,6 +21,7 @@ pub(crate) struct Workspace {
     pub(crate) docleafs_with_errors: BTreeMap<Id, String>,
     pub(crate) docspaces_with_errors: BTreeMap<Id, String>,
     pub(crate) unread_docleafs: Vec<String>,
+    pub(crate) unread_directories: Vec<String>,
     configs: Vec<PathBuf>,
 }
 
@@ -67,10 +68,16 @@ impl Workspace {
             docleafs_with_errors: BTreeMap::new(),
             docspaces_with_errors: BTreeMap::new(),
             unread_docleafs: Vec::new(),
+            unread_directories: Vec::new(),
             configs: Vec::new(),
         };
         let mut configs = Vec::new();
-        find_configs(&real_root, shown_dir, &mut configs, &mut workspace.problems);
+        let mut unread = Vec::new();
+        find_configs(&real_root, shown_dir, &mut configs, &mut unread);
+        for (directory, problem) in unread {
+            workspace.unread_directories.push(directory);
+            workspace.problems.push(problem);
+        }
         for config in configs {
             workspace.configs.push(config.file.clone());
             let added = match config.name {
@@ -270,13 +277,18 @@ fn read(config: &Config) -> Result<String, Problem> {
         .map_err(|error| Problem::error(format!("cannot read the file: {error}")).at(config.name))
 }
 
-fn find_configs(dir: &Path, shown_dir: &str, found: &mut Vec<Config>, problems: &mut Vec<Problem>) {
+fn find_configs(
+    dir: &Path,
+    shown_dir: &str,
+    found: &mut Vec<Config>,
+    unread: &mut Vec<(String, Problem)>,
+) {
     let entries = fs::read_dir(dir).and_then(Iterator::collect::<io::Result<Vec<_>>>);
     let mut entries = match entries {
         Ok(entries) => entries,
         Err(error) => {
             let message = format!("cannot read the directory: {error}");
-            problems.push(Problem::error(message).at(shown_dir));
+            unread.push((shown_dir.to_owned(), Problem::error(message).at(shown_dir)));
             return;
         }
     };
@@ -287,7 +299,7 @@ fn find_configs(dir: &Path, shown_dir: &str, found: &mut Vec<Config>, problems: 
         let path = entry.path();
         if path.is_dir() {
             if !name.starts_with('.') && !path.is_symlink() {
-                find_configs(&path, &path_in(shown_dir, &name), found, problems);
+                find_configs(&path, &path_in(shown_dir, &name), found, unread);
             }
         } else if let Some(name) = [DOCLEAF, DOCSPACE].into_iter().find(|known| *known == name) {
             found.push(Config { file: path, shown_dir: shown_dir.to_owned(), name });
