@@ -1,0 +1,92 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, ExitCode};
+
+use clap::{Parser, Subcommand};
+use semver::Version;
+
+/// Prepares a release of the SUDS tool and checks its version and changelog.
+#[derive(Parser)]
+#[command(name = "suds-release")]
+struct Cli {
+    /// Root of the workspace
+    #[arg(long, default_value = ".")]
+    root: PathBuf,
+    #[command(subcommand)]
+    command: Task,
+}
+
+#[derive(Subcommand)]
+enum Task {
+    /// Set a new version in Cargo.toml, Cargo.lock and CHANGELOG.md, without committing
+    Prepare {
+        /// New version, as X.Y.Z or X.Y.Z-rc.N
+        version: Version,
+    },
+    /// Check that the changelog covers the version in Cargo.toml
+    Check {
+        /// Tag that must name that version, as vX.Y.Z
+        #[arg(long)]
+        tag: Option<String>,
+    },
+}
+
+fn main() -> ExitCode {
+    let cli = Cli::parse();
+    let done = match cli.command {
+        Task::Prepare { version } => prepare(&cli.root, &version),
+        Task::Check { tag } => check(&cli.root, tag.as_deref()),
+    };
+    match done {
+        Ok(message) => {
+            println!("{message}");
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            eprintln!("error: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn prepare(root: &Path, version: &Version) -> Result<String, String> {
+    let manifest = root.join("Cargo.toml");
+    let changelog = root.join("CHANGELOG.md");
+    let today = jiff::Zoned::now().date().to_string();
+    let prepared = suds_release::prepare(&read(&manifest)?, &read(&changelog)?, version, &today)?;
+    write(&manifest, &prepared.manifest)?;
+    write(&changelog, &prepared.changelog)?;
+    update_lock_file(root)?;
+    Ok(format!(
+        "Prepared {version}. Review the diff, then open a pull request named \"Release v{version}\"."
+    ))
+}
+
+fn check(root: &Path, tag: Option<&str>) -> Result<String, String> {
+    let version = suds_release::workspace_version(&read(&root.join("Cargo.toml"))?)?;
+    suds_release::check(&version, &read(&root.join("CHANGELOG.md"))?, tag)?;
+    Ok(format!("Version {version} and the changelog agree."))
+}
+
+fn update_lock_file(root: &Path) -> Result<(), String> {
+    let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
+    let status = Command::new(cargo)
+        .args(["update", "--workspace"])
+        .current_dir(root)
+        .status()
+        .map_err(|error| format!("cannot run cargo: {error}"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err("Cargo.toml and CHANGELOG.md are updated, but `cargo update --workspace` failed"
+            .to_owned())
+    }
+}
+
+fn read(path: &Path) -> Result<String, String> {
+    fs::read_to_string(path).map_err(|error| format!("cannot read {}: {error}", path.display()))
+}
+
+fn write(path: &Path, text: &str) -> Result<(), String> {
+    fs::write(path, text).map_err(|error| format!("cannot write {}: {error}", path.display()))
+}
