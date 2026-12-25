@@ -163,7 +163,11 @@ fn example_configs_match_the_schemas() {
     for (dir, name) in [("docleafs", "docleaf"), ("docspaces", "docspace"), ("broken", "docleaf")] {
         let validator = validator(name);
         for entry in fs::read_dir(root().join("examples").join(dir)).unwrap() {
-            let path = entry.unwrap().path().join(format!("{name}.yaml"));
+            let directory = entry.unwrap().path();
+            if !directory.is_dir() {
+                continue;
+            }
+            let path = directory.join(format!("{name}.yaml"));
             let config: Value =
                 serde_saphyr::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
             if let Err(error) = validator.validate(&config) {
