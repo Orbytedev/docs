@@ -13,6 +13,7 @@ suds-adapters = { path = "crates/adapters" }
 suds-model = { path = "crates/model" }
 suds-link = { path = "crates/link" }
 suds-render = { path = "crates/render" }
+suds-web = { path = "crates/web" }
 
 axum = { version = "0.8", default-features = false }
 clap = { version = "4.6", features = ["derive"] }

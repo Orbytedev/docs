@@ -11,7 +11,7 @@ use suds_model::{Docleaf, Git, Manifest, SchemaVersion};
 
 use crate::content::{self, CONFIG, Index};
 use crate::problem::Problem;
-use package::Package;
+pub(crate) use package::Package;
 
 pub(crate) fn run(root: &Path, out: &Path) -> ExitCode {
     let mut problems = Vec::new();
@@ -38,7 +38,8 @@ fn build(root: &Path, out: &Path, problems: &mut Vec<Problem>) -> Option<(Doclea
     }
     let mut tools = content.tools.clone();
     tools.insert("docs".to_owned(), env!("CARGO_PKG_VERSION").to_owned());
-    let package = assemble(&docleaf, content, problems);
+    let assembled = assemble(&docleaf, content, problems);
+    let package = (!problems.iter().any(Problem::is_error)).then_some(assembled);
     let checkout = git?;
     if checkout.has_changes {
         problems.push(
@@ -82,7 +83,11 @@ fn read_config(root: &Path) -> Result<Docleaf, Problem> {
     content::parse_config(&text)
 }
 
-fn assemble(docleaf: &Docleaf, content: Adapted, problems: &mut Vec<Problem>) -> Option<Package> {
+pub(crate) fn assemble(
+    docleaf: &Docleaf,
+    content: Adapted,
+    problems: &mut Vec<Problem>,
+) -> Package {
     let Index { xref, symbols, links } = content::index(docleaf, &content, problems);
     let mut package = Package::default();
     package.add_json("nav.json", &content.nav);
@@ -97,10 +102,10 @@ fn assemble(docleaf: &Docleaf, content: Adapted, problems: &mut Vec<Problem>) ->
     for asset in content.assets {
         package.add(content::asset_file(&asset.path), asset.contents);
     }
-    (!problems.iter().any(Problem::is_error)).then_some(package)
+    package
 }
 
-fn manifest(
+pub(crate) fn manifest(
     docleaf: &Docleaf,
     git: Git,
     tools: BTreeMap<String, String>,

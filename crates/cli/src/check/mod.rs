@@ -5,7 +5,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use crate::problem::Problem;
-use workspace::Workspace;
+pub(crate) use workspace::{LocalDocspace, Workspace};
 
 const WRONG_ARGUMENTS: u8 = 2;
 

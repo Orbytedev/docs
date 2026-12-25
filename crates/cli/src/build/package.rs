@@ -11,7 +11,7 @@ use suds_model::Sha256;
 use crate::problem::Problem;
 
 #[derive(Default)]
-pub(super) struct Package {
+pub(crate) struct Package {
     files: BTreeMap<String, Vec<u8>>,
 }
 
@@ -20,10 +20,18 @@ impl Package {
         self.files.insert(name, contents);
     }
 
-    pub(super) fn add_json(&mut self, name: &str, value: &impl Serialize) {
+    pub(crate) fn add_json(&mut self, name: &str, value: &impl Serialize) {
         let mut contents = serde_json::to_vec_pretty(value).expect("package types become JSON");
         contents.push(b'\n');
         self.add(name.to_owned(), contents);
+    }
+
+    pub(crate) fn file(&self, name: &str) -> Option<&[u8]> {
+        self.files.get(name).map(Vec::as_slice)
+    }
+
+    pub(crate) fn hash_of(&self, name: &str) -> Option<Sha256> {
+        self.file(name).map(hash)
     }
 
     pub(super) fn hashes(&self) -> BTreeMap<String, Sha256> {

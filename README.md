@@ -14,8 +14,8 @@ Thiết kế đầy đủ: [SUDS v2: thiết kế bản 1.0](https://claude.ai/a
 | `crates/link` | Đọc `leaf://`, `space://`, `sym://`, chọn đích và kiểm tra trang, anchor, symbol | Có |
 | `crates/adapters` | Markdown, Doxygen, DITA | Có |
 | `crates/render` | JSON sang HTML và Markdown | Có |
-| `crates/web` | Web server, dùng chung cho website và `docs serve` | Có, chưa có lệnh nào chạy nó |
-| `crates/cli` | Lệnh `docs` | Có `docs build`, `docs check` |
+| `crates/web` | Web server, dùng chung cho website và `docs serve` | Có |
+| `crates/cli` | Lệnh `docs` | Có `docs build`, `docs check`, `docs serve` |
 | `tools/no-comments` | Báo lỗi khi code có comment ngoài các ngoại lệ trong `CLAUDE.md` | Có |
 | `services/api` | Go: API và worker | Chưa bắt đầu |
 | `ui` | TypeScript: tabs, tìm kiếm, menu | Chưa bắt đầu |
@@ -57,6 +57,27 @@ cargo run -p suds-cli -- check examples/docleafs/bootloader-guide --root example
 
 `--root` là nơi tìm docleaf và docspace mà link có thể mở; mặc định là thư mục hiện tại. Bỏ đường
 dẫn thì kiểm tra hết trong `--root`. Exit code: 0 khi không có lỗi, 1 khi có lỗi, 2 khi sai tham số.
+
+### Xem docs trên máy
+
+```sh
+cargo run -p suds-cli -- serve examples
+```
+
+Mở địa chỉ `http://127.0.0.1:4000/` được in ra, dừng bằng Ctrl+C. Lệnh không cần mạng hay git. Nó build
+mọi docleaf dưới thư mục đã cho (mặc định là thư mục hiện tại) và giữ kết quả trong bộ nhớ, nên sửa
+file xong phải chạy lại.
+
+- Chỉ nghe ở `127.0.0.1`. Cổng 4000 đang bận thì chọn cổng khác bằng `--port`.
+- Menu và `uses` dùng đúng version đang có trên máy. Lệch với `docspace.yaml` thì báo lỗi nhưng vẫn mở.
+- Docleaf không thuộc docspace nào nằm ở `/d/<docleaf>/<version>/`. Khi chỉ có một docleaf và không có
+  docspace, `/` chuyển thẳng tới đó.
+- Lỗi trong nguồn được in ra khi khởi động. Link hỏng được in ra khi mở trang có nó, và được đánh dấu
+  trên trang.
+- Docleaf không build được, chẳng hạn vì máy chưa cài Doxygen hay DITA-OT, được ghi ở dòng
+  `not shown:` và không có trong menu. Các docleaf khác vẫn mở.
+- Exit code: 0 khi mọi docleaf đều mở được; 1 khi có docleaf không mở được, cổng đang bận hoặc không
+  build được docleaf nào; 2 khi thư mục không có docleaf hay docspace; 130 khi bấm Ctrl+C lúc đang build.
 
 ### Nguồn Doxygen
 
