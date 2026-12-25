@@ -15,11 +15,23 @@ Thiết kế đầy đủ: [SUDS v2: thiết kế bản 1.0](https://claude.ai/a
 | `crates/adapters` | Markdown, Doxygen, DITA | Có |
 | `crates/render` | JSON sang HTML và Markdown | Có |
 | `crates/web` | Web server, dùng chung cho website và `docs serve` | Có |
-| `crates/cli` | Lệnh `docs` | Có `docs build`, `docs check`, `docs serve` |
+| `crates/cli` | Lệnh `docs` | Có `docs build`, `docs check`, `docs serve`, và test nghiệm thu Prototype |
 | `tools/no-comments` | Báo lỗi khi code có comment ngoài các ngoại lệ trong `CLAUDE.md` | Có |
+| `tools/offline.sh` | Chạy một lệnh khi đã chặn mạng (Linux) | Có |
 | `services/api` | Go: API và worker | Chưa bắt đầu |
 | `ui` | TypeScript: tabs, tìm kiếm, menu | Có tabs và menu; xem [ui/README.md](ui/README.md) |
 | `examples` | Hai docspace mẫu có chung một docleaf, và các link hỏng cài sẵn | Có |
+
+**Prototype đã xong:** chạy trên máy với hai docspace mẫu có chung một docleaf, link đúng theo docspace
+đang đọc. API, cloud và quy trình phát hành thuộc MVP, chưa làm.
+
+Test nghiệm thu nằm ở `crates/cli/tests/prototype.rs`. CI chạy toàn bộ test Rust khi đã chặn mạng.
+Để làm giống CI trên Linux, build test trước rồi chạy:
+
+```sh
+cargo test --workspace --locked --no-run
+sudo --preserve-env tools/offline.sh env "PATH=$PATH" cargo test --workspace --locked --offline
+```
 
 ## Chạy trên máy
 
