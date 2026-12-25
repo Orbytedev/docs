@@ -41,10 +41,13 @@ fn chip_goes_before_page_ids_and_relative_links_but_not_full_addresses() {
         ("mg24/sub/q.md", b"# Q"),
         ("mg24/i.png", b""),
     ]);
-    let chip = Id::new("efr32mg24").unwrap();
-    let source =
-        Source { kind: SourceKind::Markdown, path: "mg24".into(), chip: Some(chip.clone()) };
-    let adapted = adapt(dir.path(), &Id::new("guide").unwrap(), &source, Some(&chip));
+    let source = |chip| {
+        let chip = Some(Id::new(chip).unwrap());
+        Source { kind: SourceKind::Markdown, path: "mg24".into(), chip }
+    };
+    let docleaf = support::with_sources("guide", &[source("efr32mg24"), source("efr32mg26")]);
+    let source = source("efr32mg24");
+    let adapted = adapt(dir.path(), &docleaf, &source);
     assert_eq!(problems(&adapted), Vec::<String>::new());
     let ids: Vec<_> = adapted.pages.iter().map(|page| page.id.as_str()).collect();
     assert_eq!(ids, ["efr32mg24/p", "efr32mg24/sub/q"]);

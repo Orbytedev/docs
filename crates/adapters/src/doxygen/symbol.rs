@@ -1,10 +1,11 @@
 use suds_model::{Block, Id, SymbolKind};
 
 use super::outline::{Symbol, descriptions, keyword};
-use super::text::{Reader, Row, label, table};
+use super::text::{Reader, Row, table};
 use super::xml::{
     Node, element, elements, is_documented, is_generated_name, plain, plain_code, raw_text,
 };
+use crate::flow::label;
 
 pub(super) fn block<'a>(
     symbol: &Symbol<'a>,
@@ -54,12 +55,14 @@ fn signature(symbol: &Symbol) -> String {
     }
 }
 
+pub(super) fn macro_parameters(symbol: &Symbol) -> String {
+    let parameters: Vec<_> = elements(symbol.node, "param").map(plain).collect();
+    if parameters.is_empty() { String::new() } else { format!("({})", parameters.join(", ")) }
+}
+
 fn macro_signature(symbol: &Symbol) -> String {
     let mut signature = format!("#define {}", symbol.name);
-    let parameters: Vec<_> = elements(symbol.node, "param").map(plain).collect();
-    if !parameters.is_empty() {
-        signature += &format!("({})", parameters.join(", "));
-    }
+    signature += &macro_parameters(symbol);
     let value = element(symbol.node, "initializer").map(raw_text).unwrap_or_default();
     let value = value.trim();
     if !value.is_empty() && !value.contains('\n') {
@@ -80,7 +83,9 @@ fn fields<'a>(node: Node<'a>, reader: &mut Reader<'a, '_>, blocks: &mut Vec<Bloc
         }
         let description = element(section, "description");
         if !rows.is_empty() || description.is_some() {
-            let title = element(section, "header").map(plain);
+            let header = element(section, "header");
+            header.into_iter().for_each(|title| reader.check_title(title));
+            let title = header.map(plain);
             blocks.push(label(title.as_deref().unwrap_or("Fields")));
             blocks.extend(description.into_iter().flat_map(|text| reader.blocks(text)));
             if !rows.is_empty() {

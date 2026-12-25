@@ -31,7 +31,21 @@ jobs:
           echo "$SHA256  $file" | sha256sum --check
           tar --extract --gzip --file "$file" "doxygen-$VERSION/bin/doxygen"
           echo "$RUNNER_TEMP/doxygen-$VERSION/bin" >> "$GITHUB_PATH"
+      - name: Install DITA-OT
+        env:
+          VERSION: "4.4"
+          SHA256: 598b9d405ed88112abb08a41189d750584e7eece86e89e97787777dea19401a0
+        run: |
+          file="dita-ot-$VERSION.zip"
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 3 --remote-name \
+            "https://github.com/dita-ot/dita-ot/releases/download/$VERSION/$file"
+          echo "$SHA256  $file" | sha256sum --check
+          unzip -q "$file"
+          echo "$RUNNER_TEMP/dita-ot-$VERSION/bin" >> "$GITHUB_PATH"
       - run: cargo fmt --all --check
       - run: cargo run --locked -p no-comments
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+        env:
+          ANT_OPTS: -XX:TieredStopAtLevel=1

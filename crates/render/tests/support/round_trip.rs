@@ -1,15 +1,23 @@
 use std::fs;
 use std::path::Path;
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use suds_adapters::{Severity, adapt};
-use suds_model::{Id, Page, Source, SourceKind};
+use suds_model::{Docleaf, Page};
 use suds_render::markdown;
 
 pub struct Read {
     pub markdown: String,
     pub page: Page,
     pub errors: Vec<String>,
+}
+
+pub fn docleaf(id: &str, kind: &str, path: &str) -> Docleaf {
+    let docleaf = json!({
+        "schema": 1, "id": id, "version": "1.0", "title": "Guide", "owner": "team-docs",
+        "sources": [{ "type": kind, "path": path }]
+    });
+    serde_json::from_value(docleaf).unwrap()
 }
 
 pub fn read_again(page: &Page, assets: &[&str]) -> Read {
@@ -23,8 +31,8 @@ pub fn read_again(page: &Page, assets: &[&str]) -> Read {
     for asset in assets {
         write(&package.path().join("assets").join(asset), "image");
     }
-    let source = Source { kind: SourceKind::Markdown, path: "md".into(), chip: None };
-    let mut adapted = adapt(package.path(), &Id::new("guide").unwrap(), &source, None);
+    let docleaf = docleaf("guide", "markdown", "md");
+    let mut adapted = adapt(package.path(), &docleaf, &docleaf.sources[0]);
     let errors = adapted
         .diagnostics
         .iter()

@@ -1,8 +1,14 @@
+use std::sync::LazyLock;
+
+use regex_lite::Regex;
 use suds_model::{Block, Cell, Id, Inline, ListItem, NoteKind, Ref, SourcePos};
 
 use super::outline::Anchors;
+use super::run;
+use super::tag::TagFile;
 use super::xml::{Node, element, elements, plain, raw_text};
 use crate::address::{self, BadTarget};
+use crate::flow::{Flow, Line, as_code, is_deeper_than, label};
 use crate::{Diagnostic, MAX_DEPTH, html};
 
 pub(super) struct Reader<'a, 'r> {
@@ -11,6 +17,7 @@ pub(super) struct Reader<'a, 'r> {
     pub(super) diagnostics: Vec<Diagnostic>,
     pub(super) is_complete: bool,
     docleaf: &'r Id,
+    tags: &'r [TagFile],
     place: SourcePos,
     level: u8,
 }
@@ -18,11 +25,6 @@ pub(super) struct Reader<'a, 'r> {
 pub(super) struct Row<'a> {
     pub(super) cells: Vec<String>,
     pub(super) description: Vec<Node<'a>>,
-}
-
-pub(super) fn label(text: &str) -> Block {
-    let children = vec![Inline::Text { value: text.to_owned() }];
-    Block::Paragraph { children: vec![Inline::Strong { children }] }
 }
 
 pub(super) fn table<'a>(names: &[&str], rows: Vec<Row<'a>>, reader: &mut Reader<'a, '_>) -> Block {
@@ -55,81 +57,20 @@ fn cell(children: Vec<Inline>) -> Cell {
     Cell { header: false, colspan: 1, rowspan: 1, children }
 }
 
-#[derive(Default)]
-struct Flow {
-    blocks: Vec<Block>,
-    line: Line,
-}
-
-impl Flow {
-    fn end_paragraph(&mut self) {
-        let children = std::mem::take(&mut self.line).finish();
-        if !children.is_empty() {
-            self.blocks.push(Block::Paragraph { children });
-        }
-    }
-
-    fn finish(mut self) -> Vec<Block> {
-        self.end_paragraph();
-        self.blocks
-    }
-}
-
-#[derive(Default)]
-struct Line(Vec<Inline>);
-
-impl Line {
-    fn push_text(&mut self, text: &str) {
-        let mut ends_with_space = match self.0.last() {
-            Some(Inline::Text { value }) => value.ends_with(' '),
-            Some(Inline::Break {}) | None => true,
-            Some(_) => false,
-        };
-        let mut value = String::new();
-        for c in text.chars() {
-            let is_space = c.is_ascii_whitespace();
-            if !is_space {
-                value.push(c);
-            } else if !ends_with_space {
-                value.push(' ');
-            }
-            ends_with_space = is_space;
-        }
-        if value.is_empty() {
-            return;
-        }
-        match self.0.last_mut() {
-            Some(Inline::Text { value: last }) => last.push_str(&value),
-            _ => self.0.push(Inline::Text { value }),
-        }
-    }
-
-    fn push(&mut self, inline: Inline) {
-        match inline {
-            Inline::Text { value } => self.push_text(&value),
-            other => self.0.push(other),
-        }
-    }
-
-    fn finish(mut self) -> Vec<Inline> {
-        if let Some(Inline::Text { value }) = self.0.last_mut() {
-            value.truncate(value.trim_end_matches(' ').len());
-            if value.is_empty() {
-                self.0.pop();
-            }
-        }
-        self.0
-    }
-}
-
 impl<'a, 'r> Reader<'a, 'r> {
-    pub(super) fn new(docleaf: &'r Id, anchors: &'r Anchors<'a>, place: SourcePos) -> Self {
+    pub(super) fn new(
+        docleaf: &'r Id,
+        anchors: &'r Anchors<'a>,
+        tags: &'r [TagFile],
+        place: SourcePos,
+    ) -> Self {
         Self {
             anchors,
             inline_parameters: Vec::new(),
             diagnostics: Vec::new(),
             is_complete: true,
             docleaf,
+            tags,
             place,
             level: 1,
         }
@@ -396,6 +337,7 @@ impl<'a, 'r> Reader<'a, 'r> {
 
     fn inline(&mut self, node: Node<'a>, line: &mut Line) -> bool {
         if !node.is_element() {
+            self.check_links_left_as_text(node);
             line.push_text(node.text().filter(|_| node.is_text()).unwrap_or_default());
             return true;
         }
@@ -462,15 +404,45 @@ impl<'a, 'r> Reader<'a, 'r> {
         }
     }
 
+    pub(super) fn check_title(&mut self, title: Node<'a>) {
+        title.children().for_each(|part| self.check_links_left_as_text(part));
+    }
+
+    fn check_links_left_as_text(&mut self, node: Node<'a>) {
+        static LINK: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(r"\]\(<?((?:leaf|space|sym):[^\s)>]*)").expect("pattern is valid")
+        });
+        let is_code = || node.ancestors().any(|parent| parent.has_tag_name("computeroutput"));
+        if !node.is_text() || !LINK.is_match(node.text().unwrap_or_default()) || is_code() {
+            return;
+        }
+        let text: String = node.next_siblings().map(raw_text).collect();
+        let starts_here = node.text().unwrap_or_default().len();
+        for found in LINK.captures_iter(&text) {
+            if found.get(0).is_none_or(|link| link.start() >= starts_here) {
+                break;
+            }
+            let url = &found[1];
+            let error = address::read(url).err().unwrap_or_else(|| {
+                BadTarget::new(format!("Doxygen does not read {url:?} as a link"))
+                    .suggest("write it as [text](address), and do not leave the text empty")
+            });
+            self.diagnostics.push(error.at(self.place.clone()));
+        }
+    }
+
     fn reference(&mut self, node: Node<'a>, line: &mut Line) {
         let children = self.inlines(node);
-        if node.attribute("external").is_some() {
-            self.error(format!(
-                "the link to {:?} uses TAGFILES, which is not supported",
-                plain(node)
-            ));
-        } else if let Some(target) = node.attribute("refid").and_then(|id| self.anchors.target(id))
-        {
+        let refid = node.attribute("refid");
+        if let Some(external) = node.attribute("external") {
+            let tag = run::tag_index(external).and_then(|index| self.tags.get(index));
+            if let Some(target) = tag.zip(refid).and_then(|(tag, id)| tag.target(id)) {
+                let target = target.clone();
+                line.push(Inline::Link { target, children, source: self.place.clone() });
+                return;
+            }
+            self.error(format!("the target of {:?} is not in its tag file", plain(node)));
+        } else if let Some(target) = refid.and_then(|id| self.anchors.target(id)) {
             let target = Ref::Leaf {
                 leaf: self.docleaf.clone(),
                 page: Some(target.page.clone()),
@@ -478,7 +450,7 @@ impl<'a, 'r> Reader<'a, 'r> {
             };
             line.push(Inline::Link { target, children, source: self.place.clone() });
             return;
-        } else if node.attribute("refid") != Some("") {
+        } else if refid != Some("") {
             self.warning(format!(
                 "{:?} is not a link, because its target has no page",
                 plain(node)
@@ -507,23 +479,6 @@ type ParameterRow<'a> = (Vec<Inline>, Option<&'a str>, Vec<Node<'a>>);
 fn parameter_name(parameter: Node) -> String {
     let name = element(parameter, "declname").or_else(|| element(parameter, "defname"));
     name.map(plain).unwrap_or_default()
-}
-
-fn is_deeper_than(limit: usize, node: Node) -> bool {
-    node.children().any(|child| limit == 0 || is_deeper_than(limit - 1, child))
-}
-
-fn as_code(inlines: Vec<Inline>) -> Vec<Inline> {
-    inlines
-        .into_iter()
-        .map(|inline| match inline {
-            Inline::Text { value } => Inline::Code { value },
-            Inline::Link { target, children, source } => {
-                Inline::Link { target, children: as_code(children), source }
-            }
-            other => other,
-        })
-        .collect()
 }
 
 fn special_character(node: Node) -> Option<String> {

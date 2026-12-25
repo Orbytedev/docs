@@ -7,7 +7,7 @@ use std::path::Path;
 use round_trip::{Read, read_again};
 use serde_json::{Value, json};
 use suds_adapters::adapt;
-use suds_model::{Block, Id, Inline, Page, Ref, Source, SourceKind};
+use suds_model::{Block, Inline, Page, Ref};
 use suds_render::{html, markdown};
 use support::{cell, code, emphasis, external, link, page, paragraph, strong, text};
 
@@ -316,18 +316,19 @@ fn tables_with_odd_rows_are_not_cut() {
 fn examples_read_the_same() {
     let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/docleafs");
     for (docleaf, kind, path) in [
-        ("bootloader-guide", SourceKind::Markdown, "docs"),
-        ("zigbee-api", SourceKind::Doxygen, "Doxyfile"),
+        ("bootloader-guide", "markdown", "docs"),
+        ("zigbee-api", "doxygen", "Doxyfile"),
+        ("mesh-guide", "dita", "mesh-guide.ditamap"),
     ] {
-        let source = Source { kind, path: path.into(), chip: None };
-        let id = Id::new(docleaf).unwrap();
-        let pages = adapt(&examples.join(docleaf), &id, &source, None).pages;
+        let root = examples.join(docleaf);
+        let docleaf = round_trip::docleaf(docleaf, kind, path);
+        let pages = adapt(&root, &docleaf, &docleaf.sources[0]).pages;
         assert!(!pages.is_empty());
         for page in pages {
             let Read { markdown, page: read, errors } = read_again(&page, &[]);
             assert_eq!(errors, Vec::<String>::new(), "{markdown}");
             assert_eq!(read.title, page.title);
-            if kind == SourceKind::Markdown {
+            if kind == "markdown" {
                 assert_eq!(html(&read), html(&page), "{markdown}");
             }
         }

@@ -1,3 +1,4 @@
+use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
@@ -5,6 +6,8 @@ use std::process::{Command, Output, Stdio};
 use tempfile::TempDir;
 
 use super::config::Settings;
+use super::inclusion;
+use super::tag::TagFile;
 use super::warnings;
 
 pub(super) const PROGRAM: &str = "doxygen";
@@ -12,6 +15,8 @@ pub(super) const PROGRAM: &str = "doxygen";
 const OLDEST_VERSION: [u32; 3] = [1, 9, 8];
 
 const XML_DIRECTORY: &str = "xml";
+
+const TAG_EXTENSION: &str = "tag";
 
 const OVERRIDES: &str = r#"
 GENERATE_XML = YES
@@ -107,11 +112,27 @@ pub(super) fn settings(directory: &Path, config: &[u8]) -> Result<Settings, Fail
     Ok(Settings::parse(&String::from_utf8_lossy(&output.stdout)))
 }
 
-pub(super) fn run(root: &Path, directory: &Path, config: &[u8]) -> Result<Run, Failure> {
+pub(super) fn tag_index(external: &str) -> Option<usize> {
+    Path::new(external).file_stem()?.to_str()?.parse().ok()
+}
+
+pub(super) fn run(
+    root: &Path,
+    directory: &Path,
+    config: &[u8],
+    tags: &[TagFile],
+) -> Result<Run, Failure> {
     let temporary = tempfile::tempdir().map_err(cannot_run)?;
+    let mut tag_files = Vec::new();
+    for (index, tag) in tags.iter().enumerate() {
+        let path = temporary.path().join(index.to_string()).with_extension(TAG_EXTENSION);
+        fs::write(&path, &tag.contents).map_err(cannot_run)?;
+        tag_files.push(quoted(&path)?);
+    }
     let mut config = config.to_vec();
     config.extend_from_slice(b"\n");
     config.extend_from_slice(OVERRIDES.as_bytes());
+    config.extend_from_slice(format!("TAGFILES = {}\n", tag_files.join(" ")).as_bytes());
     config.extend_from_slice(format!("WARN_FORMAT = \"{}\"\n", warnings::FORMAT).as_bytes());
     for (name, path) in [("OUTPUT_DIRECTORY", temporary.path()), ("STRIP_FROM_PATH", root)] {
         config.extend_from_slice(format!("{name} = {}\n", quoted(path)?).as_bytes());
@@ -119,6 +140,16 @@ pub(super) fn run(root: &Path, directory: &Path, config: &[u8]) -> Result<Run, F
     let output = doxygen(&["-d", "commentcnv", "-d", "preprocessor", "-"], directory, &config)?;
     let text = |bytes: &[u8]| String::from_utf8_lossy(bytes).into_owned();
     Ok(Run { log: text(&output.stdout), warnings: text(&output.stderr), directory: temporary })
+}
+
+pub(super) fn shows_included_files() -> Result<bool, Failure> {
+    let directory = tempfile::tempdir().map_err(cannot_run)?;
+    for (name, text) in [("a.h", "#include \"b.h\"\n"), ("b.h", "\n")] {
+        fs::write(directory.path().join(name), text).map_err(cannot_run)?;
+    }
+    let config = format!("INPUT = a.h\n{OVERRIDES}\nGENERATE_XML = NO\n");
+    let output = doxygen(&["-d", "preprocessor", "-"], directory.path(), config.as_bytes())?;
+    Ok(inclusion::shows_included_file(&String::from_utf8_lossy(&output.stdout), "b.h"))
 }
 
 fn doxygen(arguments: &[&str], directory: &Path, config: &[u8]) -> Result<Output, Failure> {

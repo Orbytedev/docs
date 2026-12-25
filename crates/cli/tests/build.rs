@@ -7,7 +7,7 @@ use std::process::Command;
 
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use support::{Checkout, REMOTE, config, files_in, json, markdown_config};
+use support::{Checkout, REMOTE, Run, config, files_in, json, markdown_config};
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -146,6 +146,45 @@ fn building_an_api_in_two_directories_gives_identical_packages() {
 }
 
 #[test]
+fn api_package_has_a_tag_file_that_other_docleafs_can_use() {
+    let package = build_api(&example_docleaf("zigbee-api"));
+    let tag = str::from_utf8(&package["assets/Doxyfile.tag"]).unwrap();
+    assert!(json(&package, "manifest.json")["files"]["assets/Doxyfile.tag"].is_string());
+
+    let example = |path: &str| {
+        fs::read_to_string(repo_root().join("examples/docleafs/zigbee-api").join(path)).unwrap()
+    };
+    let docleaf =
+        config("primary_docspace: zigbee\nsources: [{ type: doxygen, path: Doxyfile }]\n");
+    let docspace = "schema: 1\nid: zigbee\nversion: 9.1.0\nowner: team-zigbee\nnav:\n  - { leaf: zigbee-api, version: 9.1.0 }\n  - { leaf: guide, version: '1.0' }\n";
+    let header = example("include/example_network.h");
+    let check = |header: &str| {
+        let checkout = Checkout::without_git(&[
+            ("zigbee/docspace.yaml", docspace),
+            ("api/docleaf.yaml", &example("docleaf.yaml")),
+            ("api/Doxyfile", &example("Doxyfile")),
+            ("api/include/example_network.h", header),
+            ("app/docleaf.yaml", &docleaf),
+            ("app/Doxyfile", "INPUT = app.h\nTAGFILES = zigbee-api.tag\n"),
+            ("app/zigbee-api.tag", tag),
+            (
+                "app/app.h",
+                "/** @file */\n/** Calls @ref example_network_start. */\nvoid app_start(void);\n",
+            ),
+        ]);
+        let run = checkout.docs(&["check", "app"]);
+        (run.stderr, run.code)
+    };
+    assert_eq!(check(&header), (String::new(), Some(0)));
+    let (errors, code) = check(&header.replace("example_network_start", "example_network_begin"));
+    assert_eq!(code, Some(1));
+    assert!(
+        errors.starts_with("error: symbol \"example_network_start\" does not exist in leaf://zigbee-api\n  --> app/app.h:3\n"),
+        "{errors}"
+    );
+}
+
+#[test]
 fn missing_doxygen_is_an_error_that_says_how_to_install_it() {
     let checkout = example_docleaf("zigbee-api");
     let run = checkout.docs_with_path(&["check", "."], "");
@@ -154,23 +193,88 @@ fn missing_doxygen_is_an_error_that_says_how_to_install_it() {
     assert!(run.stderr.contains(error), "{}", run.stderr);
 }
 
+fn build_guide(checkout: &Checkout) -> BTreeMap<String, Vec<u8>> {
+    let run = checkout.build();
+    assert_eq!((run.code, run.stderr.as_str()), (Some(0), ""));
+    files_in(&checkout.path().join("dist/mesh-guide/12.0.0"))
+}
+
+#[test]
+fn building_a_dita_guide_in_two_directories_gives_identical_packages() {
+    let (first, second) = (example_docleaf("mesh-guide"), example_docleaf("mesh-guide"));
+    let package = build_guide(&first);
+    assert_eq!(package, build_guide(&second));
+    let first = first.path().canonicalize().unwrap();
+    for (name, contents) in &package {
+        let text = String::from_utf8_lossy(contents);
+        assert!(!text.contains(first.to_str().unwrap()), "{name}");
+    }
+    let targets: Vec<_> = json(&package, "links.json")["links"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|link| link["ref"].clone())
+        .collect();
+    assert_eq!(
+        targets,
+        [
+            json!({ "kind": "leaf", "leaf": "bootloader-guide", "page": "01-overview" }),
+            json!({ "kind": "leaf", "leaf": "bootloader-guide", "page": "02-format" }),
+            json!({ "kind": "space", "space": "zigbee", "leaf": "zigbee-api" }),
+        ]
+    );
+    assert!(json(&package, "manifest.json")["tools"]["dita-ot"].is_string());
+}
+
+#[test]
+fn missing_dita_ot_is_an_error_that_says_how_to_install_it() {
+    let run = example_docleaf("mesh-guide").docs_with_path(&["check", "."], "");
+    assert_eq!(run.code, Some(1));
+    let error = "error: DITA-OT is not installed\n  --> mesh-guide.ditamap:1\n  help: install it from https://www.dita-ot.org/download and make sure dita is on PATH\n";
+    assert!(run.stderr.contains(error), "{}", run.stderr);
+}
+
 #[cfg(unix)]
-fn check_with_changed_doxygen(script: &str) -> String {
-    let programs = tempfile::tempdir().unwrap();
-    let program = programs.path().join("doxygen");
-    fs::write(&program, format!("#!/bin/sh\nPATH=${{PATH#*:}}\n{script}\n")).unwrap();
-    let executable = std::os::unix::fs::PermissionsExt::from_mode(0o755);
-    fs::set_permissions(&program, executable).unwrap();
-    let path = format!("{}:{}", programs.path().display(), std::env::var("PATH").unwrap());
-    let run = example_docleaf("zigbee-api").docs_with_path(&["check", "."], &path);
+#[test]
+fn dita_ot_that_cannot_be_used_is_an_error() {
+    for (script, error) in [
+        (
+            "echo 'DITA-OT version 4.3.5'",
+            "error: DITA-OT 4.3.5 is too old\n  --> mesh-guide.ditamap:1\n  help: install DITA-OT 4.4 or newer from https://www.dita-ot.org/download\n",
+        ),
+        (
+            "echo 'Error: JAVA_HOME is not defined correctly.'; exit 1",
+            "error: DITA-OT cannot find Java\n  --> mesh-guide.ditamap:1\n  help: install Java 17 or newer, and make sure java is on PATH or set JAVA_HOME\n",
+        ),
+        ("exit 3", "error: DITA-OT failed: exit status: 3\n  --> mesh-guide.ditamap:1\n"),
+    ] {
+        let errors = check_with_changed_program("mesh-guide", "dita", script);
+        assert!(errors.contains(error), "{errors}");
+    }
+}
+
+#[cfg(unix)]
+fn check_with_changed_program(docleaf: &str, name: &str, script: &str) -> String {
+    let run = run_with_changed_program(&example_docleaf(docleaf), name, script);
     assert_eq!(run.code, Some(1));
     run.stderr
 }
 
 #[cfg(unix)]
+fn run_with_changed_program(checkout: &Checkout, name: &str, script: &str) -> Run {
+    let programs = tempfile::tempdir().unwrap();
+    let program = programs.path().join(name);
+    fs::write(&program, format!("#!/bin/sh\nPATH=${{PATH#*:}}\n{script}\n")).unwrap();
+    let executable = std::os::unix::fs::PermissionsExt::from_mode(0o755);
+    fs::set_permissions(&program, executable).unwrap();
+    let path = format!("{}:{}", programs.path().display(), std::env::var("PATH").unwrap());
+    checkout.docs_with_path(&["check", "."], &path)
+}
+
+#[cfg(unix)]
 #[test]
 fn old_doxygen_is_an_error() {
-    let errors = check_with_changed_doxygen("echo 1.9.7");
+    let errors = check_with_changed_program("zigbee-api", "doxygen", "echo 1.9.7");
     let error = "error: Doxygen 1.9.7 is too old\n  --> Doxyfile:1\n  help: install Doxygen 1.9.8 or newer from https://www.doxygen.nl/download.html\n";
     assert!(errors.contains(error), "{errors}");
 }
@@ -178,15 +282,46 @@ fn old_doxygen_is_an_error() {
 #[cfg(unix)]
 #[test]
 fn doxygen_that_does_not_show_the_comments_it_reads_is_an_error() {
-    let errors = check_with_changed_doxygen("doxygen \"$@\" | sed 's/^CommentCnv:/Comments:/'");
+    let errors = check_with_changed_program(
+        "zigbee-api",
+        "doxygen",
+        "doxygen \"$@\" | sed 's/^CommentCnv:/Comments:/'",
+    );
     let error = "error: cannot check which files include/example_network.h includes, because this version of Doxygen does not show its comments\n  --> Doxyfile:1\n";
     assert!(errors.contains(error), "{errors}");
+}
+
+#[cfg(unix)]
+#[test]
+fn doxygen_that_does_not_show_the_files_it_includes_is_an_error() {
+    let check = |include: &str, doxygen: &str| {
+        let header = format!("/** @file */\n{include}\n/** V */ int v;\n");
+        let checkout = Checkout::without_git(&[
+            ("docleaf.yaml", &config("sources: [{ type: doxygen, path: Doxyfile }]\n")),
+            ("Doxyfile", "INPUT = a.h\nMACRO_EXPANSION = YES\n"),
+            ("a.h", &header),
+            ("b.txt", "\n"),
+        ]);
+        let run = run_with_changed_program(&checkout, "doxygen", doxygen);
+        (run.code, run.stderr)
+    };
+    let hides_includes = "doxygen \"$@\" | sed 's/^ *#include .*: .*//'";
+    let error = "error: cannot check which file a.h:3 includes, because this version of Doxygen does not show it\n  --> Doxyfile:1\n";
+    for include in ["#include H", "#include H // text"] {
+        let include = format!("#define H \"b.txt\"\n{include}");
+        assert_eq!(check(&include, hides_includes), (Some(1), error.to_owned()), "{include}");
+    }
+    for include in ["#ifdef H\n#include H\n#endif", "/*\n#include H\n*/", "/* About #include. */"] {
+        let run = check(include, "doxygen \"$@\"");
+        assert_eq!(run, (Some(0), String::new()), "{include}");
+    }
 }
 
 #[test]
 fn every_json_file_matches_its_schema() {
     let api = build_api(&example_docleaf("zigbee-api"));
-    for package in [build_example(&example()), two_chips().build_package(), api] {
+    let guide = build_guide(&example_docleaf("mesh-guide"));
+    for package in [build_example(&example()), two_chips().build_package(), api, guide] {
         for name in package.keys().filter(|name| name.ends_with(".json")) {
             let schema = if name.starts_with("pages/") { "page.json" } else { name };
             let schema = schema.replace(".json", ".schema.json");
@@ -345,13 +480,6 @@ fn failure_while_writing_leaves_nothing_behind() {
         ("docs/a.json/b.md", "# B"),
     ]);
     assert!(failure(&checkout).starts_with("error: cannot write pages/a.json/b.json: "));
-}
-
-#[test]
-fn sources_that_are_not_implemented_are_errors() {
-    let checkout =
-        Checkout::new(&[("docleaf.yaml", &config("sources: [{ type: dita, path: a.ditamap }]\n"))]);
-    assert!(failure(&checkout).contains("sources of type dita are not implemented yet"));
 }
 
 #[test]

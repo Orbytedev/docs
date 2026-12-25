@@ -12,7 +12,7 @@ Thiết kế đầy đủ: [SUDS v2: thiết kế bản 1.0](https://claude.ai/a
 | `schemas/` | JSON Schema của `docleaf.yaml`, `docspace.yaml`, `docspace.lock` và các file JSON trong package | Có |
 | `crates/model` | Kiểu dữ liệu chung, là nguồn sinh ra `schemas/` | Có |
 | `crates/link` | Đọc `leaf://`, `space://`, `sym://`, chọn đích và kiểm tra trang, anchor, symbol | Có |
-| `crates/adapters` | Markdown, Doxygen, DITA | Có Markdown, Doxygen |
+| `crates/adapters` | Markdown, Doxygen, DITA | Có |
 | `crates/render` | JSON sang HTML và Markdown | Có |
 | `crates/web` | Web server, dùng chung cho website và `docs serve` | Khung |
 | `crates/cli` | Lệnh `docs` | Có `docs build`, `docs check` |
@@ -26,6 +26,9 @@ Thiết kế đầy đủ: [SUDS v2: thiết kế bản 1.0](https://claude.ai/a
 Cần [rustup](https://rustup.rs). Phiên bản Rust nằm trong `rust-toolchain.toml` và được cài tự động.
 Cần thêm [Doxygen](https://www.doxygen.nl/download.html) trên `PATH` để chạy test và đọc docleaf có
 nguồn `doxygen`. Cần bản 1.9.8 trở lên; CI dùng bản 1.17.0.
+Tương tự với nguồn `dita`: cần lệnh `dita` của [DITA-OT](https://www.dita-ot.org/download) 4.4 trở lên
+trên `PATH`, và Java 17 trở lên. CI dùng bản 4.4. Đặt `ANT_OPTS=-XX:TieredStopAtLevel=1` thì test DITA
+chạy nhanh hơn. Chưa thử DITA-OT trên Windows.
 
 ```sh
 cargo test --workspace
@@ -53,8 +56,7 @@ cargo run -p suds-cli -- check examples/docleafs/bootloader-guide --root example
 ```
 
 `--root` là nơi tìm docleaf và docspace mà link có thể mở; mặc định là thư mục hiện tại. Bỏ đường
-dẫn thì kiểm tra hết trong `--root`. Lệnh trên còn báo lỗi ở các link tới `mesh-guide` cho tới khi có
-adapter DITA. Exit code: 0 khi không có lỗi, 1 khi có lỗi, 2 khi sai tham số.
+dẫn thì kiểm tra hết trong `--root`. Exit code: 0 khi không có lỗi, 1 khi có lỗi, 2 khi sai tham số.
 
 ### Nguồn Doxygen
 
@@ -68,16 +70,43 @@ là một trang:
 | `@page setup`, `@mainpage` | `setup`, `index` |
 
 Anchor của symbol là tên symbol. Ảnh, công thức, biểu đồ, HTML viết tay và class C++ chưa được hỗ trợ
-và là lỗi. `TAGFILES` chưa được đọc.
+và là lỗi.
 
 - Link: `@leaf{<docleaf>/<trang>#<anchor>,chữ}` và `@space{<docspace>@<version>/<docleaf>/<trang>,chữ}`
   dùng được mà không cần khai báo trong `Doxyfile`. Dấu phẩy trong chữ viết là `\,`.
+- `@ref` tới docleaf API khác: chép file `assets/<Doxyfile>.tag` trong package của docleaf đó
+  (`<Doxyfile>.<chip>.tag` khi docleaf có nhiều chip) vào thư mục docleaf của mình, rồi khai báo `TAGFILES = zigbee-api.tag`. Link được lưu là `sym://` hoặc `leaf://`
+  tới docleaf nguồn, nên phần sau dấu `=` của `TAGFILES` không được dùng. Tag file không do `docs build`
+  tạo ra là lỗi. Tên có trong chính docleaf luôn được chọn trước tên trong tag file.
+- Link viết như `[x](leaf:tên)` hay `[](leaf://tên)` bị Doxygen để nguyên thành chữ, nên là lỗi. Muốn
+  viết đúng chuỗi đó thì đặt trong dấu backtick.
 - Cảnh báo của Doxygen được báo lại kèm file và dòng. `@ref`, `@link`, `@copydoc` sai tên và file
   `@include` không tìm thấy là lỗi.
 - `Doxyfile` không được chạy chương trình khác: `INPUT_FILTER`, `FILTER_PATTERNS`,
   `FILE_VERSION_FILTER` và `CITE_BIB_FILES` bị bỏ qua kèm cảnh báo.
-- `INPUT`, `@INCLUDE`, `EXAMPLE_PATH`, `IMAGE_PATH`, `INCLUDE_PATH` và mọi file được `@include` hay
+- `INPUT`, `@INCLUDE`, `TAGFILES`, `EXAMPLE_PATH`, `IMAGE_PATH`, `INCLUDE_PATH` và mọi file được `@include` hay
   `#include` phải nằm trong thư mục docleaf. File có thật ở ngoài là lỗi.
+
+### Nguồn DITA
+
+`docs` chạy DITA-OT trong một thư mục tạm và không ghi gì vào thư mục nguồn. Mỗi file topic có trong map
+là một trang. ID trang là đường dẫn từ thư mục có map, bỏ đuôi file; topic nằm ngoài thư mục đó thì tính
+từ thư mục docleaf. Menu lấy theo cây `topicref`, kể cả map lồng nhau.
+
+- Hỗ trợ topic, concept, task và reference với DTD chuẩn của OASIS. File phải là UTF-8.
+- Anchor là `id` của topic và của section có tiêu đề; section không có `id` thì lấy theo tiêu đề. Link tới
+  phần tử khác, như `table` hay `li`, mở tiêu đề gần nhất phía trên nó.
+- Link sang docleaf khác: `href="leaf://…"` với `scope="external"` và `format="html"`, viết trong `xref`
+  hoặc trong `keydef`. `xref` để trống chữ thì hiện `linktext` của key, không có thì hiện tiêu đề của đích.
+- Phần tử chưa hỗ trợ là lỗi, như `fn`, `lq`, `glossentry`, `hazardstatement`, `required-cleanup`,
+  `syntaxdiagram`, `svg` và `mathml`. `draft-comment`, `indexterm` và `prolog` bị bỏ qua, vì chúng không
+  dành cho người đọc.
+- Menu chỉ chứa được trang. `topichead` bị bỏ kèm cảnh báo và các topic bên trong lên một cấp; `topicref`
+  tới URL ngoài hay file không phải DITA là lỗi, trừ khi có `toc="no"`.
+- Hàng trong bảng thiếu ô là cảnh báo, vì DITA-OT làm mất `colname` và ô có thể lệch cột.
+- Hai topic chỉ khác nhau ở đuôi file, như `a.dita` và `a.xml`, trùng ID trang và là lỗi.
+- Mọi file mà DITA-OT đọc, kể cả qua `conref` và `coderef`, phải nằm trong thư mục docleaf. Entity đọc
+  file khác và DTD riêng là lỗi.
 
 Đừng sửa tay file trong `schemas/`. Sửa kiểu dữ liệu trong `crates/model`, rồi chạy:
 

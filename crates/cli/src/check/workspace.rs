@@ -250,11 +250,6 @@ impl LocalDocleaf {
             }
         })
     }
-
-    #[cfg(test)]
-    pub(super) fn set_content(&mut self, content: Content) {
-        self.content = OnceCell::from(content);
-    }
 }
 
 fn read(config: &Config) -> Result<String, Problem> {
