@@ -62,3 +62,14 @@ fn reads_paths_from_the_given_root() {
     assert!(text.contains("site/a.ts:1"), "{text}");
     assert!(!text.contains("ui/a.ts"), "{text}");
 }
+
+#[test]
+fn names_the_file_it_cannot_read() {
+    let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join("encoding");
+    fs::create_dir_all(&root).unwrap();
+    fs::write(root.join("a.css"), b"\xff").unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_no-comments")).arg(&root).output().unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let text = String::from_utf8(output.stderr).unwrap();
+    assert!(text.contains("a.css"), "{text}");
+}

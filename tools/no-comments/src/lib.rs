@@ -101,7 +101,7 @@ impl File<'_> {
         match (self.language, comment.kind) {
             (_, Kind::Directive) => true,
             (Language::Rust, Kind::OuterDoc | Kind::InnerDoc) => documents_public_api(),
-            _ => is_allowed_text(comment) || documents_public_api(),
+            _ => self.has_allowed_text(comment) || documents_public_api(),
         }
     }
 
@@ -123,9 +123,22 @@ impl File<'_> {
         }
     }
 
+    fn has_allowed_text(&self, comment: &Comment) -> bool {
+        let text = comment.text.trim_matches(|c: char| matches!(c, '/' | '*') || c.is_whitespace());
+        let is_license = is_at_top_of_file(comment.node, self.source)
+            && (text.starts_with("Copyright") || text.starts_with("SPDX-License-Identifier"));
+        let names_external_tool = text
+            .strip_prefix("EXTERNAL(")
+            .and_then(|rest| rest.split_once("): "))
+            .is_some_and(|(tool, reason)| !tool.is_empty() && !reason.is_empty());
+        is_license || names_external_tool || text.contains("https://")
+    }
+
     fn is_test(&self) -> bool {
         let name = self.path.file_name().and_then(|name| name.to_str()).unwrap_or_default();
-        self.path.components().any(|part| part.as_os_str() == "tests")
+        self.path
+            .components()
+            .any(|part| part.as_os_str() == "tests" || part.as_os_str() == "__tests__")
             || match self.language {
                 Language::Rust | Language::Css => false,
                 Language::Go => name.ends_with("_test.go"),
@@ -167,7 +180,10 @@ impl File<'_> {
         let kind = self.kind(node, text, starts_line);
         match found.last_mut() {
             Some(previous)
-                if starts_line && previous.kind == kind && previous.last_line + 1 == first_line =>
+                if starts_line
+                    && previous.starts_line
+                    && previous.kind == kind
+                    && previous.last_line + 1 == first_line =>
             {
                 previous.last_line = last_line;
                 previous.text = format!("{}\n{text}", previous.text);
@@ -227,13 +243,9 @@ fn is_first_on_line(node: Node, source: &str) -> bool {
     before.rsplit('\n').next().unwrap_or_default().trim().is_empty()
 }
 
-fn is_allowed_text(comment: &Comment) -> bool {
-    let text = comment.text.trim_matches(|c: char| matches!(c, '/' | '*') || c.is_whitespace());
-    let is_license = comment.first_line == 0
-        && (text.starts_with("Copyright") || text.starts_with("SPDX-License-Identifier"));
-    let names_external_tool = text
-        .strip_prefix("EXTERNAL(")
-        .and_then(|rest| rest.split_once("): "))
-        .is_some_and(|(tool, reason)| !tool.is_empty() && !reason.is_empty());
-    is_license || names_external_tool || text.contains("https://")
+fn is_at_top_of_file(comment: Node, source: &str) -> bool {
+    let before = source[..comment.start_byte()].trim_start_matches('\u{feff}').trim();
+    let is_shebang = before.starts_with("#!") && !before.starts_with("#![");
+    before.is_empty()
+        || before.lines().count() == 1 && (is_shebang || before.starts_with("@charset "))
 }

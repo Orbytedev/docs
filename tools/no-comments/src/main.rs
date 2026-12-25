@@ -12,7 +12,10 @@ fn main() -> io::Result<ExitCode> {
     for path in files(&root)? {
         let Some(language) = Language::of(&path) else { continue };
         let shown = path.strip_prefix(&root).unwrap_or(&path);
-        for violation in check(language, shown, &fs::read_to_string(&path)?) {
+        let source = fs::read_to_string(&path).map_err(|error| {
+            io::Error::new(error.kind(), format!("cannot read {}: {error}", shown.display()))
+        })?;
+        for violation in check(language, shown, &source) {
             problems.push(format!("{}:{}: {}", shown.display(), violation.line, violation.text));
         }
     }

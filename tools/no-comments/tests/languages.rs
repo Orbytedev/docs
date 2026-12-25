@@ -60,6 +60,7 @@ fn go_allows_docs_on_exported_names() {
         "package a\n\n// Docs.\nvar (\n\t// Docs.\n\tA = 1\n\t// Docs.\n\tB = 2\n)\n",
         "package a\n\n// Docs.\ntype (\n\t// Docs.\n\tA int\n\t// Docs.\n\tB int\n)\n",
         "package a\n\ntype S struct {\n\t// Docs.\n\t*Embedded\n\t// Docs.\n\tio.Reader\n}\n",
+        "package a\n\ntype I interface {\n\t// Docs.\n\tio.Reader\n\t// Docs.\n\tSet[int]\n}\n",
         "package a\n\n// Docs.\nfunc É() {}\n",
     ] {
         assert_eq!(go(source), [], "{source}");
@@ -76,6 +77,8 @@ fn go_rejects_docs_that_are_not_on_an_exported_name() {
         ("package a\n\n// Docs.\nconst (\n\ta = B\n)\n", vec![3]),
         ("package a\n\ntype S struct {\n\t// Docs.\n\ta Name\n}\n", vec![4]),
         ("package a\n\ntype S struct {\n\ta int // Docs.\n\tB int\n}\n", vec![4]),
+        ("package a\n\ntype I interface {\n\t// Docs.\n\treader\n}\n", vec![4]),
+        ("package a\n\ntype I interface {\n\t// Docs.\n\tA | B\n}\n", vec![4]),
         ("package a\n\nfunc F() {\n\t// Docs.\n\tvar A = 1\n}\n", vec![4]),
         ("package a\n\n// Docs.\nimport \"B\"\n", vec![3]),
         ("// Package b is another one.\npackage a\n", vec![1]),
@@ -206,7 +209,7 @@ fn scripts_reject_docs_that_are_not_right_before_an_export() {
 #[test]
 fn script_test_files_have_no_public_api() {
     let source = "/** Docs. */\nexport function f() {}\n";
-    for path in ["ui/a.test.ts", "ui/a.spec.tsx", "ui/tests/a.js"] {
+    for path in ["ui/a.test.ts", "ui/a.spec.tsx", "ui/tests/a.js", "ui/__tests__/a.ts"] {
         assert_eq!(lines(path, source), [1], "{path}");
     }
 }
@@ -268,4 +271,31 @@ fn css_allows_the_listed_exceptions() {
 fn an_external_comment_needs_a_reason() {
     assert_eq!(lines("ui/a.css", "/* EXTERNAL(safari): */\na {\n}\n"), [1]);
     assert_eq!(lines("ui/a.css", "/* EXTERNAL(safari):  */\na {\n}\n"), [1]);
+}
+
+#[test]
+fn a_license_may_follow_a_line_that_must_come_first() {
+    let license = "// SPDX-License-Identifier: MIT\n";
+    for path in SCRIPTS {
+        assert_eq!(lines(path, &format!("#!/usr/bin/env node\n{license}f();\n")), [], "{path}");
+        assert_eq!(lines(path, &format!("#!/usr/bin/env node\n\n{license}f();\n")), [], "{path}");
+        assert_eq!(lines(path, &format!("#!/usr/bin/env node\nf();\n{license}")), [3], "{path}");
+        assert_eq!(lines(path, &format!("f(); {license}")), [1], "{path}");
+    }
+    let css = "@charset \"utf-8\";\n/* Copyright 2026 Example */\n";
+    assert_eq!(lines("ui/a.css", css), []);
+    assert_eq!(lines("ui/a.css", "a {\n}\n/* Copyright 2026 Example */\n"), [3]);
+    assert_eq!(lines("a.rs", &format!("#![allow(unused)]\n{license}")), [2]);
+}
+
+#[test]
+fn a_comment_after_code_does_not_cover_the_next_line() {
+    let url = "https://example.com/issues/1";
+    let script = format!("f(); // {url}\n// Notes.\ng();\n");
+    for path in SCRIPTS {
+        assert_eq!(lines(path, &script), [2], "{path}");
+    }
+    assert_eq!(lines("a.rs", &format!("fn f() {{}} // {url}\n// Notes.\nfn g() {{}}\n")), [2]);
+    assert_eq!(go(&format!("package a\n\nvar a = 1 // {url}\n// Notes.\nvar b = 1\n")), [4]);
+    assert_eq!(lines("a.css", &format!("a {{}} /* {url} */\n/* Notes. */\nb {{}}\n")), [2]);
 }

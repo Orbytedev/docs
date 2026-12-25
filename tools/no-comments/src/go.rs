@@ -38,6 +38,9 @@ fn declares_exported_name(item: Node, source: &str) -> bool {
         "field_declaration" if item.child_by_field_name("name").is_none() => item
             .child_by_field_name("type")
             .is_some_and(|embedded| is_exported(type_name(&source[embedded.byte_range()]))),
+        "type_elem" if item.named_child_count() == 1 => {
+            is_exported(type_name(&source[item.byte_range()]))
+        }
         "function_declaration"
         | "method_declaration"
         | "method_elem"
