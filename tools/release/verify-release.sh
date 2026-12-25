@@ -26,7 +26,7 @@ else
 fi
 
 case $archive in
-  *.zip) unzip -q "$download/$archive" -d "$unpacked" ;;
+  *.zip) 7z x "-o$unpacked" "$download/$archive" >/dev/null ;;
   *) tar -xf "$download/$archive" -C "$unpacked" ;;
 esac
 
