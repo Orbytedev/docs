@@ -1552,6 +1552,7 @@ dependencies = [
  "clap",
  "jiff",
  "semver",
+ "serde-saphyr",
  "serde_json",
  "tempfile",
  "toml_edit",
