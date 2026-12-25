@@ -116,6 +116,10 @@ test("a choice does not hide the group it was made in", async ({ page }) => {
   await tab(page, 1, "Linux").click();
   await expect(page.getByText("Use a Linux shell in WSL.")).toBeVisible();
   await expect(tab(page, 0, "Windows")).toHaveAttribute("aria-selected", "true");
+
+  await page.reload();
+  await expect(page.getByText("Use a Linux shell in WSL.")).toBeVisible();
+  await expect(tab(page, 0, "Windows")).toHaveAttribute("aria-selected", "true");
 });
 
 test("the second of two equal titles is remembered", async ({ page }) => {

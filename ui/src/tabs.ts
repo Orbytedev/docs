@@ -7,6 +7,8 @@ interface Tab {
 }
 
 interface Group {
+  element: Element;
+  titles: string;
   key: string;
   tabs: Tab[];
 }
@@ -29,8 +31,7 @@ function choose(groups: Group[], group: Group, tab: Tab): void {
   const top = tab.button.getBoundingClientRect().top;
   show(group, tab);
   for (const other of groups) {
-    const holdsChoice = other.tabs.some((held) => held.panel.contains(tab.button));
-    if (!holdsChoice && other.key === group.key) showName(other, tab.name);
+    if (other !== group && other.key === group.key) showName(other, tab.name);
   }
   write(group.key, tab.name);
   window.scrollBy(0, tab.button.getBoundingClientRect().top - top);
@@ -78,7 +79,11 @@ function build(element: Element, number: number, groups: Group[]): Group {
     titles.push(title);
     return { name, button, panel };
   });
-  const group = { key: `tabs:${JSON.stringify([...titles].sort())}`, tabs };
+  const sorted = JSON.stringify([...titles].sort());
+  const depth = groups.filter(
+    (outer) => outer.titles === sorted && outer.element.contains(element),
+  ).length;
+  const group = { element, titles: sorted, key: `tabs:${depth}:${sorted}`, tabs };
   tabs.forEach((tab, index) => {
     tab.button.addEventListener("click", () => choose(groups, group, tab));
     tab.button.addEventListener("keydown", (event) => {
