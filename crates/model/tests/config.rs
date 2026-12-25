@@ -153,6 +153,33 @@ fn page_ids_start_with_the_chip_only_when_there_are_several_chips() {
 }
 
 #[test]
+fn symbols_are_shared_when_a_link_can_find_them_in_two_sources() {
+    for (sources, shared) in [
+        (vec![("doxygen", None)], vec![false]),
+        (vec![("doxygen", None), ("markdown", None)], vec![false, false]),
+        (vec![("doxygen", None), ("doxygen", None)], vec![true, true]),
+        (vec![("doxygen", Some("mg24")), ("doxygen", None)], vec![false, true]),
+        (vec![("doxygen", Some("mg24")), ("doxygen", Some("mg26"))], vec![false, false]),
+        (vec![("doxygen", Some("mg24")), ("doxygen", Some("mg24"))], vec![true, true]),
+    ] {
+        let list: String = sources
+            .iter()
+            .map(|(kind, chip)| {
+                let chip = chip.map(|chip| format!(", chip: {chip}")).unwrap_or_default();
+                format!("\n  - {{ type: {kind}, path: a{chip} }}")
+            })
+            .collect();
+        let docleaf = Docleaf::from_yaml(&format!(
+            "schema: 1\nid: a\nversion: '1'\ntitle: A\nowner: t\nsources:{list}"
+        ))
+        .unwrap();
+        let found: Vec<_> =
+            docleaf.sources.iter().map(|source| docleaf.shares_symbols(source)).collect();
+        assert_eq!(found, shared, "{sources:?}");
+    }
+}
+
+#[test]
 fn id_can_be_read_from_a_file_with_other_errors() {
     for (text, id) in [
         ("schema: 9\nid: guide\nextra: 1\n", Some("guide")),

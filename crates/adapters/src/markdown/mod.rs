@@ -7,8 +7,9 @@ use std::path::Path;
 
 use suds_model::{Id, Nav, NavPage, Page, PageId, SchemaVersion, SourcePos};
 
+use crate::assets::Assets;
 use crate::files::{self, FileError};
-use crate::{Adapted, Asset, Diagnostic};
+use crate::{Adapted, Diagnostic};
 
 pub(crate) fn read(
     root: &Path,
@@ -21,12 +22,13 @@ pub(crate) fn read(
         docleaf,
         page_prefix,
         dir: String::new(),
-        assets: BTreeMap::new(),
+        assets: Assets::default(),
         files: BTreeSet::new(),
         complete: true,
         diagnostics: Vec::new(),
     };
     let mut pages = source.pages(source_path);
+    source.files.extend(source.assets.paths().cloned());
     pages.sort_by(|a, b| a.id.as_str().split('/').cmp(b.id.as_str().split('/')));
     source
         .diagnostics
@@ -42,11 +44,7 @@ pub(crate) fn read(
     Adapted {
         pages,
         nav: Nav { schema: SchemaVersion, items },
-        assets: source
-            .assets
-            .into_iter()
-            .map(|(path, contents)| Asset { path, contents })
-            .collect(),
+        assets: source.assets.finish(),
         files: source.files,
         tools: BTreeMap::new(),
         complete: source.complete,
@@ -59,7 +57,7 @@ struct Source<'a> {
     docleaf: &'a Id,
     page_prefix: Option<&'a Id>,
     dir: String,
-    assets: BTreeMap<String, Vec<u8>>,
+    assets: Assets,
     files: BTreeSet<String>,
     complete: bool,
     diagnostics: Vec<Diagnostic>,

@@ -59,6 +59,8 @@ Cả ba nguồn dùng chung `leaf://<docleaf>/<trang>#<anchor>`,
 
 - Doxygen để nguyên `[x](leaf:tên)` thành chữ thường mà không báo lỗi, nên bắt buộc có `//`.
 - Doxygen chỉ cảnh báo khi `@ref` sai tên, và XML mất link. Phải đọc cảnh báo và coi là lỗi.
+- Doxygen bỏ mất struct của docleaf khi tag file có struct cùng tên. Chạy một lần không có tag file để
+  lấy tên của docleaf, rồi bỏ các tên đó khỏi tag file.
 - DITA-OT cho ra `<xref>` không có `href` khi `keyref` sai tên, và vẫn kết thúc thành công. Coi mọi
   `<xref>` không có `href` là lỗi.
 - Peer map của DITA làm mất đích của link. Dùng `keydef` với `href="leaf://…"`, `scope="external"`,

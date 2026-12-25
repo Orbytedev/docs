@@ -18,7 +18,7 @@ fn bootloader_guide_matches_the_expected_files() {
     let root = crate_dir.join("../../examples/docleafs/bootloader-guide");
     let config =
         Docleaf::from_yaml(&fs::read_to_string(root.join("docleaf.yaml")).unwrap()).unwrap();
-    let adapted = adapt(&root, &config.id, &config.sources[0], None);
+    let adapted = adapt(&root, &config, &config.sources[0]);
 
     assert_eq!(problems(&adapted), Vec::<String>::new());
     let ids: Vec<_> = adapted.pages.iter().map(|page| page.id.as_str()).collect();
