@@ -53,10 +53,20 @@ fn prepare(root: &Path, version: &Version) -> Result<String, String> {
     let manifest = root.join("Cargo.toml");
     let changelog = root.join("CHANGELOG.md");
     let today = jiff::Zoned::now().date().to_string();
-    let prepared = suds_release::prepare(&read(&manifest)?, &read(&changelog)?, version, &today)?;
-    write(&manifest, &prepared.manifest)?;
-    write(&changelog, &prepared.changelog)?;
-    update_lock_file(root)?;
+    let old_manifest = read(&manifest)?;
+    let old_changelog = read(&changelog)?;
+    let prepared = suds_release::prepare(&old_manifest, &old_changelog, version, &today)?;
+    let lock = root.join("Cargo.lock");
+    let old_lock = read(&lock)?;
+    let written = write(&manifest, &prepared.manifest)
+        .and_then(|()| write(&changelog, &prepared.changelog))
+        .and_then(|()| update_lock_file(root));
+    if let Err(error) = written {
+        write(&manifest, &old_manifest)?;
+        write(&changelog, &old_changelog)?;
+        write(&lock, &old_lock)?;
+        return Err(format!("{error}; nothing was changed"));
+    }
     Ok(format!(
         "Prepared {version}. Review the diff, then open a pull request named \"Release v{version}\"."
     ))
@@ -75,12 +85,7 @@ fn update_lock_file(root: &Path) -> Result<(), String> {
         .current_dir(root)
         .status()
         .map_err(|error| format!("cannot run cargo: {error}"))?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err("Cargo.toml and CHANGELOG.md are updated, but `cargo update --workspace` failed"
-            .to_owned())
-    }
+    if status.success() { Ok(()) } else { Err("`cargo update --workspace` failed".to_owned()) }
 }
 
 fn read(path: &Path) -> Result<String, String> {

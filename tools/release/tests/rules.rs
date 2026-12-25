@@ -94,3 +94,19 @@ fn releases_that_cannot_be_prepared() {
         assert!(error.contains(expected), "{current} -> {next}: {error}");
     }
 }
+
+#[test]
+fn a_release_splits_the_unreleased_heading_not_text_that_mentions_it() {
+    let changelog = "Add changes to `## [Unreleased]`.\n\n## [Unreleased]\n\n- A thing.\n";
+    let prepared = prepare(&manifest("0.0.0"), changelog, &version("0.1.0"), "2026-12-26").unwrap();
+    assert_eq!(
+        prepared.changelog,
+        "Add changes to `## [Unreleased]`.\n\n## [Unreleased]\n\n## [0.1.0] - 2026-12-26\n\n- A thing.\n"
+    );
+}
+
+#[test]
+fn a_yanked_release_keeps_its_date() {
+    let changelog = "## [Unreleased]\n## [0.1.0] - 2026-12-26 [YANKED]\n- A thing.\n";
+    assert_eq!(check(&version("0.1.0"), changelog, None), Ok(()));
+}

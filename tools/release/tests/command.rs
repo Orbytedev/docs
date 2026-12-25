@@ -69,6 +69,24 @@ fn a_refused_release_changes_nothing() {
 }
 
 #[test]
+fn a_release_whose_lock_file_cannot_be_updated_changes_nothing() {
+    let dir = workspace();
+    let before =
+        ["Cargo.toml", "Cargo.lock", "CHANGELOG.md"].map(|path| (path, read(dir.path(), path)));
+    let output = Command::new(env!("CARGO_BIN_EXE_suds-release"))
+        .arg("--root")
+        .arg(dir.path())
+        .args(["prepare", "0.1.0"])
+        .env("CARGO", dir.path().join("no-such-cargo"))
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    for (path, text) in before {
+        assert_eq!(read(dir.path(), path), text, "{path}");
+    }
+}
+
+#[test]
 fn check_fails_on_a_tag_that_does_not_match() {
     let dir = workspace();
     let output = release(dir.path(), &["check", "--tag", "v0.1.0"]);

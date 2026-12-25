@@ -69,12 +69,21 @@ pub fn prepare(
     let mut document = parse_manifest(manifest)?;
     document["workspace"]["package"]["version"] = toml_edit::value(next.to_string());
     let changelog = if next.pre.is_empty() {
-        let heading = format!("{UNRELEASED}\n\n## [{next}] - {date}");
-        changelog.replacen(UNRELEASED, &heading, 1)
+        add_release_heading(changelog, next, date)
     } else {
         changelog.to_owned()
     };
     Ok(Prepared { manifest: document.to_string(), changelog })
+}
+
+fn add_release_heading(changelog: &str, version: &Version, date: &str) -> String {
+    changelog
+        .split_inclusive('\n')
+        .map(|line| match line.strip_prefix(UNRELEASED) {
+            Some(rest) => format!("{UNRELEASED}\n\n## [{version}] - {date}{rest}"),
+            None => line.to_owned(),
+        })
+        .collect()
 }
 
 fn parse_manifest(manifest: &str) -> Result<DocumentMut, String> {
@@ -108,7 +117,10 @@ fn section(changelog: &str, name: &str) -> Option<Section> {
     let mut lines = changelog.lines();
     let rest = lines.find_map(|line| line.strip_prefix(&heading))?;
     Some(Section {
-        date: rest.trim().strip_prefix("- ").map(str::to_owned),
+        date: rest
+            .trim()
+            .strip_prefix("- ")
+            .map(|date| date.trim_end_matches("[YANKED]").trim_end().to_owned()),
         lists_changes: lines
             .take_while(|line| !line.starts_with("## "))
             .any(|line| line.starts_with("- ")),
