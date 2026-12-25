@@ -24,7 +24,11 @@ pub(super) fn load(directory: &Path) -> Result<Vec<String>, Failure> {
         .collect()
 }
 
-pub(super) fn parse(text: &str) -> Result<Document<'_>, Failure> {
+pub(super) fn parse_all(texts: &[String]) -> Result<Vec<Document<'_>>, Failure> {
+    texts.iter().map(|text| parse(text)).collect()
+}
+
+fn parse(text: &str) -> Result<Document<'_>, Failure> {
     Document::parse(text)
         .map_err(|error| Failure::new(format!("cannot read the XML that Doxygen writes: {error}")))
 }

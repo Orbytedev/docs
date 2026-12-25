@@ -9,7 +9,7 @@ mod markdown;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use suds_model::{Id, Nav, Page, SchemaVersion, Source, SourceKind, SourcePos};
+use suds_model::{Docleaf, Nav, Page, SchemaVersion, Source, SourceKind, SourcePos};
 
 const MAX_DEPTH: usize = 52;
 
@@ -32,10 +32,12 @@ pub struct Adapted {
     pub diagnostics: Vec<Diagnostic>,
 }
 
-/// A file that pages show, copied into the package.
+/// A file in the package that is not a page: one that pages show, or the tag
+/// file that other docleafs use in the `TAGFILES` of Doxygen.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Asset {
-    /// Path under `assets/`: the path of the file in the docleaf.
+    /// Path under `assets/`: the path of the file in the docleaf, or of
+    /// the Doxyfile followed by `.tag`, with the chip before it when page IDs have one.
     pub path: String,
     pub contents: Vec<u8>,
 }
@@ -70,12 +72,13 @@ impl Diagnostic {
 
 /// Reads one source of the docleaf in the directory `root`.
 ///
-/// `page_prefix` goes before every page ID of the source, and before the pages
-/// of its relative links. Get it from [`suds_model::Docleaf::page_prefix`].
-pub fn adapt(root: &Path, docleaf: &Id, source: &Source, page_prefix: Option<&Id>) -> Adapted {
+/// [`Docleaf::page_prefix`] goes before every page ID of the source, and before
+/// the pages of its relative links.
+pub fn adapt(root: &Path, docleaf: &Docleaf, source: &Source) -> Adapted {
+    let page_prefix = docleaf.page_prefix(source);
     match source.kind {
-        SourceKind::Markdown => markdown::read(root, docleaf, &source.path, page_prefix),
-        SourceKind::Doxygen => doxygen::read(root, docleaf, source, page_prefix),
+        SourceKind::Markdown => markdown::read(root, &docleaf.id, &source.path, page_prefix),
+        SourceKind::Doxygen => doxygen::read(root, docleaf, source),
         SourceKind::Dita => not_implemented(source, "dita"),
     }
 }

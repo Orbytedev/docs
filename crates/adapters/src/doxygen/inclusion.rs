@@ -1,4 +1,4 @@
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
@@ -7,7 +7,7 @@ use regex_lite::Regex;
 use suds_model::SourcePos;
 
 use super::config::Settings;
-use super::run::Failure;
+use super::run::{self, Failure};
 use crate::Diagnostic;
 
 static COMMENTS_OF: LazyLock<Regex> =
@@ -16,6 +16,15 @@ static COMMENTS_OF: LazyLock<Regex> =
 static CODE_OF: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^Preprocessor output of (.+) \(size: \d+ bytes\):$").expect("pattern is valid")
 });
+
+static SHOWN_INCLUDE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^((?:  )*)#include (.+?): ").expect("pattern is valid"));
+
+pub(super) fn shows_included_file(log: &str, name: &str) -> bool {
+    log.lines()
+        .filter_map(|line| SHOWN_INCLUDE.captures(line))
+        .any(|found| found[2].trim_matches(['"', '<', '>']) == name)
+}
 
 pub(super) struct Included {
     pub(super) files: BTreeSet<String>,
@@ -42,11 +51,13 @@ impl Search<'_> {
             examples: self.examples(&example_paths),
             example_paths,
             include_paths: self.settings.include_paths(self.directory),
-            preprocessed: preprocessed_names(log),
+            preprocessed: BTreeMap::new(),
+            shows_included_files: None,
             waiting: Vec::new(),
             seen: BTreeSet::new(),
             outside: Vec::new(),
         };
+        finder.read_log(log);
         finder.read_comments(log, self.doxyfile);
         for input in inputs {
             if !commented.contains(input) {
@@ -54,10 +65,10 @@ impl Search<'_> {
                     "cannot check which files {input} includes, because this version of Doxygen does not show its comments"
                 )));
             }
-            finder.read_code(&self.root.join(input));
+            finder.read_code(&self.root.join(input))?;
         }
         while let Some(path) = finder.waiting.pop() {
-            finder.read_code(&path);
+            finder.read_code(&path)?;
             if let Ok(bytes) = fs::read(&path) {
                 finder.read_comments(&String::from_utf8_lossy(&bytes), &self.start_of(&path));
             }
@@ -106,21 +117,13 @@ impl Search<'_> {
     }
 }
 
-fn preprocessed_names(log: &str) -> BTreeSet<String> {
-    static INCLUDE: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^\s*#include (.+?): ").expect("pattern is valid"));
-    log.lines()
-        .filter_map(|line| INCLUDE.captures(line))
-        .map(|found| found[1].trim_matches(['"', '<', '>']).to_owned())
-        .collect()
-}
-
 struct Finder<'a> {
     search: &'a Search<'a>,
     examples: Vec<PathBuf>,
     example_paths: Vec<PathBuf>,
     include_paths: Vec<PathBuf>,
-    preprocessed: BTreeSet<String>,
+    preprocessed: BTreeMap<PathBuf, BTreeSet<String>>,
+    shows_included_files: Option<bool>,
     waiting: Vec<PathBuf>,
     seen: BTreeSet<PathBuf>,
     outside: Vec<Diagnostic>,
@@ -167,7 +170,45 @@ impl Finder<'_> {
         joined.chain(same_name.cloned()).collect()
     }
 
-    fn read_code(&mut self, path: &Path) {
+    fn read_log(&mut self, log: &str) {
+        let mut waiting: Vec<(usize, String)> = Vec::new();
+        for line in log.lines() {
+            if let Some(found) = SHOWN_INCLUDE.captures(line) {
+                let name = found[2].trim_matches(['"', '<', '>']).to_owned();
+                waiting.push((found[1].len() / 2, name));
+            } else if let Some(found) = CODE_OF.captures(line) {
+                let mut parents = vec![PathBuf::from(&found[1])];
+                for (depth, name) in waiting.drain(..) {
+                    parents.truncate(depth + 1);
+                    let parent = parents[parents.len() - 1].clone();
+                    let included = self.find_code(&parent, &name);
+                    parents.push(included.unwrap_or_else(|| parent.clone()));
+                    let parent = fs::canonicalize(&parent).unwrap_or(parent);
+                    self.preprocessed.entry(parent).or_default().insert(name);
+                }
+            }
+        }
+    }
+
+    fn shows_included_files(&mut self) -> Result<bool, Failure> {
+        if !self.search.settings.expands_macros() || !self.preprocessed.is_empty() {
+            return Ok(true);
+        }
+        if let Some(known) = self.shows_included_files {
+            return Ok(known);
+        }
+        let found = run::shows_included_files()?;
+        self.shows_included_files = Some(found);
+        Ok(found)
+    }
+
+    fn find_code(&self, from: &Path, name: &str) -> Option<PathBuf> {
+        let parent = from.parent().map(Path::to_owned);
+        let mut candidates = parent.iter().chain(&self.include_paths).map(|path| path.join(name));
+        candidates.find(|path| path.is_file())
+    }
+
+    fn read_code(&mut self, path: &Path) -> Result<(), Failure> {
         static INCLUDE: LazyLock<Regex> = LazyLock::new(|| {
             Regex::new(r#"^\s*#\s*(?:include|include_next|import)\s*["<]([^">]+)[">]"#)
                 .expect("pattern is valid")
@@ -175,26 +216,34 @@ impl Finder<'_> {
         static ANY_INCLUDE: LazyLock<Regex> =
             LazyLock::new(|| Regex::new(r"#\s*(?:include|import)").expect("pattern is valid"));
         if !self.search.settings.follows_includes() {
-            return;
+            return Ok(());
         }
-        let Ok(bytes) = fs::read(path) else { return };
+        let Ok(bytes) = fs::read(path) else { return Ok(()) };
+        let real_path = fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
+        let preprocessed = self.preprocessed.get(&real_path).cloned().unwrap_or_default();
         let mut place = self.search.start_of(path);
         for (line, text) in (1..).zip(String::from_utf8_lossy(&bytes).lines()) {
+            place.line = line;
             let names = match INCLUDE.captures(text) {
                 Some(found) => BTreeSet::from([found[1].to_owned()]),
-                None if ANY_INCLUDE.is_match(text) => self.preprocessed.clone(),
+                None if ANY_INCLUDE.is_match(text) => {
+                    if !self.shows_included_files()? {
+                        return Err(Failure::new(format!(
+                            "cannot check which file {}:{line} includes, because this version of Doxygen does not show it",
+                            place.file
+                        )));
+                    }
+                    preprocessed.clone()
+                }
                 None => continue,
             };
-            place.line = line;
             for name in names {
-                let parent = path.parent().into_iter().map(Path::to_owned);
-                let mut candidates =
-                    parent.chain(self.include_paths.clone()).map(|parent| parent.join(&name));
-                if let Some(included) = candidates.find(|path| path.is_file()) {
+                if let Some(included) = self.find_code(path, &name) {
                     self.include(&name, &included, place.clone());
                 }
             }
         }
+        Ok(())
     }
 
     fn include(&mut self, name: &str, path: &Path, place: SourcePos) {

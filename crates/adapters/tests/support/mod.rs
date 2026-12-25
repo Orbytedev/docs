@@ -5,7 +5,7 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 use suds_adapters::{Adapted, Severity, adapt};
-use suds_model::{Id, Source, SourceKind};
+use suds_model::{Docleaf, Source, SourceKind};
 use tempfile::TempDir;
 
 pub fn docleaf(files: &[(&str, &[u8])]) -> TempDir {
@@ -18,9 +18,14 @@ pub fn docleaf(files: &[(&str, &[u8])]) -> TempDir {
     dir
 }
 
+pub fn with_sources(id: &str, sources: &[Source]) -> Docleaf {
+    let text = format!("schema: 1\nid: {id}\nversion: '1.0'\ntitle: T\nowner: t\nsources: []\n");
+    Docleaf { sources: sources.to_vec(), ..Docleaf::from_yaml(&text).unwrap() }
+}
+
 pub fn read_source(root: &Path, path: &str) -> Adapted {
     let source = Source { kind: SourceKind::Markdown, path: path.into(), chip: None };
-    adapt(root, &Id::new("guide").unwrap(), &source, None)
+    adapt(root, &with_sources("guide", std::slice::from_ref(&source)), &source)
 }
 
 pub fn read(files: &[(&str, &[u8])]) -> Adapted {

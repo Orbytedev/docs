@@ -7,7 +7,7 @@ use std::process::Command;
 
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use support::{Checkout, REMOTE, config, files_in, json, markdown_config};
+use support::{Checkout, REMOTE, Run, config, files_in, json, markdown_config};
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -124,6 +124,45 @@ fn building_an_api_in_two_directories_gives_identical_packages() {
 }
 
 #[test]
+fn api_package_has_a_tag_file_that_other_docleafs_can_use() {
+    let package = build_api(&example_docleaf("zigbee-api"));
+    let tag = str::from_utf8(&package["assets/Doxyfile.tag"]).unwrap();
+    assert!(json(&package, "manifest.json")["files"]["assets/Doxyfile.tag"].is_string());
+
+    let example = |path: &str| {
+        fs::read_to_string(repo_root().join("examples/docleafs/zigbee-api").join(path)).unwrap()
+    };
+    let docleaf =
+        config("primary_docspace: zigbee\nsources: [{ type: doxygen, path: Doxyfile }]\n");
+    let docspace = "schema: 1\nid: zigbee\nversion: 9.1.0\nowner: team-zigbee\nnav:\n  - { leaf: zigbee-api, version: 9.1.0 }\n  - { leaf: guide, version: '1.0' }\n";
+    let header = example("include/example_network.h");
+    let check = |header: &str| {
+        let checkout = Checkout::without_git(&[
+            ("zigbee/docspace.yaml", docspace),
+            ("api/docleaf.yaml", &example("docleaf.yaml")),
+            ("api/Doxyfile", &example("Doxyfile")),
+            ("api/include/example_network.h", header),
+            ("app/docleaf.yaml", &docleaf),
+            ("app/Doxyfile", "INPUT = app.h\nTAGFILES = zigbee-api.tag\n"),
+            ("app/zigbee-api.tag", tag),
+            (
+                "app/app.h",
+                "/** @file */\n/** Calls @ref example_network_start. */\nvoid app_start(void);\n",
+            ),
+        ]);
+        let run = checkout.docs(&["check", "app"]);
+        (run.stderr, run.code)
+    };
+    assert_eq!(check(&header), (String::new(), Some(0)));
+    let (errors, code) = check(&header.replace("example_network_start", "example_network_begin"));
+    assert_eq!(code, Some(1));
+    assert!(
+        errors.starts_with("error: symbol \"example_network_start\" does not exist in leaf://zigbee-api\n  --> app/app.h:3\n"),
+        "{errors}"
+    );
+}
+
+#[test]
 fn missing_doxygen_is_an_error_that_says_how_to_install_it() {
     let checkout = example_docleaf("zigbee-api");
     let run = checkout.docs_with_path(&["check", "."], "");
@@ -134,15 +173,25 @@ fn missing_doxygen_is_an_error_that_says_how_to_install_it() {
 
 #[cfg(unix)]
 fn check_with_changed_doxygen(script: &str) -> String {
+    check_docleaf_with_changed_doxygen(&example_docleaf("zigbee-api"), script)
+}
+
+#[cfg(unix)]
+fn check_docleaf_with_changed_doxygen(checkout: &Checkout, script: &str) -> String {
+    let run = run_with_changed_doxygen(checkout, script);
+    assert_eq!(run.code, Some(1));
+    run.stderr
+}
+
+#[cfg(unix)]
+fn run_with_changed_doxygen(checkout: &Checkout, script: &str) -> Run {
     let programs = tempfile::tempdir().unwrap();
     let program = programs.path().join("doxygen");
     fs::write(&program, format!("#!/bin/sh\nPATH=${{PATH#*:}}\n{script}\n")).unwrap();
     let executable = std::os::unix::fs::PermissionsExt::from_mode(0o755);
     fs::set_permissions(&program, executable).unwrap();
     let path = format!("{}:{}", programs.path().display(), std::env::var("PATH").unwrap());
-    let run = example_docleaf("zigbee-api").docs_with_path(&["check", "."], &path);
-    assert_eq!(run.code, Some(1));
-    run.stderr
+    checkout.docs_with_path(&["check", "."], &path)
 }
 
 #[cfg(unix)]
@@ -159,6 +208,32 @@ fn doxygen_that_does_not_show_the_comments_it_reads_is_an_error() {
     let errors = check_with_changed_doxygen("doxygen \"$@\" | sed 's/^CommentCnv:/Comments:/'");
     let error = "error: cannot check which files include/example_network.h includes, because this version of Doxygen does not show its comments\n  --> Doxyfile:1\n";
     assert!(errors.contains(error), "{errors}");
+}
+
+#[cfg(unix)]
+#[test]
+fn doxygen_that_does_not_show_the_files_it_includes_is_an_error() {
+    let check = |include: &str, doxygen: &str| {
+        let header = format!("/** @file */\n{include}\n/** V */ int v;\n");
+        let checkout = Checkout::without_git(&[
+            ("docleaf.yaml", &config("sources: [{ type: doxygen, path: Doxyfile }]\n")),
+            ("Doxyfile", "INPUT = a.h\nMACRO_EXPANSION = YES\n"),
+            ("a.h", &header),
+            ("b.txt", "\n"),
+        ]);
+        let run = run_with_changed_doxygen(&checkout, doxygen);
+        (run.code, run.stderr)
+    };
+    let hides_includes = "doxygen \"$@\" | sed 's/^ *#include .*: .*//'";
+    let error = "error: cannot check which file a.h:3 includes, because this version of Doxygen does not show it\n  --> Doxyfile:1\n";
+    for include in ["#include H", "#include H // text"] {
+        let include = format!("#define H \"b.txt\"\n{include}");
+        assert_eq!(check(&include, hides_includes), (Some(1), error.to_owned()), "{include}");
+    }
+    for include in ["#ifdef H\n#include H\n#endif", "/*\n#include H\n*/", "/* About #include. */"] {
+        let run = check(include, "doxygen \"$@\"");
+        assert_eq!(run, (Some(0), String::new()), "{include}");
+    }
 }
 
 #[test]
