@@ -1,0 +1,553 @@
+{
+  "schema": 1,
+  "id": "api/clock",
+  "title": "Clock & \"timer\"",
+  "content": [
+    {
+      "type": "heading",
+      "level": 1,
+      "anchor": "clock--timer",
+      "children": [
+        {
+          "type": "text",
+          "value": "Clock & \"timer\""
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "children": [
+        {
+          "type": "text",
+          "value": "Call <start> "
+        },
+        {
+          "type": "emphasis",
+          "children": [
+            {
+              "type": "text",
+              "value": "before"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": " "
+        },
+        {
+          "type": "strong",
+          "children": [
+            {
+              "type": "text",
+              "value": "any"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": " other "
+        },
+        {
+          "type": "code",
+          "value": "clock_*()"
+        },
+        {
+          "type": "text",
+          "value": " function."
+        },
+        {
+          "type": "break"
+        },
+        {
+          "type": "text",
+          "value": "Press "
+        },
+        {
+          "type": "html",
+          "value": "<kbd>"
+        },
+        {
+          "type": "text",
+          "value": "Reset"
+        },
+        {
+          "type": "html",
+          "value": "</kbd>"
+        },
+        {
+          "type": "text",
+          "value": " "
+        },
+        {
+          "type": "image",
+          "src": "docs/icon.svg",
+          "alt": "icon"
+        },
+        {
+          "type": "text",
+          "value": " to stop."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "children": [
+        {
+          "type": "text",
+          "value": "See "
+        },
+        {
+          "type": "link",
+          "ref": {
+            "kind": "leaf",
+            "leaf": "guide",
+            "page": "02-format",
+            "anchor": "header"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "the header"
+            }
+          ],
+          "source": {
+            "file": "docs/a.md",
+            "line": 1
+          }
+        },
+        {
+          "type": "text",
+          "value": ", "
+        },
+        {
+          "type": "link",
+          "ref": {
+            "kind": "leaf",
+            "leaf": "guide"
+          },
+          "children": [],
+          "source": {
+            "file": "docs/a.md",
+            "line": 1
+          }
+        },
+        {
+          "type": "text",
+          "value": ", "
+        },
+        {
+          "type": "link",
+          "ref": {
+            "kind": "space",
+            "space": "btmesh",
+            "version": "12.0.0",
+            "leaf": "mesh"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Mesh"
+            }
+          ],
+          "source": {
+            "file": "docs/a.md",
+            "line": 1
+          }
+        },
+        {
+          "type": "text",
+          "value": ", "
+        },
+        {
+          "type": "link",
+          "ref": {
+            "kind": "sym",
+            "leaf": "api",
+            "name": "clock_start",
+            "chip": "mg24"
+          },
+          "children": [
+            {
+              "type": "code",
+              "value": "clock_start()"
+            }
+          ],
+          "source": {
+            "file": "docs/a.md",
+            "line": 1
+          }
+        },
+        {
+          "type": "text",
+          "value": " and "
+        },
+        {
+          "type": "link",
+          "ref": {
+            "kind": "external",
+            "url": "https://a.example/?b=1&c=2"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "a site"
+            }
+          ],
+          "source": {
+            "file": "docs/a.md",
+            "line": 1
+          }
+        },
+        {
+          "type": "text",
+          "value": "."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "anchor": "lists",
+      "children": [
+        {
+          "type": "text",
+          "value": "Lists"
+        }
+      ]
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        {
+          "children": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "One"
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                {
+                  "children": [
+                    {
+                      "type": "paragraph",
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "First"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "children": [
+                    {
+                      "type": "paragraph",
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "Second"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "children": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Two"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "rows": [
+        [
+          {
+            "header": true,
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Name"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "header": true,
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Use"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "header": false,
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "code",
+                    "value": "A|B"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "header": false,
+            "children": []
+          }
+        ]
+      ]
+    },
+    {
+      "type": "table",
+      "rows": [
+        [
+          {
+            "header": true,
+            "colspan": 2,
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Wide"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "header": false,
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "a"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "b"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "header": false,
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "link",
+                    "ref": {
+                      "kind": "leaf",
+                      "leaf": "guide"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "c"
+                      }
+                    ],
+                    "source": {
+                      "file": "docs/a.md",
+                      "line": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "type": "code",
+      "language": "c",
+      "value": "#include <clock.h>\n\n// Starts the clock.\nint start(const char *name) {\n  return name[0] == 'a' && 1 < 2;\n}"
+    },
+    {
+      "type": "code",
+      "value": "a < b"
+    },
+    {
+      "type": "image",
+      "src": "docs/clock.png",
+      "alt": "A \"clock\""
+    },
+    {
+      "type": "note",
+      "kind": "note",
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "Text of the note."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "note",
+      "kind": "tip",
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "Text of the note."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "note",
+      "kind": "important",
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "Text of the note."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "note",
+      "kind": "warning",
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "Text of the note."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "note",
+      "kind": "danger",
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "Text of the note."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "tabs",
+      "tabs": [
+        {
+          "title": "Series 2",
+          "children": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Two"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Series 3",
+          "children": [
+            {
+              "type": "code",
+              "language": "python",
+              "value": "x = \"3\""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "symbol",
+      "name": "clock_start",
+      "kind": "function",
+      "anchor": "clock_start",
+      "signature": "int clock_start(int channel)",
+      "chip": "mg24",
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "Starts the clock."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "html",
+      "value": "<details><summary>More</summary>text</details>"
+    }
+  ]
+}

@@ -125,7 +125,7 @@ fn wrong_links_are_errors_and_keep_their_text() {
         ("sym://api", "\"sym://api\": write a symbol as sym://<docleaf>/<name>"),
         ("", "the link has no address"),
         ("#", "\"#\": the part after # is empty, has spaces or is not UTF-8"),
-        ("a.md#b%20c", "\"a.md#b%20c\": the part after # is empty, has spaces or is not UTF-8"),
+        ("a.md#%FF", "\"a.md#%FF\": the part after # is empty, has spaces or is not UTF-8"),
         ("../../a.md", "\"../../a.md\" leaves the source directory"),
         ("../other/a.md", "\"../other/a.md\" leaves the source directory"),
         ("/a.md", "\"/a.md\" must be a relative path"),

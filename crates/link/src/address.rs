@@ -86,7 +86,8 @@ fn sym(rest: &str) -> Result<Ref, AddressError> {
         }
         None => None,
     };
-    Ok(Ref::Sym { leaf: Id::new(leaf)?, name: name.to_owned(), chip })
+    let name = percent_decode_str(name).decode_utf8().map_err(|_| AddressError::BadSymbol)?;
+    Ok(Ref::Sym { leaf: Id::new(leaf)?, name: name.into_owned(), chip })
 }
 
 fn split_anchor(rest: &str) -> Result<(&str, Option<String>), AddressError> {
@@ -100,12 +101,13 @@ fn split_anchor(rest: &str) -> Result<(&str, Option<String>), AddressError> {
     Ok((path, anchor.map(decode_anchor).transpose()?))
 }
 
-/// Reads the part of a link after `#`, where `%C3%A0` and `à` are the same.
+/// Reads the part of a link after `#`, where `%C3%A0` and `à` are the same. A space
+/// must be written as `%20`.
 pub fn decode_anchor(anchor: &str) -> Result<String, AddressError> {
-    let anchor = percent_decode_str(anchor).decode_utf8().map_err(|_| AddressError::BadAnchor)?;
     if anchor.is_empty() || anchor.contains(char::is_whitespace) {
         return Err(AddressError::BadAnchor);
     }
+    let anchor = percent_decode_str(anchor).decode_utf8().map_err(|_| AddressError::BadAnchor)?;
     Ok(anchor.into_owned())
 }
 

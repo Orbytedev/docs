@@ -91,6 +91,8 @@ fn assemble(docleaf: &Docleaf, content: Adapted, problems: &mut Vec<Problem>) ->
     package.add_json("links.json", &links);
     for page in &content.pages {
         package.add_json(&content::page_file(&page.id), page);
+        package.add(format!("html/{}.html", page.id), suds_render::html(page).into_bytes());
+        package.add(format!("md/{}.md", page.id), suds_render::markdown(page).into_bytes());
     }
     for asset in content.assets {
         package.add(content::asset_file(&asset.path), asset.contents);

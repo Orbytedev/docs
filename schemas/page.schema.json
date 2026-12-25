@@ -517,7 +517,7 @@
       "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$"
     },
     "Ref": {
-      "description": "Where a link points, before a target is picked for the docspace being read.\n\n`Display` writes the address form used in `data-ref`, such as\n`leaf://bootloader-guide/02-format#header`.",
+      "description": "Where a link points, before a target is picked for the docspace being read.\n\n`Display` writes the address form used in `data-ref`, such as\n`leaf://bootloader-guide/02-format#header`. In anchors and symbol names, spaces\nand characters that end the name are written as `%20`, `%2F` and so on.",
       "oneOf": [
         {
           "description": "`leaf://<docleaf>/<page>#<anchor>`",

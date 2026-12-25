@@ -13,7 +13,7 @@ Thiết kế đầy đủ: [SUDS v2: thiết kế bản 1.0](https://claude.ai/a
 | `crates/model` | Kiểu dữ liệu chung, là nguồn sinh ra `schemas/` | Có |
 | `crates/link` | Đọc `leaf://`, `space://`, `sym://`, chọn đích và kiểm tra trang, anchor, symbol | Có |
 | `crates/adapters` | Markdown, Doxygen, DITA | Có |
-| `crates/render` | JSON sang HTML và Markdown | Khung |
+| `crates/render` | JSON sang HTML và Markdown | Có |
 | `crates/web` | Web server, dùng chung cho website và `docs serve` | Khung |
 | `crates/cli` | Lệnh `docs` | Có `docs build`, `docs check` |
 | `tools/no-comments` | Báo lỗi khi code có comment ngoài các ngoại lệ trong `CLAUDE.md` | Có |
@@ -42,6 +42,10 @@ Build thử một docleaf mẫu, package nằm ở `dist/bootloader-guide/0.2/`:
 ```sh
 cargo run -p suds-cli -- build examples/docleafs/bootloader-guide
 ```
+
+Mỗi trang có ba bản: `pages/<id>.json`, `html/<id>.html` và `md/<id>.md`. Link nội bộ trong HTML ở dạng
+`<a data-ref="leaf://…">` và ảnh ở dạng `<img data-asset="…">`, vì địa chỉ thật phụ thuộc docspace đang
+đọc và nơi lưu package. `suds_render::fill_links` và `fill_assets` điền chúng khi đọc.
 
 Docleaf phải nằm trong git và có remote `origin`, vì package ghi lại repo và commit.
 

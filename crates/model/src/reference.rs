@@ -8,7 +8,8 @@ use crate::{Id, PageId, Version};
 /// Where a link points, before a target is picked for the docspace being read.
 ///
 /// `Display` writes the address form used in `data-ref`, such as
-/// `leaf://bootloader-guide/02-format#header`.
+/// `leaf://bootloader-guide/02-format#header`. In anchors and symbol names, spaces
+/// and characters that end the name are written as `%20`, `%2F` and so on.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Ref {
@@ -61,7 +62,7 @@ impl fmt::Display for Ref {
                 (page, anchor)
             }
             Self::Sym { leaf, name, chip } => {
-                write!(f, "sym://{leaf}/{name}")?;
+                write!(f, "sym://{leaf}/{}", percent_encode(name, "%/?#"))?;
                 return match chip {
                     Some(chip) => write!(f, "?chip={chip}"),
                     None => Ok(()),
@@ -73,8 +74,20 @@ impl fmt::Display for Ref {
             write!(f, "/{page}")?;
         }
         if let Some(anchor) = anchor {
-            write!(f, "#{anchor}")?;
+            write!(f, "#{}", percent_encode(anchor, "%"))?;
         }
         Ok(())
     }
+}
+
+fn percent_encode(name: &str, special: &str) -> String {
+    let mut encoded = String::with_capacity(name.len());
+    for c in name.chars() {
+        if c.is_whitespace() || c.is_control() || special.contains(c) {
+            encoded.extend(c.to_string().bytes().map(|byte| format!("%{byte:02X}")));
+        } else {
+            encoded.push(c);
+        }
+    }
+    encoded
 }

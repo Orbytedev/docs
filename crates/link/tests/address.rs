@@ -1,4 +1,5 @@
 use suds_link::{AddressError, parse};
+use suds_model::{Id, Ref};
 
 #[test]
 fn valid_addresses_round_trip() {
@@ -18,6 +19,14 @@ fn valid_addresses_round_trip() {
     ] {
         assert_eq!(parse(address).unwrap().to_string(), address);
     }
+}
+
+#[test]
+fn percent_sign_in_an_anchor_round_trips() {
+    let address = "leaf://a/b#100%2541";
+    let reference = parse(address).unwrap();
+    assert!(matches!(&reference, Ref::Leaf { anchor: Some(anchor), .. } if anchor == "100%41"));
+    assert_eq!(reference.to_string(), address);
 }
 
 #[test]
@@ -63,7 +72,22 @@ fn bad_addresses_say_what_is_wrong() {
 fn percent_encoded_anchors_are_decoded() {
     assert_eq!(parse("leaf://a/b#c%C3%A0i").unwrap(), parse("leaf://a/b#cài").unwrap());
     assert_eq!(parse("space://s/a#c%C3%A0i").unwrap(), parse("space://s/a#cài").unwrap());
-    for address in ["leaf://a#b%20c", "leaf://a#%FF"] {
+    for address in ["leaf://a#b c", "leaf://a#%FF", "leaf://a#"] {
         assert_eq!(parse(address), Err(AddressError::BadAnchor), "{address}");
     }
+}
+
+#[test]
+fn names_with_special_characters_round_trip() {
+    let leaf = Id::new("a").unwrap();
+    for name in ["operator bool", "operator/", "operator%", "a#b?c", "f%2F", "operator()", "à"] {
+        let sym = Ref::Sym { leaf: leaf.clone(), name: name.into(), chip: None };
+        let anchor = Ref::Leaf { leaf: leaf.clone(), page: None, anchor: Some(name.to_owned()) };
+        for reference in [sym, anchor] {
+            let address = reference.to_string();
+            assert_eq!(parse(&address), Ok(reference), "{address}");
+            assert!(!address.contains(' '), "{address}");
+        }
+    }
+    assert_eq!(parse("sym://a/f%FF"), Err(AddressError::BadSymbol));
 }
