@@ -1,15 +1,19 @@
 //! Source adapters: turn Markdown, Doxygen XML and DITA into pages.
 
 mod address;
+mod anchors;
+mod assets;
+mod dita;
 mod doxygen;
 mod files;
+mod flow;
 mod html;
 mod markdown;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use suds_model::{Id, Nav, Page, SchemaVersion, Source, SourceKind, SourcePos};
+use suds_model::{Id, Nav, Page, Source, SourceKind, SourcePos};
 
 const MAX_DEPTH: usize = 52;
 
@@ -76,22 +80,6 @@ pub fn adapt(root: &Path, docleaf: &Id, source: &Source, page_prefix: Option<&Id
     match source.kind {
         SourceKind::Markdown => markdown::read(root, docleaf, &source.path, page_prefix),
         SourceKind::Doxygen => doxygen::read(root, docleaf, source, page_prefix),
-        SourceKind::Dita => not_implemented(source, "dita"),
-    }
-}
-
-fn not_implemented(source: &Source, kind: &str) -> Adapted {
-    let place = SourcePos { file: source.path.clone(), line: 1 };
-    Adapted {
-        pages: Vec::new(),
-        nav: Nav { schema: SchemaVersion, items: Vec::new() },
-        assets: Vec::new(),
-        files: BTreeSet::new(),
-        tools: BTreeMap::new(),
-        complete: false,
-        diagnostics: vec![Diagnostic::error(
-            place,
-            format!("sources of type {kind} are not implemented yet"),
-        )],
+        SourceKind::Dita => dita::read(root, docleaf, &source.path, page_prefix),
     }
 }

@@ -2,7 +2,6 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::path::Path;
 
-use comrak::Anchorizer;
 use suds_model::{Id, NavPage, PageId, SourcePos, SymbolKind};
 
 use super::xml::{
@@ -10,6 +9,7 @@ use super::xml::{
     plain_code,
 };
 use crate::Diagnostic;
+use crate::anchors::Used;
 
 const HEADER_EXTENSIONS: &[&str] = &["h", "hh", "hpp", "hxx"];
 
@@ -615,22 +615,4 @@ pub(super) fn descriptions<'a>(node: Node<'a>) -> impl Iterator<Item = Node<'a>>
     ["briefdescription", "detaileddescription", "inbodydescription"]
         .into_iter()
         .filter_map(move |name| element(node, name))
-}
-
-#[derive(Default)]
-struct Used(BTreeSet<String>);
-
-impl Used {
-    fn heading(&mut self, title: &str) -> String {
-        let slug = Anchorizer::new().anchorize(title);
-        self.unique(if slug.contains(char::is_alphanumeric) { &slug } else { "section" })
-    }
-
-    fn unique(&mut self, name: &str) -> String {
-        let numbered = (1..).map(|number| format!("{name}-{number}"));
-        let mut names = std::iter::once(name.to_owned()).chain(numbered);
-        let free = names.find(|name| !self.0.contains(name)).unwrap_or_default();
-        self.0.insert(free.clone());
-        free
-    }
 }

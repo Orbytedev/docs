@@ -1,10 +1,11 @@
 use suds_model::{Block, Id, SymbolKind};
 
 use super::outline::{Symbol, descriptions, keyword};
-use super::text::{Reader, Row, label, table};
+use super::text::{Reader, Row, table};
 use super::xml::{
     Node, element, elements, is_documented, is_generated_name, plain, plain_code, raw_text,
 };
+use crate::flow::label;
 
 pub(super) fn block<'a>(
     symbol: &Symbol<'a>,

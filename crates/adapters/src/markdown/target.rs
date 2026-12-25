@@ -3,9 +3,7 @@ use suds_model::{PageId, Ref};
 
 use super::Source;
 use crate::address::{self, BadTarget};
-use crate::files::{self, FileError};
-
-const IMAGE_EXTENSIONS: &[&str] = &["avif", "gif", "jpeg", "jpg", "png", "svg", "webp"];
+use crate::files;
 
 impl Source<'_> {
     pub(super) fn link_target(&self, file: &str, url: &str) -> Result<Ref, BadTarget> {
@@ -41,39 +39,9 @@ impl Source<'_> {
         }
         let outside = || BadTarget::new(format!("{url:?} leaves the docleaf directory"));
         let path = files::join(files::parent(file), &relative(url, url)?).ok_or_else(outside)?;
-        let extension = path.rsplit_once('.').map_or("", |(_, extension)| extension);
-        if !IMAGE_EXTENSIONS.iter().any(|known| extension.eq_ignore_ascii_case(known)) {
-            return Err(BadTarget::new(format!("{url:?} is not a supported image type"))
-                .suggest("use avif, gif, jpeg, jpg, png, svg or webp"));
-        }
-        if !self.assets.contains_key(&path) {
-            let contents =
-                files::read_exact_name(self.root, &path).map_err(|error| match error {
-                    FileError::Outside => outside(),
-                    FileError::NotFound => BadTarget::new(format!("image {url:?} does not exist")),
-                    FileError::Io(error) => {
-                        BadTarget::new(format!("cannot read image {url:?}: {error}"))
-                    }
-                })?;
-            let contents = if extension.eq_ignore_ascii_case("svg") {
-                with_line_feeds(contents)
-            } else {
-                contents
-            };
-            self.files.insert(path.clone());
-            self.assets.insert(path.clone(), contents);
-        }
+        self.assets.add_image(self.root, &path, url)?;
         Ok(path)
     }
-}
-
-fn with_line_feeds(mut contents: Vec<u8>) -> Vec<u8> {
-    let is_utf16 = contents.contains(&0);
-    if !is_utf16 {
-        let mut next = contents.clone().into_iter().skip(1);
-        contents.retain(|byte| (*byte, next.next()) != (b'\r', Some(b'\n')));
-    }
-    contents
 }
 
 fn page_path(file: &str, url: &str, path: &str) -> Result<String, BadTarget> {
