@@ -265,6 +265,48 @@ fn tabs_inside_tabs_and_code_with_colons_read_the_same() {
 }
 
 #[test]
+fn title_of_a_tab_reads_the_same() {
+    for title in ["A &amp; B", "\\*", "a\\", "&", "&lt", "\\&lt;", "`a` [b](c) <d>", "::: a"] {
+        let tabs = json!({ "type": "tabs", "tabs": [{ "title": title, "children": [] }] });
+        assert_reads_the_same(vec![tabs]);
+    }
+}
+
+#[test]
+fn html_that_does_not_start_an_html_block_shows_the_same_text() {
+    for value in ["**x**", "# x", "[a](b) &amp;amp; &lt;b&gt; <b>_c_</b>", "<b>*x*</b>\n- y\n\nz"] {
+        let block = json!({ "type": "html", "value": value });
+        let read = read_again(&page(json!([title(), block])), &[]);
+        assert_eq!(read.errors, Vec::<String>::new(), "{}", read.markdown);
+        let content = Page { content: read.page.content[1..].to_vec(), ..read.page };
+        assert_eq!(html(&content), format!("<p>{value}</p>\n"), "{}", read.markdown);
+    }
+}
+
+#[test]
+fn html_after_preformatted_text_shows_the_same_text() {
+    assert_eq!(
+        write(json!({ "type": "html", "value": "<pre>\n*a*\n\n</pre> b\n**x**\n<hr>" })),
+        "<pre>\n*a*\n&#32;\n</pre> b\n\n\\*\\*x\\*\\*&#10;<hr>\n"
+    );
+}
+
+#[test]
+fn html_blocks_read_the_same() {
+    let values = [
+        "<div>**x**</div>",
+        "<details><summary>a</summary>\n*b*\n</details>",
+        "<span title=\"a\">\n**x**\n</span>",
+        "<pre>\n**x**\n</pre>",
+        "<hr>",
+    ];
+    for value in values {
+        assert_reads_the_same(vec![json!({ "type": "html", "value": value })]);
+    }
+    assert_eq!(write(json!({ "type": "html", "value": "</div>" })), "</div>\n");
+}
+
+#[test]
 fn simple_tables_read_the_same() {
     let line = |children: Value| cell(false, json!([paragraph(children)]));
     assert_reads_the_same(vec![json!({ "type": "table", "rows": [

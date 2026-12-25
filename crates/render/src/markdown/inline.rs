@@ -193,8 +193,17 @@ pub(super) fn address(address: &str) -> String {
     escaped
 }
 
-pub(super) fn one_line(text: &str) -> String {
-    text.replace('\n', " ")
+pub(super) fn tab_title(title: &str) -> String {
+    let mut escaped = String::with_capacity(title.len());
+    for (index, c) in title.char_indices() {
+        match c {
+            '\\' => escaped += "\\\\",
+            '&' if starts_entity(&title[index..]) => escaped += "&#38;",
+            '\n' => escaped.push(' '),
+            _ => escaped.push(c),
+        }
+    }
+    escaped
 }
 
 pub(super) fn protect_spaces(line: &str) -> String {

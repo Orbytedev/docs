@@ -44,6 +44,8 @@ fn every_address_reaches_the_resolver_unchanged() {
         "leaf://a/b#100%2541",
         "space://s@1.0/a/b#c",
         "sym://a/operator<<",
+        "sym://a/operator%2F",
+        "leaf://a/b#operator%20bool",
         "sym://a/b?chip=mg24",
     ];
     let links: Vec<_> = addresses.iter().map(|address| link(address, json!([]))).collect();

@@ -1,15 +1,14 @@
+mod html;
 mod inline;
 mod table;
 
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use suds_model::{Block, ListItem, NoteKind, Page, Tab};
 
-use inline::{Lines, on_lines, one_line};
+use inline::{Lines, on_lines, tab_title};
 
 const UNCHANGED_IN_PATHS: &AsciiSet =
     &NON_ALPHANUMERIC.remove(b'/').remove(b'-').remove(b'_').remove(b'.');
-
-const BLANK_LINE_IN_HTML: &str = "&#32;";
 
 /// Renders the content of `page` as Markdown that the Markdown adapter can read
 /// again, with internal links as `leaf://`, `space://` and `sym://` addresses.
@@ -69,7 +68,7 @@ impl Writer {
                 parts.retain(|part| !part.is_empty());
                 parts.join("\n\n")
             }
-            Block::Html { value } => without_blank_lines(value),
+            Block::Html { value } => html::block(value),
         }
     }
 
@@ -95,7 +94,7 @@ impl Writer {
             .zip(contents)
             .map(|(tab, content)| {
                 let content = if content.is_empty() { content } else { content + "\n" };
-                format!("{fence}tab {}\n{content}{fence}\n", one_line(&tab.title))
+                format!("{fence}tab {}\n{content}{fence}\n", tab_title(&tab.title))
             })
             .collect();
         format!("{fence}:tabs\n{tabs}{fence}:")
@@ -120,12 +119,6 @@ fn heading(level: u8, text: &str) -> String {
 fn code(value: &str, language: &str) -> String {
     let fence = "`".repeat(inline::longest_run(value, '`').max(2) + 1);
     format!("{fence}{}\n{value}\n{fence}", inline::address(language))
-}
-
-fn without_blank_lines(html: &str) -> String {
-    let lines =
-        html.lines().map(|line| if line.trim().is_empty() { BLANK_LINE_IN_HTML } else { line });
-    lines.collect::<Vec<_>>().join("\n")
 }
 
 fn longest_colon_fence(markdown: &str) -> usize {
