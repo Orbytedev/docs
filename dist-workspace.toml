@@ -16,7 +16,7 @@ source-tarball = false
 checksum = "sha256"
 plan-jobs = ["./release-gate"]
 post-announce-jobs = ["./release-verify"]
-pr-run-mode = "upload"
+pr-run-mode = "plan"
 allow-dirty = ["ci"]
 
 [dist.github-action-commits]
