@@ -48,6 +48,7 @@ pub(crate) fn read(
             .map(|(path, contents)| Asset { path, contents })
             .collect(),
         files: source.files,
+        tools: BTreeMap::new(),
         complete: source.complete,
         diagnostics: source.diagnostics,
     }
@@ -173,12 +174,7 @@ impl Source<'_> {
     }
 
     fn unreadable(&mut self, path: &str, error: &FileError) {
-        let message = match error {
-            FileError::Outside => "the path leaves the docleaf directory".to_owned(),
-            FileError::NotFound => "the file does not exist".to_owned(),
-            FileError::Io(error) => format!("cannot read the file: {error}"),
-        };
-        self.file_error(path, message);
+        self.file_error(path, error.to_string());
     }
 
     fn file_error(&mut self, path: &str, message: impl Into<String>) {

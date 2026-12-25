@@ -1,13 +1,17 @@
 //! Source adapters: turn Markdown, Doxygen XML and DITA into pages.
 
+mod address;
+mod doxygen;
 mod files;
 mod html;
 mod markdown;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use suds_model::{Id, Nav, Page, SchemaVersion, Source, SourceKind, SourcePos};
+
+const MAX_DEPTH: usize = 52;
 
 /// Everything read from one source of a docleaf.
 ///
@@ -20,6 +24,8 @@ pub struct Adapted {
     pub assets: Vec<Asset>,
     /// Every file that was read, as a path in the docleaf.
     pub files: BTreeSet<String>,
+    /// Version of each program that was run, by name.
+    pub tools: BTreeMap<String, String>,
     /// Whether all content was read. When `false`, a page or anchor that is not in
     /// `pages` may still exist in the source.
     pub complete: bool,
@@ -69,7 +75,7 @@ impl Diagnostic {
 pub fn adapt(root: &Path, docleaf: &Id, source: &Source, page_prefix: Option<&Id>) -> Adapted {
     match source.kind {
         SourceKind::Markdown => markdown::read(root, docleaf, &source.path, page_prefix),
-        SourceKind::Doxygen => not_implemented(source, "doxygen"),
+        SourceKind::Doxygen => doxygen::read(root, docleaf, source, page_prefix),
         SourceKind::Dita => not_implemented(source, "dita"),
     }
 }
@@ -81,6 +87,7 @@ fn not_implemented(source: &Source, kind: &str) -> Adapted {
         nav: Nav { schema: SchemaVersion, items: Vec::new() },
         assets: Vec::new(),
         files: BTreeSet::new(),
+        tools: BTreeMap::new(),
         complete: false,
         diagnostics: vec![Diagnostic::error(
             place,

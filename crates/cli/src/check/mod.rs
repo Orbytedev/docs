@@ -87,13 +87,9 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
         let root: PathBuf = root.canonicalize().unwrap();
         let mut workspace = Workspace::read(&root).unwrap();
-        for xref in [
-            include_str!("../../tests/xref/mesh-guide.json"),
-            include_str!("../../tests/xref/zigbee-api.json"),
-        ] {
-            let xref: Xref = serde_json::from_str(xref).unwrap();
-            use_sample(&mut workspace, xref);
-        }
+        let xref: Xref =
+            serde_json::from_str(include_str!("../../tests/xref/mesh-guide.json")).unwrap();
+        use_sample(&mut workspace, xref);
         let report = check(workspace, &root.join(path));
         assert_eq!(report.docleafs, 1);
         let shown_root = format!("{}/", root.display());
@@ -118,6 +114,22 @@ mod tests {
     #[test]
     fn the_shared_docleaf_has_no_broken_links_in_any_docspace() {
         assert_eq!(check_example("docleafs/bootloader-guide"), Vec::<String>::new());
+    }
+
+    #[test]
+    fn the_api_example_has_no_broken_links() {
+        assert_eq!(check_example("docleafs/zigbee-api"), Vec::<String>::new());
+    }
+
+    #[test]
+    fn broken_link_in_a_header_is_reported() {
+        assert_eq!(
+            check_example("broken/doxygen"),
+            [
+                "error: unable to resolve reference to 'example_missing' for \\ref command\n  --> broken/doxygen/broken.h:3",
+                "error: page \"09-missing\" does not exist in leaf://bootloader-guide\n  --> broken/doxygen/broken.h:4"
+            ]
+        );
     }
 
     #[test]

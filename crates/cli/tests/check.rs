@@ -230,7 +230,7 @@ fn links_to_content_that_cannot_be_read_are_not_called_missing() {
         ("b/docleaf.yaml", &docleaf("other", "")),
         ("b/docs/p.md", "# P\n"),
         ("b/docs/Bad.MD", "# Bad\n"),
-        ("c/docleaf.yaml", &docleaf("api", "").replace("markdown", "doxygen")),
+        ("c/docleaf.yaml", &docleaf("api", "").replace("markdown", "dita")),
         ("zigbee/docspace.yaml", &docspace("zigbee", "{}", &["guide", "other", "api", "gone"])),
     ];
     let run = check(&files, &["a"]);

@@ -19,6 +19,18 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2
+      - name: Install Doxygen
+        env:
+          VERSION: 1.17.0
+          SHA256: 75419ef4f446fc1c24ef12514b574e66e898ee6f527c6ae2ad84f91a905823c2
+        run: |
+          file="doxygen-$VERSION.linux.bin.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 3 --remote-name \
+            "https://github.com/doxygen/doxygen/releases/download/Release_${VERSION//./_}/$file"
+          echo "$SHA256  $file" | sha256sum --check
+          tar --extract --gzip --file "$file" "doxygen-$VERSION/bin/doxygen"
+          echo "$RUNNER_TEMP/doxygen-$VERSION/bin" >> "$GITHUB_PATH"
       - run: cargo fmt --all --check
       - run: cargo run --locked -p no-comments
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
