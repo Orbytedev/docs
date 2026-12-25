@@ -2,23 +2,21 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::{env, fs, io};
 
-use no_comments::check_rust;
+use no_comments::{Language, check};
 
 const SKIPPED_DIRS: [&str; 5] = [".git", "dist", "examples", "node_modules", "target"];
-const UNSUPPORTED: [&str; 7] = ["go", "ts", "tsx", "js", "jsx", "mjs", "css"];
 
 fn main() -> io::Result<ExitCode> {
     let root = env::args_os().nth(1).map_or_else(|| PathBuf::from("."), PathBuf::from);
     let mut problems = Vec::new();
     for path in files(&root)? {
-        let extension = path.extension().and_then(|e| e.to_str()).unwrap_or_default();
-        let shown = path.strip_prefix(&root).unwrap_or(&path).display();
-        if extension == "rs" {
-            for violation in check_rust(&path, &fs::read_to_string(&path)?) {
-                problems.push(format!("{shown}:{}: {}", violation.line, violation.text));
-            }
-        } else if UNSUPPORTED.contains(&extension) {
-            problems.push(format!("{shown}: no-comments cannot check .{extension} files yet"));
+        let Some(language) = Language::of(&path) else { continue };
+        let shown = path.strip_prefix(&root).unwrap_or(&path);
+        let source = fs::read_to_string(&path).map_err(|error| {
+            io::Error::new(error.kind(), format!("cannot read {}: {error}", shown.display()))
+        })?;
+        for violation in check(language, shown, &source) {
+            problems.push(format!("{}:{}: {}", shown.display(), violation.line, violation.text));
         }
     }
     if problems.is_empty() {
