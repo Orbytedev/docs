@@ -1,4 +1,5 @@
 use suds_link::{AddressError, parse};
+use suds_model::Ref;
 
 #[test]
 fn valid_addresses_round_trip() {
@@ -18,6 +19,14 @@ fn valid_addresses_round_trip() {
     ] {
         assert_eq!(parse(address).unwrap().to_string(), address);
     }
+}
+
+#[test]
+fn percent_sign_in_an_anchor_round_trips() {
+    let address = "leaf://a/b#100%2541";
+    let reference = parse(address).unwrap();
+    assert!(matches!(&reference, Ref::Leaf { anchor: Some(anchor), .. } if anchor == "100%41"));
+    assert_eq!(reference.to_string(), address);
 }
 
 #[test]

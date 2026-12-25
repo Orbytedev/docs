@@ -1,0 +1,76 @@
+<h1 id="clock--timer">Clock &amp; &quot;timer&quot;<a class="anchor" href="#clock--timer" aria-label="Link to this section">#</a></h1>
+<p>Call &lt;start&gt; <em>before</em> <strong>any</strong> other <code>clock_*()</code> function.<br>Press <kbd>Reset</kbd> <img data-asset="docs/icon.svg" alt="icon"> to stop.</p>
+<p>See <a data-ref="leaf://guide/02-format#header">the header</a>, <a data-ref="leaf://guide"></a>, <a data-ref="space://btmesh@12.0.0/mesh">Mesh</a>, <a data-ref="sym://api/clock_start?chip=mg24"><code>clock_start()</code></a> and <a href="https://a.example/?b=1&amp;c=2">a site</a>.</p>
+<h2 id="lists">Lists<a class="anchor" href="#lists" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><p>One</p>
+<ol>
+<li>First</li>
+<li>Second</li>
+</ol>
+</li>
+<li>Two</li>
+</ul>
+<table>
+<thead>
+<tr><th scope="col">Name</th><th scope="col">Use</th></tr>
+</thead>
+<tbody>
+<tr><td><code>A|B</code></td><td></td></tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr><th scope="col" colspan="2">Wide</th></tr>
+</thead>
+<tbody>
+<tr><td><p>a</p>
+<p>b</p>
+</td><td><a data-ref="leaf://guide">c</a></td></tr>
+</tbody>
+</table>
+<pre><code class="language-c"><span class="hl-keyword">#include</span> <span class="hl-string">&lt;clock.h&gt;</span>
+
+<span class="hl-comment">// Starts the clock.
+</span><span class="hl-type">int</span> <span class="hl-function">start</span>(<span class="hl-type">const</span> <span class="hl-type">char</span> *name) {
+  <span class="hl-keyword">return</span> name[<span class="hl-number">0</span>] == <span class="hl-string">&#39;a&#39;</span> &amp;&amp; <span class="hl-number">1</span> &lt; <span class="hl-number">2</span>;
+}</code></pre>
+<pre><code>a &lt; b</code></pre>
+<p><img data-asset="docs/clock.png" alt="A &quot;clock&quot;"></p>
+<aside class="note note-note">
+<p class="note-title">Note</p>
+<p>Text of the note.</p>
+</aside>
+<aside class="note note-tip">
+<p class="note-title">Tip</p>
+<p>Text of the note.</p>
+</aside>
+<aside class="note note-important">
+<p class="note-title">Important</p>
+<p>Text of the note.</p>
+</aside>
+<aside class="note note-warning">
+<p class="note-title">Warning</p>
+<p>Text of the note.</p>
+</aside>
+<aside class="note note-danger">
+<p class="note-title">Danger</p>
+<p>Text of the note.</p>
+</aside>
+<div class="tabs">
+<section class="tab">
+<p class="tab-title">Series 2</p>
+<p>Two</p>
+</section>
+<section class="tab">
+<p class="tab-title">Series 3</p>
+<pre><code class="language-python">x = <span class="hl-string">&quot;3&quot;</span></code></pre>
+</section>
+</div>
+<section class="symbol symbol-function" id="clock_start">
+<h3>clock_start<a class="anchor" href="#clock_start" aria-label="Link to this section">#</a></h3>
+<p class="symbol-chip">mg24</p>
+<pre><code class="language-c"><span class="hl-type">int</span> <span class="hl-function">clock_start</span>(<span class="hl-type">int</span> channel)</code></pre>
+<p>Starts the clock.</p>
+</section>
+<details><summary>More</summary>text</details>

@@ -73,7 +73,7 @@ impl fmt::Display for Ref {
             write!(f, "/{page}")?;
         }
         if let Some(anchor) = anchor {
-            write!(f, "#{anchor}")?;
+            write!(f, "#{}", anchor.replace('%', "%25"))?;
         }
         Ok(())
     }

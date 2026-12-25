@@ -56,8 +56,12 @@ fn building_in_two_directories_gives_identical_packages() {
     assert_eq!(
         package.keys().collect::<Vec<_>>(),
         [
+            "html/01-overview.html",
+            "html/02-format.html",
             "links.json",
             "manifest.json",
+            "md/01-overview.md",
+            "md/02-format.md",
             "nav.json",
             "pages/01-overview.json",
             "pages/02-format.json",
@@ -67,6 +71,24 @@ fn building_in_two_directories_gives_identical_packages() {
     );
     assert_eq!(package, build_example(&second));
     assert_eq!(package, build_example(&first));
+}
+
+#[test]
+fn every_page_is_rendered_with_links_that_are_not_resolved() {
+    let package = two_chips().build_package();
+    let text = |name: &str| str::from_utf8(&package[name]).unwrap();
+    let html = text("html/efr32mg24/network.html");
+    assert!(
+        html.contains("<a data-ref=\"leaf://guide/efr32mg24/radio#set-up\">Radio</a>"),
+        "{html}"
+    );
+    assert!(html.contains("<img data-asset=\"mg24/a.png\" alt=\"\">"), "{html}");
+    assert_eq!(
+        text("md/efr32mg24/network.md"),
+        "# Network 24\n\n[Radio](leaf://guide/efr32mg24/radio#set-up)\n\n![](../../assets/mg24/a.png)\n"
+    );
+    assert!(package.contains_key("html/efr32mg26/radio.html"));
+    assert!(package.contains_key("md/efr32mg26/radio.md"));
 }
 
 fn build_api(checkout: &Checkout) -> BTreeMap<String, Vec<u8>> {
@@ -178,9 +200,9 @@ fn every_json_file_matches_its_schema() {
 }
 
 #[test]
-fn json_files_use_line_feeds_and_end_with_one() {
+fn text_files_use_line_feeds_and_end_with_one() {
     for (name, contents) in build_example(&example()) {
-        assert!(contents.ends_with(b"}\n"), "{name}");
+        assert!(contents.ends_with(b"\n"), "{name}");
         assert!(!contents.contains(&b'\r'), "{name}");
     }
 }
