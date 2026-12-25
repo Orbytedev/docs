@@ -7,7 +7,7 @@ use std::process::Command;
 
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use support::{Checkout, REMOTE, Run, config, files_in, json, markdown_config};
+use support::{Checkout, REMOTE, Run, config, example_files, files_in, json, markdown_config};
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -18,7 +18,7 @@ fn example() -> Checkout {
 }
 
 fn example_docleaf(id: &str) -> Checkout {
-    let files = files_in(&repo_root().join("examples/docleafs").join(id));
+    let files = example_files(&format!("docleafs/{id}"));
     let files: Vec<_> = files
         .iter()
         .map(|(path, contents)| (path.as_str(), str::from_utf8(contents).unwrap()))
@@ -550,7 +550,7 @@ fn packages_of_other_versions_are_not_uncommitted_changes() {
             run.stderr
         };
         assert_eq!(build(), "", "{out}");
-        checkout.write("docleaf.yaml", &markdown_config().replace("1.0", "1.1"));
+        checkout.write("docleaf.yaml", markdown_config().replace("1.0", "1.1"));
         checkout.git(&["commit", "--quiet", "--all", "--message", "Version 1.1"]);
         assert_eq!(build(), "", "{out}");
         checkout.write("docs/new.md", "# New");

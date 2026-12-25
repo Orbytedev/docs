@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use support::server::{Server, command};
-use support::{Checkout, files_in};
+use support::{Checkout, example_files, files_in};
 
 const DOCSPACES: [&str; 2] = ["zigbee", "btmesh"];
 
@@ -70,8 +70,8 @@ fn repository() -> PathBuf {
 fn checkout_of(examples: &[&str]) -> Checkout {
     let checkout = Checkout::without_git(&[]);
     for directory in examples {
-        for (path, contents) in files_in(&repository().join("examples").join(directory)) {
-            checkout.write(&format!("{directory}/{path}"), str::from_utf8(&contents).unwrap());
+        for (path, contents) in example_files(directory) {
+            checkout.write(&format!("{directory}/{path}"), contents);
         }
     }
     checkout
@@ -207,19 +207,20 @@ fn every_internal_link_of_both_docspaces_opens_a_page_and_an_anchor() {
 #[test]
 fn every_example_docleaf_builds_to_the_same_bytes_in_two_directories() {
     let build = || {
-        let examples = repository().join("examples/docleafs");
+        let names: BTreeSet<_> = example_files("docleafs")
+            .keys()
+            .filter_map(|path| path.strip_suffix("/docleaf.yaml"))
+            .map(str::to_owned)
+            .collect();
+        assert!(names.len() >= 3, "found only {names:?}");
         let checkout = checkout_of(&["docleafs"]);
         checkout.git(&["init", "--quiet"]);
         checkout.git(&["remote", "add", "origin", support::REMOTE]);
         checkout.commit();
-        let mut built = 0;
-        for entry in fs::read_dir(examples).unwrap() {
-            let name = entry.unwrap().file_name().into_string().unwrap();
+        for name in &names {
             let run = checkout.docs(&["build", &format!("docleafs/{name}"), "--out", "../out"]);
             assert_eq!((run.code, run.stderr.as_str()), (Some(0), ""), "{name}");
-            built += 1;
         }
-        assert!(built >= 3, "built only {built} docleafs");
         files_in(&checkout.path().join("../out"))
     };
     let (first, second) = (build(), build());

@@ -7,8 +7,17 @@ use std::time::{Duration, Instant};
 
 use super::Checkout;
 
+pub struct Reaped(pub Child);
+
+impl Drop for Reaped {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
 pub struct Server {
-    child: Child,
+    child: Reaped,
     stdout: BufReader<ChildStdout>,
     printed: String,
     pub address: String,
@@ -32,11 +41,11 @@ pub fn interrupt(child: &Child) {
     assert!(status.success());
 }
 
-pub fn finish(mut child: Child, mut stdout: impl Read, mut printed: String) -> Stopped {
+pub fn finish(mut process: Reaped, mut stdout: impl Read, mut printed: String) -> Stopped {
+    let child = &mut process.0;
     let deadline = Instant::now() + Duration::from_secs(60);
     while child.try_wait().unwrap().is_none() {
         if Instant::now() > deadline {
-            child.kill().unwrap();
             panic!("docs serve did not stop: {printed}");
         }
         thread::sleep(Duration::from_millis(20));
@@ -48,15 +57,15 @@ pub fn finish(mut child: Child, mut stdout: impl Read, mut printed: String) -> S
 }
 
 pub fn run(mut command: Command) -> Stopped {
-    let mut child = command.spawn().unwrap();
-    let stdout = child.stdout.take().unwrap();
+    let mut child = Reaped(command.spawn().unwrap());
+    let stdout = child.0.stdout.take().unwrap();
     finish(child, stdout, String::new())
 }
 
 impl Server {
     pub fn start(mut command: Command) -> Self {
-        let mut child = command.spawn().unwrap();
-        let mut stdout = BufReader::new(child.stdout.take().unwrap());
+        let mut child = Reaped(command.spawn().unwrap());
+        let mut stdout = BufReader::new(child.0.stdout.take().unwrap());
         let mut printed = String::new();
         let address = loop {
             let mut line = String::new();
@@ -100,7 +109,7 @@ impl Server {
     }
 
     pub fn stop(self) -> Stopped {
-        interrupt(&self.child);
+        interrupt(&self.child.0);
         finish(self.child, self.stdout, self.printed)
     }
 }

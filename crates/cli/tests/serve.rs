@@ -10,7 +10,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use support::Checkout;
-use support::server::{Server, Stopped, command, finish, interrupt, run};
+use support::server::{Reaped, Server, Stopped, command, finish, interrupt, run};
 
 fn docleaf(id: &str, rest: &str) -> String {
     format!("schema: 1\nid: {id}\nversion: '1.0'\ntitle: The {id}\nowner: team-docs\n{rest}")
@@ -249,14 +249,14 @@ fn ctrl_c_during_a_build_leaves_no_temporary_directory() {
     let mut command = command(&root, &["docs", "--port", "0"]);
     let path = format!("{}:{}", root.join("bin").display(), std::env::var("PATH").unwrap());
     command.env("PATH", path).env("TMPDIR", root.join("tmp")).env("STARTED", &started);
-    let mut child = command.spawn().unwrap();
+    let mut child = Reaped(command.spawn().unwrap());
     let deadline = Instant::now() + Duration::from_secs(60);
     while !started.exists() {
         assert!(Instant::now() < deadline, "doxygen never started");
         thread::sleep(Duration::from_millis(10));
     }
-    interrupt(&child);
-    let stdout = child.stdout.take().unwrap();
+    interrupt(&child.0);
+    let stdout = child.0.stdout.take().unwrap();
     let stopped = finish(child, stdout, String::new());
     assert_eq!((stopped.code, stopped.stdout.as_str()), (Some(130), ""), "{}", stopped.stderr);
     let left: Vec<_> = fs::read_dir(root.join("tmp")).unwrap().flatten().collect();

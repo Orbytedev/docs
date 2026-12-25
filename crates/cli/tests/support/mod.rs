@@ -44,7 +44,7 @@ impl Checkout {
         self.temp.path().join("checkout")
     }
 
-    pub fn write(&self, path: &str, contents: &str) {
+    pub fn write(&self, path: &str, contents: impl AsRef<[u8]>) {
         let path = self.path().join(path);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, contents).unwrap();
@@ -114,6 +114,13 @@ pub fn files_in(root: &Path) -> BTreeMap<String, Vec<u8>> {
     let mut found = BTreeMap::new();
     collect(root, root, &mut found);
     found
+}
+
+pub fn example_files(directory: &str) -> BTreeMap<String, Vec<u8>> {
+    let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    let mut files = files_in(&examples.join(directory));
+    files.retain(|path, _| !path.split('/').any(|name| name.starts_with('.')));
+    files
 }
 
 pub fn json(package: &BTreeMap<String, Vec<u8>>, name: &str) -> Value {
