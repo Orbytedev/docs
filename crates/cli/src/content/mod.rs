@@ -28,6 +28,7 @@ pub(crate) fn read_sources(root: &Path, docleaf: &Docleaf, problems: &mut Vec<Pr
         files: BTreeSet::from([CONFIG.to_owned()]),
         tools: BTreeMap::new(),
         complete: true,
+        tool_unavailable: false,
         diagnostics: Vec::new(),
     };
     let mut origins: BTreeMap<PageId, &str> = BTreeMap::new();
@@ -51,6 +52,7 @@ pub(crate) fn read_sources(root: &Path, docleaf: &Docleaf, problems: &mut Vec<Pr
         all.files.extend(read.files);
         all.tools.extend(read.tools);
         all.complete &= read.complete;
+        all.tool_unavailable |= read.tool_unavailable;
     }
     all
 }

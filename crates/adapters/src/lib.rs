@@ -33,6 +33,8 @@ pub struct Adapted {
     /// Whether all content was read. When `false`, a page or anchor that is not in
     /// `pages` may still exist in the source.
     pub complete: bool,
+    /// Whether the program that reads this source is missing or cannot run.
+    pub tool_unavailable: bool,
     pub diagnostics: Vec<Diagnostic>,
 }
 

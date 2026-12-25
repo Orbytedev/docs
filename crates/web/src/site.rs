@@ -11,6 +11,7 @@ pub struct Site {
     releases: BTreeMap<Id, BTreeMap<Version, Lock>>,
     latest: BTreeMap<Id, Version>,
     packages: BTreeMap<(Id, Version), Sha256>,
+    pub(crate) on_home: Vec<(Id, Version, String)>,
 }
 
 impl Site {
@@ -29,6 +30,11 @@ impl Site {
     /// Adds a docleaf version, which can then be read without a docspace.
     pub fn add_package(&mut self, docleaf: Id, version: Version, package: Sha256) {
         self.packages.insert((docleaf, version), package);
+    }
+
+    /// Lists a docleaf on the home page, such as one that no docspace contains.
+    pub fn add_to_home(&mut self, docleaf: Id, version: Version, title: String) {
+        self.on_home.push((docleaf, version, title));
     }
 
     pub fn set_primary(&mut self, docleaf: Id, docspace: Id) {

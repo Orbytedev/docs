@@ -11,9 +11,3 @@ fn prints_its_version() {
     let expected = format!("docs {}\n", env!("CARGO_PKG_VERSION"));
     assert_eq!(docs(&["--version"]), (Some(0), expected));
 }
-
-#[test]
-fn serve_fails_until_it_is_implemented() {
-    let expected = "docs serve is not implemented yet\n".to_owned();
-    assert_eq!(docs(&["serve"]), (Some(1), expected));
-}

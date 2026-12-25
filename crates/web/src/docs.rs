@@ -7,7 +7,7 @@ use suds_model::{Block, Id, Lock, NavItem, NavPage, Page, PageId, Version, plain
 use suds_render::{add_anchor_aliases, fill_assets};
 
 use crate::failure::Failure;
-use crate::frame::{Entry, Frame, Section};
+use crate::frame::{Entry, Frame, Section, escaped};
 use crate::links::Links;
 use crate::package::{Package, in_order};
 use crate::router::redirect;
@@ -44,6 +44,13 @@ pub(crate) fn home(site: &Site) -> Result<Response, Failure> {
             .map(|version| format!("<li><a href=\"/{id}/{version}/\">{version}</a></li>"))
             .collect();
         rows += &format!("<li>{name}\n<ul class=\"versions\">{versions}</ul></li>\n");
+    }
+    for (id, version, title) in &site.on_home {
+        let url = Target::Standalone { docleaf: id.clone(), version: version.clone() };
+        let (url, title) = (url.url(None, None), escaped(title));
+        rows += &format!(
+            "<li><a href=\"{url}\">{title}</a> <span class=\"version\">{version}</span></li>\n"
+        );
     }
     if rows.is_empty() {
         content += "<p>No docspace is published yet.</p>\n";

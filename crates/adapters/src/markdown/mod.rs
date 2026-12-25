@@ -48,6 +48,7 @@ pub(crate) fn read(
         files: source.files,
         tools: BTreeMap::new(),
         complete: source.complete,
+        tool_unavailable: false,
         diagnostics: source.diagnostics,
     }
 }

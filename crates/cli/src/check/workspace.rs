@@ -12,36 +12,38 @@ use crate::problem::{Problem, path_in};
 
 const DOCSPACE: &str = "docspace.yaml";
 
-pub(super) struct Workspace {
-    pub(super) root: String,
-    pub(super) catalog: Catalog,
-    pub(super) docleafs: Vec<LocalDocleaf>,
-    pub(super) docspaces: Vec<LocalDocspace>,
-    pub(super) problems: Vec<Problem>,
-    pub(super) docleafs_with_errors: BTreeMap<Id, String>,
-    pub(super) docspaces_with_errors: BTreeMap<Id, String>,
+pub(crate) struct Workspace {
+    pub(crate) root: String,
+    pub(crate) catalog: Catalog,
+    pub(crate) docleafs: Vec<LocalDocleaf>,
+    pub(crate) docspaces: Vec<LocalDocspace>,
+    pub(crate) problems: Vec<Problem>,
+    pub(crate) docleafs_with_errors: BTreeMap<Id, String>,
+    pub(crate) docspaces_with_errors: BTreeMap<Id, String>,
+    pub(crate) unread_docleafs: Vec<String>,
+    pub(crate) unread_directories: Vec<String>,
     configs: Vec<PathBuf>,
 }
 
-pub(super) struct LocalDocleaf {
-    pub(super) config: Docleaf,
-    pub(super) shown_dir: String,
+pub(crate) struct LocalDocleaf {
+    pub(crate) config: Docleaf,
+    pub(crate) shown_dir: String,
     file: PathBuf,
     content: OnceCell<Content>,
 }
 
-pub(super) struct Content {
-    pub(super) contents: Contents,
-    pub(super) links: Vec<PageLink>,
-    pub(super) is_complete: bool,
-    pub(super) problems: Vec<Problem>,
+pub(crate) struct Content {
+    pub(crate) contents: Contents,
+    pub(crate) links: Vec<PageLink>,
+    pub(crate) is_complete: bool,
+    pub(crate) problems: Vec<Problem>,
 }
 
-pub(super) struct LocalDocspace {
-    pub(super) config: Docspace,
-    pub(super) docleafs: BTreeSet<Id>,
-    pub(super) missing_uses: BTreeSet<Id>,
-    pub(super) shown_file: String,
+pub(crate) struct LocalDocspace {
+    pub(crate) config: Docspace,
+    pub(crate) docleafs: BTreeSet<Id>,
+    pub(crate) missing_uses: BTreeSet<Id>,
+    pub(crate) shown_file: String,
     file: PathBuf,
 }
 
@@ -52,7 +54,7 @@ struct Config {
 }
 
 impl Workspace {
-    pub(super) fn read(root: &Path) -> io::Result<Self> {
+    pub(crate) fn read(root: &Path) -> io::Result<Self> {
         let real_root = root.canonicalize()?;
         fs::read_dir(&real_root)?;
         let shown_root = root.display().to_string();
@@ -65,14 +67,29 @@ impl Workspace {
             problems: Vec::new(),
             docleafs_with_errors: BTreeMap::new(),
             docspaces_with_errors: BTreeMap::new(),
+            unread_docleafs: Vec::new(),
+            unread_directories: Vec::new(),
             configs: Vec::new(),
         };
         let mut configs = Vec::new();
-        find_configs(&real_root, shown_dir, &mut configs, &mut workspace.problems);
+        let mut unread = Vec::new();
+        find_configs(&real_root, shown_dir, &mut configs, &mut unread);
+        for (directory, problem) in unread {
+            workspace.unread_directories.push(directory);
+            workspace.problems.push(problem);
+        }
         for config in configs {
             workspace.configs.push(config.file.clone());
             let added = match config.name {
-                DOCLEAF => workspace.add_docleaf(config),
+                DOCLEAF => {
+                    let file = path_in(&config.shown_dir, DOCLEAF);
+                    let before = workspace.docleafs.len();
+                    let added = workspace.add_docleaf(config);
+                    if workspace.docleafs.len() == before {
+                        workspace.unread_docleafs.push(file);
+                    }
+                    added
+                }
                 _ => workspace.add_docspace(config),
             };
             workspace.problems.extend(added.err());
@@ -182,7 +199,7 @@ impl Workspace {
         }
     }
 
-    pub(super) fn check_primary_docspace(&self, docleaf: &LocalDocleaf) -> Option<Problem> {
+    pub(crate) fn check_primary_docspace(&self, docleaf: &LocalDocleaf) -> Option<Problem> {
         let primary = docleaf.config.primary_docspace.as_ref()?;
         let message = match self.docspace(primary) {
             None if self.docspaces_with_errors.contains_key(primary) => return None,
@@ -195,19 +212,19 @@ impl Workspace {
         Some(Problem::warning(message).at(DOCLEAF))
     }
 
-    pub(super) fn docleaf(&self, id: &Id) -> Option<usize> {
+    pub(crate) fn docleaf(&self, id: &Id) -> Option<usize> {
         self.docleafs.iter().position(|docleaf| docleaf.config.id == *id)
     }
 
-    fn docspace(&self, id: &Id) -> Option<&LocalDocspace> {
+    pub(crate) fn docspace(&self, id: &Id) -> Option<&LocalDocspace> {
         self.docspaces.iter().find(|docspace| docspace.config.id == *id)
     }
 
-    pub(super) fn has_config_in(&self, path: &Path) -> bool {
+    pub(crate) fn has_config_in(&self, path: &Path) -> bool {
         self.configs.iter().any(|config| config.starts_with(path))
     }
 
-    pub(super) fn readings_in(&self, path: &Path) -> BTreeMap<usize, BTreeSet<Option<usize>>> {
+    pub(crate) fn readings_in(&self, path: &Path) -> BTreeMap<usize, BTreeSet<Option<usize>>> {
         let mut readings: BTreeMap<usize, BTreeSet<Option<usize>>> = BTreeMap::new();
         for (index, docleaf) in self.docleafs.iter().enumerate() {
             let is_chosen = docleaf.file.starts_with(path);
@@ -231,15 +248,18 @@ impl Workspace {
 }
 
 impl LocalDocleaf {
-    pub(super) fn shown_file(&self) -> String {
+    pub(crate) fn dir(&self) -> &Path {
+        self.file.parent().unwrap_or(&self.file)
+    }
+
+    pub(crate) fn shown_file(&self) -> String {
         path_in(&self.shown_dir, DOCLEAF)
     }
 
-    pub(super) fn content(&self) -> &Content {
+    pub(crate) fn content(&self) -> &Content {
         self.content.get_or_init(|| {
             let mut problems = Vec::new();
-            let root = self.file.parent().unwrap_or(&self.file);
-            let adapted = content::read_sources(root, &self.config, &mut problems);
+            let adapted = content::read_sources(self.dir(), &self.config, &mut problems);
             let problems_in_sources = problems.len();
             let index = content::index(&self.config, &adapted, &mut problems);
             Content {
@@ -257,13 +277,18 @@ fn read(config: &Config) -> Result<String, Problem> {
         .map_err(|error| Problem::error(format!("cannot read the file: {error}")).at(config.name))
 }
 
-fn find_configs(dir: &Path, shown_dir: &str, found: &mut Vec<Config>, problems: &mut Vec<Problem>) {
+fn find_configs(
+    dir: &Path,
+    shown_dir: &str,
+    found: &mut Vec<Config>,
+    unread: &mut Vec<(String, Problem)>,
+) {
     let entries = fs::read_dir(dir).and_then(Iterator::collect::<io::Result<Vec<_>>>);
     let mut entries = match entries {
         Ok(entries) => entries,
         Err(error) => {
             let message = format!("cannot read the directory: {error}");
-            problems.push(Problem::error(message).at(shown_dir));
+            unread.push((shown_dir.to_owned(), Problem::error(message).at(shown_dir)));
             return;
         }
     };
@@ -274,7 +299,7 @@ fn find_configs(dir: &Path, shown_dir: &str, found: &mut Vec<Config>, problems: 
         let path = entry.path();
         if path.is_dir() {
             if !name.starts_with('.') && !path.is_symlink() {
-                find_configs(&path, &path_in(shown_dir, &name), found, problems);
+                find_configs(&path, &path_in(shown_dir, &name), found, unread);
             }
         } else if let Some(name) = [DOCLEAF, DOCSPACE].into_iter().find(|known| *known == name) {
             found.push(Config { file: path, shown_dir: shown_dir.to_owned(), name });

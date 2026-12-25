@@ -2,6 +2,7 @@ mod build;
 mod check;
 mod content;
 mod problem;
+mod serve;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -34,16 +35,21 @@ enum Command {
         #[arg(long, default_value = ".")]
         root: PathBuf,
     },
-    /// Preview docs on this machine
-    Serve,
+    /// Preview docs on this machine, without using the network
+    Serve {
+        /// Directory to look in for docleafs and docspaces
+        #[arg(default_value = ".")]
+        root: PathBuf,
+        /// Port to listen on, at 127.0.0.1
+        #[arg(long, default_value_t = 4000)]
+        port: u16,
+    },
 }
 
 fn main() -> ExitCode {
-    let name = match Cli::parse().command {
-        Command::Build { docleaf, out } => return build::run(&docleaf, &out),
-        Command::Check { path, root } => return check::run(&root, path.as_deref()),
-        Command::Serve => "serve",
-    };
-    eprintln!("docs {name} is not implemented yet");
-    ExitCode::FAILURE
+    match Cli::parse().command {
+        Command::Build { docleaf, out } => build::run(&docleaf, &out),
+        Command::Check { path, root } => check::run(&root, path.as_deref()),
+        Command::Serve { root, port } => serve::run(&root, port),
+    }
 }
