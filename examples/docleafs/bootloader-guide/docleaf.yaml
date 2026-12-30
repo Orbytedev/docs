@@ -3,7 +3,7 @@ id: bootloader-guide
 version: "0.2"
 title: Bootloader guide
 owner: team-bootloader
-primary_docspace: zigbee
+primary_docspace: sensor
 sources:
   - type: markdown
     path: docs/

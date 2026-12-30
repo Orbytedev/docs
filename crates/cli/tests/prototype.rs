@@ -10,9 +10,9 @@ use std::process::Command;
 use support::server::{Server, command};
 use support::{Checkout, example_files, files_in};
 
-const DOCSPACES: [&str; 2] = ["zigbee", "btmesh"];
+const DOCSPACES: [&str; 2] = ["sensor", "gateway"];
 
-const BROKEN: [(&str, &str); 12] = [
+const BROKEN: [(&str, &str); 11] = [
     (
         "`./missing.md`",
         "error: page \"missing\" does not exist in leaf://broken-markdown\n  --> examples/broken/markdown/docs/index.md:3\n",
@@ -26,24 +26,20 @@ const BROKEN: [(&str, &str); 12] = [
         "error: docleaf \"bootloader-gide\" is not in the docspace being read, in its uses or in a primary docspace\n  --> examples/broken/markdown/docs/index.md:5\n  help: did you mean \"bootloader-guide\"?\n",
     ),
     (
-        "`space://zigbe`",
-        "error: docspace \"zigbe\" does not exist\n  --> examples/broken/markdown/docs/index.md:6\n  help: did you mean \"zigbee\"?\n",
+        "`space://sensr`",
+        "error: docspace \"sensr\" does not exist\n  --> examples/broken/markdown/docs/index.md:6\n  help: did you mean \"sensor\"?\n",
     ),
     (
-        "`space://zigbee@1.0.0/bootloader-guide`",
-        "error: docspace \"zigbee\" has no version 1.0.0\n  --> examples/broken/markdown/docs/index.md:7\n  help: it has 9.1.0\n",
+        "`space://sensor@1.0.0/bootloader-guide`",
+        "error: docspace \"sensor\" has no version 1.0.0\n  --> examples/broken/markdown/docs/index.md:7\n  help: it has 9.1.0\n",
     ),
     (
-        "`sym://zigbee-api/example_network_strat`",
-        "error: symbol \"example_network_strat\" does not exist in leaf://zigbee-api\n  --> examples/broken/markdown/docs/index.md:8\n  help: did you mean \"example_network_start\"?\n",
+        "`sym://sensor-api/example_network_strat`",
+        "error: symbol \"example_network_strat\" does not exist in leaf://sensor-api\n  --> examples/broken/markdown/docs/index.md:8\n  help: did you mean \"example_network_start\"?\n",
     ),
     (
         "`leaf:bootloader-guide`",
         "error: \"leaf:bootloader-guide\": write leaf:// with two slashes\n  --> examples/broken/markdown/docs/index.md:9\n",
-    ),
-    (
-        "`https://docs.silabs.com/…` viết cứng",
-        "warning: the link always opens docs.silabs.com, whatever docspace is being read\n  --> examples/broken/markdown/docs/index.md:10\n  help: use leaf://bootloader-guide/02-format\n",
     ),
     (
         "`@ref example_missing`",
@@ -131,25 +127,25 @@ fn links_in_the_shared_docleaf_follow_the_docspace_being_read() {
     };
 
     assert_eq!(
-        overview("zigbee"),
+        overview("sensor"),
         [
-            "/zigbee/latest/bootloader-guide/02-format#header",
-            "/zigbee/latest/bootloader-guide/02-format",
-            "/btmesh/12.0.0/mesh-guide/networks",
-            "/zigbee/latest/",
-            "/btmesh/12.0.0/mesh-guide/networks",
-            "/zigbee/latest/zigbee-api/network#example_network_start",
+            "/sensor/latest/bootloader-guide/02-format#header",
+            "/sensor/latest/bootloader-guide/02-format",
+            "/gateway/12.0.0/network-guide/networks",
+            "/sensor/latest/",
+            "/gateway/12.0.0/network-guide/networks",
+            "/sensor/latest/sensor-api/network#example_network_start",
         ]
     );
     assert_eq!(
-        overview("btmesh"),
+        overview("gateway"),
         [
-            "/btmesh/latest/bootloader-guide/02-format#header",
-            "/btmesh/latest/bootloader-guide/02-format",
-            "/btmesh/latest/mesh-guide/networks",
-            "/zigbee/9.1.0/",
-            "/btmesh/12.0.0/mesh-guide/networks",
-            "/zigbee/9.1.0/zigbee-api/network#example_network_start",
+            "/gateway/latest/bootloader-guide/02-format#header",
+            "/gateway/latest/bootloader-guide/02-format",
+            "/gateway/latest/network-guide/networks",
+            "/sensor/9.1.0/",
+            "/gateway/12.0.0/network-guide/networks",
+            "/sensor/9.1.0/sensor-api/network#example_network_start",
         ]
     );
     for docspace in DOCSPACES {
@@ -191,12 +187,12 @@ fn every_internal_link_of_both_docspaces_opens_a_page_and_an_anchor() {
         assert!(pages[target].contains(&anchor), "{from}: {target}#{fragment}");
     }
     for page in [
-        "/zigbee/latest/bootloader-guide/01-overview",
-        "/zigbee/latest/bootloader-guide/02-format",
-        "/zigbee/latest/zigbee-api/network",
-        "/btmesh/latest/mesh-guide/networks",
-        "/btmesh/latest/bootloader-guide/01-overview",
-        "/btmesh/latest/bootloader-guide/02-format",
+        "/sensor/latest/bootloader-guide/01-overview",
+        "/sensor/latest/bootloader-guide/02-format",
+        "/sensor/latest/sensor-api/network",
+        "/gateway/latest/network-guide/networks",
+        "/gateway/latest/bootloader-guide/01-overview",
+        "/gateway/latest/bootloader-guide/02-format",
     ] {
         assert!(pages.contains_key(page), "{page} was not reached: {:?}", pages.keys());
     }
@@ -255,7 +251,7 @@ fn check_reports_every_broken_link_in_the_table_of_the_examples() {
     assert_eq!(stderr.len(), expected, "{stderr}");
     assert_eq!(
         String::from_utf8(output.stdout).unwrap(),
-        "Checked 3 docleafs: 11 errors, 1 warning\n"
+        "Checked 3 docleafs: 11 errors, 0 warnings\n"
     );
     assert_eq!(output.status.code(), Some(1));
 }

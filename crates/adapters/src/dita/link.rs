@@ -46,7 +46,6 @@ impl<'a> Reader<'a, '_> {
                 line.push(Inline::Link { target, children, source });
             }
             Ok(Found::Address(target)) => {
-                self.problems_with_address(href, &source);
                 let is_external = matches!(target, Ref::External { .. });
                 let children = match text.trim() {
                     _ if has_image => children,
@@ -62,12 +61,6 @@ impl<'a> Reader<'a, '_> {
                 }
                 children.into_iter().for_each(|child| line.push(child));
             }
-        }
-    }
-
-    fn problems_with_address(&mut self, href: &str, source: &suds_model::SourcePos) {
-        if let Some(warning) = address::site_url_warning(href, source) {
-            self.problems.add(warning);
         }
     }
 

@@ -86,7 +86,7 @@ fn the_shared_docleaf_stays_in_the_docspace_being_read() {
     let Examples { catalog, docspaces } = load();
     let bootloader = parse("leaf://bootloader-guide").unwrap();
     let mut urls = Vec::new();
-    for (docspace, docleaf) in docspaces.iter().zip(["mesh-guide", "zigbee-api"]) {
+    for (docspace, docleaf) in docspaces.iter().zip(["network-guide", "sensor-api"]) {
         let reader = Reader {
             context: Context::Docspace {
                 id: docspace.id.clone(),
@@ -97,5 +97,5 @@ fn the_shared_docleaf_stays_in_the_docspace_being_read() {
         let target = resolve(&catalog, &reader, &bootloader).unwrap().unwrap();
         urls.push(target.url(None, None));
     }
-    assert_eq!(urls, ["/btmesh/12.0.0/bootloader-guide/", "/zigbee/9.1.0/bootloader-guide/"]);
+    assert_eq!(urls, ["/gateway/12.0.0/bootloader-guide/", "/sensor/9.1.0/bootloader-guide/"]);
 }

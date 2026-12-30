@@ -9,7 +9,7 @@ use suds_model::{
 use super::{Source, position};
 use crate::Diagnostic;
 use crate::MAX_DEPTH;
-use crate::address::{self, BadTarget};
+use crate::address::BadTarget;
 use crate::html::{Problem, Report, Sanitizer};
 
 const ANCHOR_OF_HEADING_WITHOUT_LETTERS: &str = "section";
@@ -364,7 +364,6 @@ impl Reader<'_, '_> {
                 if matches!(target, Ref::External { .. }) && children.is_empty() {
                     self.error(node, "an external link needs text", "write [text](url)");
                 }
-                self.check_site_url(&link.url, &source);
                 inlines.push(Inline::Link { target, children, source });
             }
             Err(error) => {
@@ -392,12 +391,6 @@ impl Reader<'_, '_> {
         if !link.title.is_empty() {
             let message = format!("the title {:?} is not shown", link.title);
             self.report(Diagnostic::warning(self.position(node), message));
-        }
-    }
-
-    fn check_site_url(&mut self, url: &str, source: &SourcePos) {
-        if let Some(warning) = address::site_url_warning(url, source) {
-            self.report(warning);
         }
     }
 
@@ -455,10 +448,7 @@ impl Report for Reader<'_, '_> {
     fn allows_link(&mut self, line: u32, url: &str) -> bool {
         let source = SourcePos { file: self.file.to_owned(), line };
         match self.source.link_target(self.file, url) {
-            Ok(Ref::External { .. }) => {
-                self.check_site_url(url, &source);
-                true
-            }
+            Ok(Ref::External { .. }) => true,
             Ok(_) => {
                 self.report(
                     Diagnostic::error(source, "HTML links can only open external URLs")

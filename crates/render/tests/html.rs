@@ -117,14 +117,14 @@ fn code_in_an_unknown_language_is_shown_without_colors() {
 #[test]
 fn internal_links_wait_for_their_docspace_and_external_links_do_not() {
     let links = json!([
-        link("sym://api/start?chip=mg24", json!([text("a")])),
+        link("sym://api/start?chip=ex100", json!([text("a")])),
         link("leaf://b/c", json!([])),
         external("https://a.example/?b&c", json!([text("d")])),
         external("https://a.example", json!([])),
     ]);
     assert_eq!(
         render(paragraph(links)),
-        "<p><a data-ref=\"sym://api/start?chip=mg24\">a</a><a data-ref=\"leaf://b/c\"></a><a href=\"https://a.example/?b&amp;c\">d</a><a href=\"https://a.example\">https://a.example</a></p>\n"
+        "<p><a data-ref=\"sym://api/start?chip=ex100\">a</a><a data-ref=\"leaf://b/c\"></a><a href=\"https://a.example/?b&amp;c\">d</a><a href=\"https://a.example\">https://a.example</a></p>\n"
     );
 }
 

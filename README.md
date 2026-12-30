@@ -1,6 +1,6 @@
 # SUDS v2
 
-Hệ thống publish docs mới cho docs.silabs.com. CLI `docs` đọc Markdown, Doxygen XML và DITA,
+Hệ thống publish docs mới. CLI `docs` đọc Markdown, Doxygen XML và DITA,
 tạo package theo docleaf, rồi publish theo docspace.
 
 Thiết kế đầy đủ: [SUDS v2: thiết kế bản 1.0](https://claude.ai/artifact/XgHRUCPi2eioM9TXXc583v).
@@ -110,7 +110,7 @@ và là lỗi.
 - Link: `@leaf{<docleaf>/<trang>#<anchor>,chữ}` và `@space{<docspace>@<version>/<docleaf>/<trang>,chữ}`
   dùng được mà không cần khai báo trong `Doxyfile`. Dấu phẩy trong chữ viết là `\,`.
 - `@ref` tới docleaf API khác: chép file `assets/<Doxyfile>.tag` trong package của docleaf đó
-  (`<Doxyfile>.<chip>.tag` khi docleaf có nhiều chip) vào thư mục docleaf của mình, rồi khai báo `TAGFILES = zigbee-api.tag`. Link được lưu là `sym://` hoặc `leaf://`
+  (`<Doxyfile>.<chip>.tag` khi docleaf có nhiều chip) vào thư mục docleaf của mình, rồi khai báo `TAGFILES = sensor-api.tag`. Link được lưu là `sym://` hoặc `leaf://`
   tới docleaf nguồn, nên phần sau dấu `=` của `TAGFILES` không được dùng. Tag file không do `docs build`
   tạo ra là lỗi. Tên có trong chính docleaf luôn được chọn trước tên trong tag file.
 - Link viết như `[x](leaf:tên)` hay `[](leaf://tên)` bị Doxygen để nguyên thành chữ, nên là lỗi. Muốn

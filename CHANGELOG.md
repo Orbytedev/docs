@@ -14,3 +14,7 @@ Các thay đổi đáng chú ý của công cụ SUDS. Định dạng theo
 - Lệnh `docs serve`: xem docs trên máy, có tabs và menu.
 - Link nội bộ `leaf://`, `space://` và `sym://`, chọn đích theo docspace đang đọc.
 - JSON Schema của `docleaf.yaml`, `docspace.yaml`, `docspace.lock` và các file JSON trong package.
+
+### Removed
+
+- Cảnh báo cho URL viết cứng của một website docs bên ngoài. Tên trong `examples/` đổi sang tên giả trung tính.

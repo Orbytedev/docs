@@ -6,13 +6,13 @@ use axum::http::StatusCode;
 use serde_json::json;
 use support::{Leaf, MemoryStore, config, examples_site, page};
 
-const ZIGBEE: &str = "/zigbee/9.1.0/bootloader-guide";
+const SENSOR: &str = "/sensor/9.1.0/bootloader-guide";
 
 #[tokio::test]
 async fn the_home_page_lists_the_docspaces() {
     let home = examples_site().page("/").await;
     assert_eq!(home.header("content-type"), Some("text/html; charset=utf-8"));
-    for href in ["/zigbee/latest/", "/btmesh/latest/", "/zigbee/9.1.0/", "/btmesh/12.0.0/"] {
+    for href in ["/sensor/latest/", "/gateway/latest/", "/sensor/9.1.0/", "/gateway/12.0.0/"] {
         assert!(home.body.contains(&format!("href=\"{href}\"")), "{href}");
     }
 }
@@ -35,19 +35,19 @@ async fn the_home_lists_the_docleafs_added_to_it() {
 
 #[tokio::test]
 async fn the_home_of_a_docspace_shows_the_whole_menu() {
-    let home = examples_site().page("/zigbee/9.1.0/").await;
+    let home = examples_site().page("/sensor/9.1.0/").await;
     let menu = home.part("menu");
-    for text in ["Bootloading", "API reference", "Bootloader guide", "Zigbee API", "Network"] {
+    for text in ["Bootloading", "API reference", "Bootloader guide", "Sensor API", "Network"] {
         assert!(menu.contains(text), "{text}: {menu}");
     }
-    for href in ["bootloader-guide/", "bootloader-guide/02-format", "zigbee-api/network"] {
-        assert!(menu.contains(&format!("href=\"/zigbee/9.1.0/{href}\"")), "{href}: {menu}");
+    for href in ["bootloader-guide/", "bootloader-guide/02-format", "sensor-api/network"] {
+        assert!(menu.contains(&format!("href=\"/sensor/9.1.0/{href}\"")), "{href}: {menu}");
     }
 }
 
 #[tokio::test]
 async fn a_menu_group_can_be_closed_and_starts_open() {
-    let page = examples_site().page(&format!("{ZIGBEE}/02-format")).await;
+    let page = examples_site().page(&format!("{SENSOR}/02-format")).await;
     let menu = page.part("menu");
     for title in ["Bootloading", "API reference"] {
         let group = format!("<details open>\n<summary>{title}</summary>");
@@ -58,14 +58,14 @@ async fn a_menu_group_can_be_closed_and_starts_open() {
 #[tokio::test]
 async fn a_docleaf_opens_its_first_page() {
     let store = examples_site();
-    let first = store.page(&format!("{ZIGBEE}/")).await;
+    let first = store.page(&format!("{SENSOR}/")).await;
     assert!(first.body.contains("<title>Overview"), "{}", first.body);
     assert!(first.body.contains("The bootloader checks an upgrade image"));
 }
 
 #[tokio::test]
 async fn a_page_has_the_menu_breadcrumb_contents_and_neighbours() {
-    let page = examples_site().page(&format!("{ZIGBEE}/02-format")).await;
+    let page = examples_site().page(&format!("{SENSOR}/02-format")).await;
     assert!(page.body.contains("<html lang=\"en\">"));
     assert!(page.body.contains("name=\"viewport\""));
     assert!(page.body.contains("href=\"/assets/site.css\""));
@@ -73,13 +73,13 @@ async fn a_page_has_the_menu_breadcrumb_contents_and_neighbours() {
     assert!(page.body.contains("<script defer src=\"/assets/site.js\"></script>"));
 
     let menu = page.part("menu");
-    assert!(menu.contains(&format!("href=\"{ZIGBEE}/02-format\" aria-current=\"page\"")));
-    assert!(menu.contains(&format!("href=\"{ZIGBEE}/01-overview\"")));
-    assert!(menu.contains("href=\"/zigbee/9.1.0/zigbee-api/\""));
-    assert!(!menu.contains("zigbee-api/network"), "only the open docleaf shows its pages");
+    assert!(menu.contains(&format!("href=\"{SENSOR}/02-format\" aria-current=\"page\"")));
+    assert!(menu.contains(&format!("href=\"{SENSOR}/01-overview\"")));
+    assert!(menu.contains("href=\"/sensor/9.1.0/sensor-api/\""));
+    assert!(!menu.contains("sensor-api/network"), "only the open docleaf shows its pages");
 
     let breadcrumb = page.part("breadcrumb");
-    for part in ["href=\"/\"", "href=\"/zigbee/9.1.0/\"", "Bootloading", "Bootloader guide"] {
+    for part in ["href=\"/\"", "href=\"/sensor/9.1.0/\"", "Bootloading", "Bootloader guide"] {
         assert!(breadcrumb.contains(part), "{part}: {breadcrumb}");
     }
     assert!(breadcrumb.contains("File format"));
@@ -87,16 +87,16 @@ async fn a_page_has_the_menu_breadcrumb_contents_and_neighbours() {
     assert!(page.part("toc").contains("href=\"#header\">Header</a>"));
 
     let pager = page.part("pager");
-    assert!(pager.contains(&format!("rel=\"prev\" href=\"{ZIGBEE}/01-overview\"")), "{pager}");
-    assert!(pager.contains("rel=\"next\" href=\"/zigbee/9.1.0/zigbee-api/network\""), "{pager}");
+    assert!(pager.contains(&format!("rel=\"prev\" href=\"{SENSOR}/01-overview\"")), "{pager}");
+    assert!(pager.contains("rel=\"next\" href=\"/sensor/9.1.0/sensor-api/network\""), "{pager}");
 }
 
 #[tokio::test]
 async fn the_first_and_last_pages_have_one_neighbour() {
     let store = examples_site();
-    let first = store.page(&format!("{ZIGBEE}/01-overview")).await;
+    let first = store.page(&format!("{SENSOR}/01-overview")).await;
     assert!(!first.part("pager").contains("rel=\"prev\""));
-    let last = store.page("/zigbee/9.1.0/zigbee-api/network").await;
+    let last = store.page("/sensor/9.1.0/sensor-api/network").await;
     assert!(!last.part("pager").contains("rel=\"next\""));
 }
 
@@ -104,8 +104,8 @@ async fn the_first_and_last_pages_have_one_neighbour() {
 async fn a_shared_docleaf_stays_in_the_docspace_being_read() {
     let store = examples_site();
     for (space, version, other_group, own_group) in [
-        ("zigbee", "9.1.0", "Guides", "API reference"),
-        ("btmesh", "12.0.0", "API reference", "Guides"),
+        ("sensor", "9.1.0", "Guides", "API reference"),
+        ("gateway", "12.0.0", "API reference", "Guides"),
     ] {
         let base = format!("/{space}/{version}/bootloader-guide");
         let page = store.page(&format!("{base}/01-overview")).await;
@@ -120,11 +120,11 @@ async fn a_shared_docleaf_stays_in_the_docspace_being_read() {
 
 #[tokio::test]
 async fn links_to_other_docleafs_open_the_docspace_that_has_them() {
-    let page = examples_site().page(&format!("{ZIGBEE}/01-overview")).await;
+    let page = examples_site().page(&format!("{SENSOR}/01-overview")).await;
     for link in [
-        "href=\"/btmesh/12.0.0/mesh-guide/networks\">Mesh networks</a>",
-        "href=\"/zigbee/9.1.0/\">Zigbee docs</a>",
-        "href=\"/zigbee/9.1.0/zigbee-api/network#example_network_start\">",
+        "href=\"/gateway/12.0.0/network-guide/networks\">Gateway networks</a>",
+        "href=\"/sensor/9.1.0/\">Sensor docs</a>",
+        "href=\"/sensor/9.1.0/sensor-api/network#example_network_start\">",
     ] {
         assert!(page.body.contains(link), "{link}: {}", page.body);
     }
@@ -133,17 +133,17 @@ async fn links_to_other_docleafs_open_the_docspace_that_has_them() {
 #[tokio::test]
 async fn latest_keeps_the_reader_on_latest() {
     let store = examples_site();
-    let page = store.page("/zigbee/latest/bootloader-guide/01-overview").await;
-    assert!(page.body.contains("href=\"/zigbee/latest/bootloader-guide/02-format\""));
-    assert!(page.part("menu").contains("href=\"/zigbee/latest/zigbee-api/\""));
-    store.page("/zigbee/latest/").await;
-    store.page("/zigbee/latest/bootloader-guide/").await;
+    let page = store.page("/sensor/latest/bootloader-guide/01-overview").await;
+    assert!(page.body.contains("href=\"/sensor/latest/bootloader-guide/02-format\""));
+    assert!(page.part("menu").contains("href=\"/sensor/latest/sensor-api/\""));
+    store.page("/sensor/latest/").await;
+    store.page("/sensor/latest/bootloader-guide/").await;
 }
 
 #[tokio::test]
 async fn a_path_without_its_last_slash_is_redirected() {
     let store = examples_site();
-    for path in ["/zigbee/9.1.0", "/zigbee/latest/bootloader-guide", "/d/mesh-guide/12.0.0"] {
+    for path in ["/sensor/9.1.0", "/sensor/latest/bootloader-guide", "/d/network-guide/12.0.0"] {
         let response = store.get(path).await;
         assert_eq!(response.status, StatusCode::PERMANENT_REDIRECT, "{path}");
         assert_eq!(response.header("location"), Some(format!("{path}/").as_str()));
@@ -155,7 +155,7 @@ async fn a_docleaf_can_be_read_without_a_docspace() {
     let store = examples_site();
     let page = store.page("/d/bootloader-guide/0.2/01-overview").await;
     assert!(page.body.contains("href=\"/d/bootloader-guide/0.2/02-format\">File format</a>"));
-    assert!(page.body.contains("href=\"/btmesh/latest/mesh-guide/networks\""), "{}", page.body);
+    assert!(page.body.contains("href=\"/gateway/latest/network-guide/networks\""), "{}", page.body);
     assert!(page.part("menu").contains("href=\"/d/bootloader-guide/0.2/02-format\""));
     let first = store.page("/d/bootloader-guide/0.2/").await;
     assert!(first.body.contains("<title>Overview"));
@@ -167,11 +167,11 @@ async fn what_does_not_exist_gives_a_404_page_in_the_same_frame() {
     for path in [
         "/nothing",
         "/nothing/1/",
-        "/zigbee/1.0.0/",
-        "/zigbee/9.1.0/nothing/",
-        "/zigbee/9.1.0/mesh-guide/networks",
-        "/zigbee/9.1.0/bootloader-guide/09-missing",
-        "/zigbee/9.1.0/bootloader-guide/02-format/",
+        "/sensor/1.0.0/",
+        "/sensor/9.1.0/nothing/",
+        "/sensor/9.1.0/network-guide/networks",
+        "/sensor/9.1.0/bootloader-guide/09-missing",
+        "/sensor/9.1.0/bootloader-guide/02-format/",
         "/d/nothing/1/",
         "/d/bootloader-guide/9/",
     ] {
@@ -180,7 +180,7 @@ async fn what_does_not_exist_gives_a_404_page_in_the_same_frame() {
         assert!(response.body.contains("Page not found"), "{path}: {}", response.body);
         assert!(response.body.contains("href=\"/assets/site.css\""), "{path}");
     }
-    let inside = store.get("/zigbee/9.1.0/bootloader-guide/09-missing").await;
+    let inside = store.get("/sensor/9.1.0/bootloader-guide/09-missing").await;
     assert!(inside.part("menu").contains("Bootloading"));
 }
 
@@ -199,7 +199,7 @@ async fn a_page_missing_from_its_package_is_an_error_not_a_blank_page() {
     for files in store.packages.values_mut() {
         files.remove("html/02-format.html");
     }
-    let response = store.get(&format!("{ZIGBEE}/02-format")).await;
+    let response = store.get(&format!("{SENSOR}/02-format")).await;
     assert_eq!(response.status, StatusCode::INTERNAL_SERVER_ERROR);
 }
 

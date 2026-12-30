@@ -394,7 +394,6 @@ impl<'a, 'r> Reader<'a, 'r> {
         });
         match target {
             Ok(target) => {
-                self.diagnostics.extend(address::site_url_warning(url, &self.place));
                 line.push(Inline::Link { target, children, source: self.place.clone() });
             }
             Err(error) => {

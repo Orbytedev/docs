@@ -27,10 +27,10 @@ Open a shell.
 ## Pick a board
 
 :::tabs
-:::tab Series 2
-Use the Series 2 board file.
-:::tab Series 3
-Use the Series 3 board file.
+:::tab Version 2
+Use the Version 2 board file.
+:::tab Version 3
+Use the Version 3 board file.
 :::
 
 See [the package manager](#package-manager).

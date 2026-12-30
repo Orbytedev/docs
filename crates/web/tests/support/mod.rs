@@ -247,9 +247,9 @@ pub fn config(id: &str, version: &str, title: &str, rest: &str) -> String {
     )
 }
 
-fn zigbee_api() -> Leaf {
+fn sensor_api() -> Leaf {
     Leaf::new(
-        &config("zigbee-api", "9.1.0", "Zigbee API", "primary_docspace: zigbee\n"),
+        &config("sensor-api", "9.1.0", "Sensor API", "primary_docspace: sensor\n"),
         json!([page(
             "network",
             "Network",
@@ -262,19 +262,19 @@ fn zigbee_api() -> Leaf {
     )
 }
 
-fn mesh_guide() -> Leaf {
+fn network_guide() -> Leaf {
     Leaf::new(
-        &config("mesh-guide", "12.0.0", "Mesh guide", "primary_docspace: btmesh\n"),
-        json!([page("networks", "Mesh networks", vec![paragraph("A mesh network.")])]),
+        &config("network-guide", "12.0.0", "Gateway guide", "primary_docspace: gateway\n"),
+        json!([page("networks", "Gateway networks", vec![paragraph("A gateway network.")])]),
     )
 }
 
 pub fn examples_site() -> MemoryStore {
     let mut store = MemoryStore::default();
     store.add_package(Leaf::example("bootloader-guide"));
-    store.add_package(zigbee_api());
-    store.add_package(mesh_guide());
-    for docspace in ["zigbee", "btmesh"] {
+    store.add_package(sensor_api());
+    store.add_package(network_guide());
+    for docspace in ["sensor", "gateway"] {
         let file = examples().join("docspaces").join(docspace).join("docspace.yaml");
         store.release(&std::fs::read_to_string(file).unwrap());
     }

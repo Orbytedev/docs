@@ -55,8 +55,8 @@ fn list(ordered: bool, items: Value) -> Value {
 fn common_text_stays_easy_to_read() {
     for (children, expected) in [
         (
-            json!([text("Call sl_zigbee_init(), then a < b & c.")]),
-            "Call sl_zigbee_init(), then a \\< b & c.",
+            json!([text("Call sensor_init(), then a < b & c.")]),
+            "Call sensor_init(), then a \\< b & c.",
         ),
         (json!([strong(json!([text("Note:")])), text(" x")]), "**Note:** x"),
         (json!([emphasis(json!([code("a")])), text(".")]), "*`a`*."),
@@ -111,8 +111,8 @@ fn blocks_have_their_usual_form() {
         ),
         (json!({ "type": "html", "value": "<hr>" }), "<hr>\n"),
         (
-            json!({ "type": "symbol", "name": "sl_init", "kind": "function", "anchor": "sl_init", "signature": "void sl_init(void)", "chip": "mg24", "children": [paragraph(json!([text("a")]))] }),
-            "### sl_init\n\nChip: mg24\n\n```c\nvoid sl_init(void)\n```\n\na\n",
+            json!({ "type": "symbol", "name": "app_init", "kind": "function", "anchor": "app_init", "signature": "void app_init(void)", "chip": "ex100", "children": [paragraph(json!([text("a")]))] }),
+            "### app_init\n\nChip: ex100\n\n```c\nvoid app_init(void)\n```\n\na\n",
         ),
     ] {
         assert_eq!(write(block), expected);
@@ -359,8 +359,8 @@ fn examples_read_the_same() {
     let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/docleafs");
     for (docleaf, kind, path) in [
         ("bootloader-guide", "markdown", "docs"),
-        ("zigbee-api", "doxygen", "Doxyfile"),
-        ("mesh-guide", "dita", "mesh-guide.ditamap"),
+        ("sensor-api", "doxygen", "Doxyfile"),
+        ("network-guide", "dita", "network-guide.ditamap"),
     ] {
         let root = examples.join(docleaf);
         let docleaf = round_trip::docleaf(docleaf, kind, path);

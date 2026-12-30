@@ -289,7 +289,7 @@ impl Target {
         }
     }
 
-    /// Site path of the target, such as `/zigbee/9.1.0/bootloader-guide/02-format#header`.
+    /// Site path of the target, such as `/sensor/9.1.0/bootloader-guide/02-format#header`.
     pub fn url(&self, page: Option<&PageId>, anchor: Option<&str>) -> String {
         let mut url = match self {
             Self::Docspace { id, version, docleaf: Some(docleaf) } => {

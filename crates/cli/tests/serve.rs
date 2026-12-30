@@ -268,10 +268,10 @@ fn both_example_docspaces_open() {
     let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let server = Server::start(command(&repository, &["examples", "--port", "0"]));
     for path in [
-        "/zigbee/latest/bootloader-guide/",
-        "/zigbee/latest/zigbee-api/",
-        "/btmesh/latest/mesh-guide/",
-        "/btmesh/latest/bootloader-guide/",
+        "/sensor/latest/bootloader-guide/",
+        "/sensor/latest/sensor-api/",
+        "/gateway/latest/network-guide/",
+        "/gateway/latest/bootloader-guide/",
     ] {
         server.page(path);
     }

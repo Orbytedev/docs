@@ -139,14 +139,14 @@
           "type": "link",
           "ref": {
             "kind": "space",
-            "space": "btmesh",
+            "space": "gateway",
             "version": "12.0.0",
-            "leaf": "mesh"
+            "leaf": "gateway"
           },
           "children": [
             {
               "type": "text",
-              "value": "Mesh"
+              "value": "Gateway"
             }
           ],
           "source": {
@@ -164,7 +164,7 @@
             "kind": "sym",
             "leaf": "api",
             "name": "clock_start",
-            "chip": "mg24"
+            "chip": "ex100"
           },
           "children": [
             {
@@ -501,7 +501,7 @@
       "type": "tabs",
       "tabs": [
         {
-          "title": "Series 2",
+          "title": "Version 2",
           "children": [
             {
               "type": "paragraph",
@@ -515,7 +515,7 @@
           ]
         },
         {
-          "title": "Series 3",
+          "title": "Version 3",
           "children": [
             {
               "type": "code",
@@ -532,7 +532,7 @@
       "kind": "function",
       "anchor": "clock_start",
       "signature": "int clock_start(int channel)",
-      "chip": "mg24",
+      "chip": "ex100",
       "children": [
         {
           "type": "paragraph",

@@ -3,7 +3,7 @@
 Call \<start> *before* **any** other `clock_*()` function.\
 Press <kbd>Reset</kbd> ![icon](../../assets/docs/icon.svg) to stop.
 
-See [the header](leaf://guide/02-format#header), [](leaf://guide), [Mesh](space://btmesh@12.0.0/mesh), [`clock_start()`](sym://api/clock_start?chip=mg24) and [a site](https://a.example/?b=1&c=2).
+See [the header](leaf://guide/02-format#header), [](leaf://guide), [Gateway](space://gateway@12.0.0/gateway), [`clock_start()`](sym://api/clock_start?chip=ex100) and [a site](https://a.example/?b=1&c=2).
 
 ## Lists
 
@@ -72,10 +72,10 @@ a < b
 > Text of the note.
 
 ::::tabs
-:::tab Series 2
+:::tab Version 2
 Two
 :::
-:::tab Series 3
+:::tab Version 3
 ```python
 x = "3"
 ```
@@ -84,7 +84,7 @@ x = "3"
 
 ### clock_start
 
-Chip: mg24
+Chip: ex100
 
 ```c
 int clock_start(int channel)

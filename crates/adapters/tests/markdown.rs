@@ -257,12 +257,12 @@ fn tab(title: &str, value: &str) -> Value {
 #[test]
 fn tabs_are_closed_together_or_one_by_one_inside_a_longer_fence() {
     let expected = json!([
-        { "type": "tabs", "tabs": [tab("Series 2", "two"), tab("Series 3", "three"), tab("C", "c")] },
+        { "type": "tabs", "tabs": [tab("Version 2", "two"), tab("Version 3", "three"), tab("C", "c")] },
         paragraph(json!([text("after")])),
     ]);
     let together =
-        ":::tabs\n:::tab Series 2\ntwo\n\n:::tab Series 3\nthree\n:::tab C\nc\n:::\nafter";
-    let one_by_one = "::::tabs\n:::tab Series 2\ntwo\n:::\n\n:::tab Series 3\nthree\n:::\n:::tab C\nc\n:::\n::::\nafter";
+        ":::tabs\n:::tab Version 2\ntwo\n\n:::tab Version 3\nthree\n:::tab C\nc\n:::\nafter";
+    let one_by_one = "::::tabs\n:::tab Version 2\ntwo\n:::\n\n:::tab Version 3\nthree\n:::\n:::tab C\nc\n:::\n::::\nafter";
     assert_eq!(content(together), expected);
     assert_eq!(content(one_by_one), expected);
 }

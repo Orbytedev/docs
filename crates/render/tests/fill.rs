@@ -46,7 +46,7 @@ fn every_address_reaches_the_resolver_unchanged() {
         "sym://a/operator<<",
         "sym://a/operator%2F",
         "leaf://a/b#operator%20bool",
-        "sym://a/b?chip=mg24",
+        "sym://a/b?chip=ex100",
     ];
     let links: Vec<_> = addresses.iter().map(|address| link(address, json!([]))).collect();
     let mut found = Vec::new();
