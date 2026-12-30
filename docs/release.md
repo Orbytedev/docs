@@ -68,8 +68,8 @@ Cách xử lý khi release bị lỗi sẽ bổ sung ở [#22](https://github.co
    (`tools/release/verify-release.sh`). Bước này lỗi thì release đã công khai trong repo, cần xử lý bằng
    tay.
 
-Release hiện chỉ tạo ở repo private này. Repo public để phát hành chờ
-[#19](https://github.com/Orbytedev/docs/issues/19).
+Release được tạo ngay trong repo này. Repo đang public nên ai cũng tải được binary. Việc có dùng repo
+riêng để phát hành hay không còn chờ [#19](https://github.com/Orbytedev/docs/issues/19).
 
 Binary chưa được ký. File tải bằng trình duyệt có thể bị macOS (Gatekeeper) hoặc Windows (SmartScreen)
 cảnh báo hay chặn.
