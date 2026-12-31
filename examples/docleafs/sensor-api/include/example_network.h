@@ -3,8 +3,8 @@
  * @brief Starts and stops the network.
  *
  * Read the [bootloader guide](leaf://bootloader-guide/01-overview) first, then
- * the @leaf{bootloader-guide/02-format#header,image header}. Mesh networks are
- * in the @space{btmesh/mesh-guide/networks,Bluetooth Mesh docs}.
+ * the @leaf{bootloader-guide/02-format#header,image header}. Gateway networks are
+ * in the @space{gateway/network-guide/networks,Gateway docs}.
  * @{
  */
 
@@ -19,7 +19,7 @@ typedef enum {
  *
  * @param[in] channel Radio channel, 11 to 26.
  * @return EXAMPLE_OK, or EXAMPLE_BUSY if it is running.
- * @see example_network_stop, [stop](sym://zigbee-api/example_network_stop)
+ * @see example_network_stop, [stop](sym://sensor-api/example_network_stop)
  */
 example_status_t example_network_start(int channel);
 

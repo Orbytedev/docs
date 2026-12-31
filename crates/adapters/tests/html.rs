@@ -162,10 +162,6 @@ fn html_links_and_images_must_be_checkable() {
             "error docs/p.md:2 \"leaf:b\": write leaf:// with two slashes",
         ),
         ("<img src=\"b.png\">", "error docs/p.md:2 HTML images are not supported"),
-        (
-            "<a href=\"https://docs.silabs.com/zigbee\">x</a>",
-            "warning docs/p.md:2 the link always opens docs.silabs.com, whatever docspace is being read",
-        ),
     ] {
         assert_eq!(body(markdown).problems, [problem], "{markdown}");
     }

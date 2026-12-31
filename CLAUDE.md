@@ -1,6 +1,6 @@
 # SUDS v2
 
-Hệ thống publish docs mới, thay cho docs.silabs.com. CLI `docs` (Rust) đọc Markdown, Doxygen XML và
+Hệ thống publish docs mới. CLI `docs` (Rust) đọc Markdown, Doxygen XML và
 DITA, tạo package theo docleaf, rồi publish theo docspace.
 
 - Thiết kế: https://claude.ai/artifact/XgHRUCPi2eioM9TXXc583v. Nếu code và thiết kế khác nhau, hỏi

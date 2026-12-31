@@ -3,18 +3,18 @@ use suds_model::Lock;
 
 fn lock() -> Value {
     json!({
-        "schema": 1, "id": "zigbee", "version": "9.1.0",
+        "schema": 1, "id": "sensor", "version": "9.1.0",
         "uses": [
-            { "id": "gecko-platform", "version": "6.1.0" },
-            { "id": "bluetooth", "version": "11.1.0" }
+            { "id": "core-platform", "version": "6.1.0" },
+            { "id": "beacon", "version": "11.1.0" }
         ],
         "nav": [
             { "title": "Bootloading", "items": [{ "leaf": "bootloader-guide", "version": "0.2" }] },
-            { "leaf": "zigbee-api", "version": "9.1.0" }
+            { "leaf": "sensor-api", "version": "9.1.0" }
         ],
         "docleafs": {
             "bootloader-guide": { "version": "0.2", "package": "a".repeat(64) },
-            "zigbee-api": { "version": "9.1.0", "package": "b".repeat(64) }
+            "sensor-api": { "version": "9.1.0", "package": "b".repeat(64) }
         }
     })
 }
@@ -23,7 +23,7 @@ fn lock() -> Value {
 fn reads_a_lock_and_keeps_the_order_of_uses() {
     let lock = Lock::from_json(&lock().to_string()).unwrap();
     let ids: Vec<_> = lock.uses.iter().map(|docspace| docspace.id.as_str()).collect();
-    assert_eq!(ids, ["gecko-platform", "bluetooth"]);
+    assert_eq!(ids, ["core-platform", "beacon"]);
 }
 
 #[test]
@@ -35,10 +35,10 @@ fn rejects_a_lock_that_contradicts_itself() {
             json!("0.3"),
             "docleaf bootloader-guide has version 0.2 in `nav` but 0.3 in `docleafs`",
         ),
-        ("/nav/1", json!({ "title": "API", "items": [] }), "docleaf zigbee-api is not in `nav`"),
+        ("/nav/1", json!({ "title": "API", "items": [] }), "docleaf sensor-api is not in `nav`"),
         (
             "/docleafs",
-            json!({ "zigbee-api": { "version": "9.1.0", "package": package } }),
+            json!({ "sensor-api": { "version": "9.1.0", "package": package } }),
             "docleaf bootloader-guide is not in `docleafs`",
         ),
         (
@@ -48,8 +48,8 @@ fn rejects_a_lock_that_contradicts_itself() {
         ),
         (
             "/uses/1",
-            json!({ "id": "gecko-platform", "version": "6.2.0" }),
-            "docspace gecko-platform appears twice in `uses`",
+            json!({ "id": "core-platform", "version": "6.2.0" }),
+            "docspace core-platform appears twice in `uses`",
         ),
     ] {
         let mut lock = lock();

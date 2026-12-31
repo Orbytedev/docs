@@ -96,12 +96,12 @@ mod tests {
 
     #[test]
     fn the_api_example_has_no_broken_links() {
-        assert_eq!(check_example("docleafs/zigbee-api"), Vec::<String>::new());
+        assert_eq!(check_example("docleafs/sensor-api"), Vec::<String>::new());
     }
 
     #[test]
     fn the_guide_example_has_no_broken_links() {
-        assert_eq!(check_example("docleafs/mesh-guide"), Vec::<String>::new());
+        assert_eq!(check_example("docleafs/network-guide"), Vec::<String>::new());
     }
 
     #[test]
@@ -145,24 +145,20 @@ mod tests {
                     place(5)
                 ),
                 format!(
-                    "error: docspace \"zigbe\" does not exist{}\n  help: did you mean \"zigbee\"?",
+                    "error: docspace \"sensr\" does not exist{}\n  help: did you mean \"sensor\"?",
                     place(6)
                 ),
                 format!(
-                    "error: docspace \"zigbee\" has no version 1.0.0{}\n  help: it has 9.1.0",
+                    "error: docspace \"sensor\" has no version 1.0.0{}\n  help: it has 9.1.0",
                     place(7)
                 ),
                 format!(
-                    "error: symbol \"example_network_strat\" does not exist in leaf://zigbee-api{}\n  help: did you mean \"example_network_start\"?",
+                    "error: symbol \"example_network_strat\" does not exist in leaf://sensor-api{}\n  help: did you mean \"example_network_start\"?",
                     place(8)
                 ),
                 format!(
                     "error: \"leaf:bootloader-guide\": write leaf:// with two slashes{}",
                     place(9)
-                ),
-                format!(
-                    "warning: the link always opens docs.silabs.com, whatever docspace is being read{}\n  help: use leaf://bootloader-guide/02-format",
-                    place(10)
                 ),
             ]
         );

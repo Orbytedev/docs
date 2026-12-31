@@ -1,0 +1,9 @@
+schema: 1
+id: network-guide
+version: 12.0.0
+title: Gateway guide
+owner: team-gateway
+primary_docspace: gateway
+sources:
+  - type: dita
+    path: network-guide.ditamap

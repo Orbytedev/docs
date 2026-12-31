@@ -8,14 +8,14 @@ fn valid_addresses_round_trip() {
         "leaf://bootloader-guide#header",
         "leaf://bootloader-guide/02-format",
         "leaf://bootloader-guide/api/clock#header",
-        "space://bluetooth",
-        "space://bluetooth/bootloader-guide",
-        "space://bluetooth/bootloader-guide/02-format#header",
-        "space://bluetooth@11.1.0",
-        "space://bluetooth@11.1.0/bootloader-guide/02-format",
-        "sym://zigbee-api/sl_zigbee_init",
-        "sym://zigbee-api/sl::Radio::init",
-        "sym://platform-api/CMU_ClockEnable?chip=efr32mg24",
+        "space://beacon",
+        "space://beacon/bootloader-guide",
+        "space://beacon/bootloader-guide/02-format#header",
+        "space://beacon@11.1.0",
+        "space://beacon@11.1.0/bootloader-guide/02-format",
+        "sym://sensor-api/sensor_init",
+        "sym://sensor-api/sl::Radio::init",
+        "sym://platform-api/CMU_ClockEnable?chip=ex100",
     ] {
         assert_eq!(parse(address).unwrap().to_string(), address);
     }
@@ -38,7 +38,7 @@ fn a_trailing_slash_means_no_page() {
 
 #[test]
 fn other_links_are_not_internal() {
-    for address in ["./02-format.md#header", "https://docs.silabs.com/", "#header", ""] {
+    for address in ["./02-format.md#header", "https://docs.example.com/", "#header", ""] {
         assert_eq!(parse(address), Err(AddressError::NotInternal), "{address}");
     }
 }
@@ -47,7 +47,7 @@ fn other_links_are_not_internal() {
 fn bad_addresses_say_what_is_wrong() {
     for (address, message) in [
         ("leaf:bootloader-guide", "leaf://"),
-        ("sym:zigbee-api/f", "sym://"),
+        ("sym:sensor-api/f", "sym://"),
         ("leaf://", "id"),
         ("leaf://Bootloader", "lowercase"),
         ("leaf://a/../b", "page"),

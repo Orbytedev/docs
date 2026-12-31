@@ -48,14 +48,14 @@ test("groups with the same titles share the choice, also on other pages", async 
   await page.goto(install);
   await tab(page, 0, "macOS").click();
   await expect(tab(page, 1, "macOS")).toHaveAttribute("aria-selected", "true");
-  await expect(tab(page, 2, "Series 2")).toHaveAttribute("aria-selected", "true");
-  await tab(page, 2, "Series 3").click();
+  await expect(tab(page, 2, "Version 2")).toHaveAttribute("aria-selected", "true");
+  await tab(page, 2, "Version 3").click();
   await expect(tab(page, 0, "macOS")).toHaveAttribute("aria-selected", "true");
 
   await page.goto(flash);
   await expect(tab(page, 0, "macOS")).toHaveAttribute("aria-selected", "true");
   await page.goto(install);
-  await expect(tab(page, 2, "Series 3")).toHaveAttribute("aria-selected", "true");
+  await expect(tab(page, 2, "Version 3")).toHaveAttribute("aria-selected", "true");
 });
 
 test("a link to a heading inside a tab opens that tab", async ({ page }) => {

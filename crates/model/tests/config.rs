@@ -4,9 +4,9 @@ const DOCLEAF: &str = r#"
 schema: 1
 id: bootloader-guide
 version: "0.2"
-title: Gecko Bootloader User's Guide
+title: Bootloader User's Guide
 owner: team-bootloader
-primary_docspace: zigbee
+primary_docspace: sensor
 sources:
   - type: markdown
     path: docs/
@@ -14,18 +14,18 @@ sources:
 
 const DOCSPACE: &str = r#"
 schema: 1
-id: zigbee
+id: sensor
 version: 9.1.0
-owner: team-zigbee
+owner: team-sensor
 uses:
-  gecko-platform: 6.1.0
-  bluetooth: 11.1.0
+  core-platform: 6.1.0
+  beacon: 11.1.0
 nav:
   - title: Bootloading
     items:
       - leaf: bootloader-guide
         version: "0.2"
-  - leaf: zigbee-api
+  - leaf: sensor-api
     version: 9.1.0
 "#;
 
@@ -55,11 +55,11 @@ fn rejects_bad_docleaf_yaml() {
 fn docleaf_has_a_chip_only_when_every_source_has_the_same_one() {
     for (chips, expected) in [
         (vec![None], None),
-        (vec![Some("efr32mg24")], Some("efr32mg24")),
-        (vec![Some("efr32mg24"), Some("efr32mg24")], Some("efr32mg24")),
-        (vec![Some("efr32mg24"), Some("efr32mg26")], None),
-        (vec![Some("efr32mg24"), None], None),
-        (vec![None, Some("efr32mg24")], None),
+        (vec![Some("ex100")], Some("ex100")),
+        (vec![Some("ex100"), Some("ex100")], Some("ex100")),
+        (vec![Some("ex100"), Some("ex200")], None),
+        (vec![Some("ex100"), None], None),
+        (vec![None, Some("ex100")], None),
     ] {
         let (head, _) = DOCLEAF.split_once("  - type").unwrap();
         let mut text = head.to_owned();
@@ -91,7 +91,7 @@ fn unquoted_version_keeps_trailing_zero() {
 fn uses_keeps_written_order() {
     let docspace = Docspace::from_yaml(DOCSPACE).unwrap();
     let ids: Vec<_> = docspace.uses.keys().map(Id::as_str).collect();
-    assert_eq!(ids, ["gecko-platform", "bluetooth"]);
+    assert_eq!(ids, ["core-platform", "beacon"]);
 }
 
 #[test]
@@ -99,7 +99,7 @@ fn collects_docleafs_at_any_depth() {
     let docspace = Docspace::from_yaml(DOCSPACE).unwrap();
     let docleafs = docspace.docleafs().unwrap();
     let ids: Vec<_> = docleafs.keys().map(Id::as_str).collect();
-    assert_eq!(ids, ["bootloader-guide", "zigbee-api"]);
+    assert_eq!(ids, ["bootloader-guide", "sensor-api"]);
 }
 
 #[test]
@@ -129,8 +129,8 @@ fn versions_reject_the_latest_alias() {
 fn page_ids_start_with_the_chip_only_when_there_are_several_chips() {
     for (chips, prefixes) in [
         (vec![None], vec![None]),
-        (vec![Some("mg24"), Some("mg24"), None], vec![None, None, None]),
-        (vec![Some("mg24"), None, Some("mg26")], vec![Some("mg24"), None, Some("mg26")]),
+        (vec![Some("ex100"), Some("ex100"), None], vec![None, None, None]),
+        (vec![Some("ex100"), None, Some("ex200")], vec![Some("ex100"), None, Some("ex200")]),
     ] {
         let sources: String = chips
             .iter()
@@ -158,9 +158,9 @@ fn symbols_are_shared_when_a_link_can_find_them_in_two_sources() {
         (vec![("doxygen", None)], vec![false]),
         (vec![("doxygen", None), ("markdown", None)], vec![false, false]),
         (vec![("doxygen", None), ("doxygen", None)], vec![true, true]),
-        (vec![("doxygen", Some("mg24")), ("doxygen", None)], vec![false, true]),
-        (vec![("doxygen", Some("mg24")), ("doxygen", Some("mg26"))], vec![false, false]),
-        (vec![("doxygen", Some("mg24")), ("doxygen", Some("mg24"))], vec![true, true]),
+        (vec![("doxygen", Some("ex100")), ("doxygen", None)], vec![false, true]),
+        (vec![("doxygen", Some("ex100")), ("doxygen", Some("ex200"))], vec![false, false]),
+        (vec![("doxygen", Some("ex100")), ("doxygen", Some("ex100"))], vec![true, true]),
     ] {
         let list: String = sources
             .iter()
