@@ -96,8 +96,8 @@ fn problems_that_depend_on_the_docspace_name_it() {
         ("b/docleaf.yaml", &docleaf("other", "")),
         ("b/docs/p.md", "# P\n"),
         ("s/gateway/docspace.yaml", &docspace("gateway", "{}", &["guide"])),
-        ("s/matter/docspace.yaml", &docspace("matter", "{}", &["guide"])),
-        ("s/openthread/docspace.yaml", &docspace("openthread", "{ sensor: '2.0' }", &["guide"])),
+        ("s/monitor/docspace.yaml", &docspace("monitor", "{}", &["guide"])),
+        ("s/relay/docspace.yaml", &docspace("relay", "{ sensor: '2.0' }", &["guide"])),
         ("s/sensor/docspace.yaml", &docspace("sensor", "{}", &["guide", "other"])),
     ];
     let not_found = |name: &str| {
@@ -116,7 +116,7 @@ fn problems_that_depend_on_the_docspace_name_it() {
         &run,
         1,
         &format!(
-            "error: {other} (when read in gateway and matter)\n  --> a/docs/p.md:3\n  {help}\n{nothing}"
+            "error: {other} (when read in gateway and monitor)\n  --> a/docs/p.md:3\n  {help}\n{nothing}"
         ),
         "Checked 1 docleaf: 2 errors, 0 warnings\n",
     );
@@ -164,7 +164,7 @@ fn problems_in_the_yaml_files_are_all_reported() {
     let run = check(
         &[
             ("a/docleaf.yaml", &docleaf("guide", "aliases: { old: missing }\n")),
-            ("a/docs/p.md", "# P\n\n[a](leaf://other)\n[b](space://matter)\n"),
+            ("a/docs/p.md", "# P\n\n[a](leaf://other)\n[b](space://monitor)\n"),
             ("b/docleaf.yaml", &docleaf("guide", "")),
             ("b/docs/p.md", "# P\n\n[a](missing.md)\n"),
             (
@@ -173,7 +173,7 @@ fn problems_in_the_yaml_files_are_all_reported() {
             ),
             (
                 "y/docspace.yaml",
-                &docspace("thread", "{ matter: '2.0', sensor: '1.0' }", &["guide", "gone"]),
+                &docspace("valve", "{ monitor: '2.0', sensor: '1.0' }", &["guide", "gone"]),
             ),
             ("z1/docspace.yaml", &docspace("sensor", "{}", &["guide"]).replace("1.0", "0.9")),
             ("z2/docspace.yaml", &docspace("sensor", "{}", &["guide"])),
@@ -185,16 +185,16 @@ fn problems_in_the_yaml_files_are_all_reported() {
         1,
         "error: docleaf id \"guide\" is already used by a/docleaf.yaml\n  --> b/docleaf.yaml\n\
          error: the docleaf has no sources\n  --> c/docleaf.yaml\n\
-         error: docspace \"matter\" in uses was not found in \".\"\n  --> y/docspace.yaml\n\
+         error: docspace \"monitor\" in uses was not found in \".\"\n  --> y/docspace.yaml\n\
          error: uses has docspace \"sensor\" 1.0, but z1/docspace.yaml is version 2.0\n  --> y/docspace.yaml\n\
          error: docleaf \"gone\" in the menu was not found in \".\"\n  --> y/docspace.yaml\n\
          error: the menu has docleaf \"guide\" 0.9, but a/docleaf.yaml is version 1.0\n  --> z1/docspace.yaml\n\
          error: docspace id \"sensor\" is already used by z1/docspace.yaml\n  --> z2/docspace.yaml\n\
          error: alias old points to missing, which does not exist\n  --> a/docleaf.yaml\n\
-         error: cannot check leaf://other: the uses in y/docspace.yaml have errors (when read in thread)\n  --> a/docs/p.md:3\n  help: fix the errors in y/docspace.yaml first\n\
+         error: cannot check leaf://other: the uses in y/docspace.yaml have errors (when read in valve)\n  --> a/docs/p.md:3\n  help: fix the errors in y/docspace.yaml first\n\
          error: docleaf \"other\" is not in the docspace being read, in its uses or in a primary docspace (when read in sensor)\n  --> a/docs/p.md:3\n  help: docleafs and docspaces are looked up in \".\", use --root to choose another directory\n\
-         error: cannot check space://matter: the uses in y/docspace.yaml have errors (when read in thread)\n  --> a/docs/p.md:4\n  help: fix the errors in y/docspace.yaml first\n\
-         error: docspace \"matter\" does not exist (when read in sensor)\n  --> a/docs/p.md:4\n  help: docleafs and docspaces are looked up in \".\", use --root to choose another directory\n\
+         error: cannot check space://monitor: the uses in y/docspace.yaml have errors (when read in valve)\n  --> a/docs/p.md:4\n  help: fix the errors in y/docspace.yaml first\n\
+         error: docspace \"monitor\" does not exist (when read in sensor)\n  --> a/docs/p.md:4\n  help: docleafs and docspaces are looked up in \".\", use --root to choose another directory\n\
          error: page \"missing\" does not exist in leaf://guide\n  --> b/docs/p.md:3\n",
         "Checked 2 docleafs: 13 errors, 0 warnings\n",
     );
@@ -206,7 +206,7 @@ fn primary_docspace_that_does_not_exist_is_named() {
         &[
             ("a/docleaf.yaml", &docleaf("guide", "")),
             ("a/docs/p.md", "# P\n\n[a](leaf://other)\n"),
-            ("b/docleaf.yaml", &docleaf("other", "primary_docspace: matter\n")),
+            ("b/docleaf.yaml", &docleaf("other", "primary_docspace: monitor\n")),
             ("b/docs/p.md", "# P\n"),
         ],
         &["a"],
@@ -214,7 +214,7 @@ fn primary_docspace_that_does_not_exist_is_named() {
     assert_run(
         &run,
         1,
-        "error: docleaf \"other\" has the primary docspace \"matter\", which does not exist\n  --> a/docs/p.md:3\n  help: docleafs and docspaces are looked up in \".\", use --root to choose another directory\n",
+        "error: docleaf \"other\" has the primary docspace \"monitor\", which does not exist\n  --> a/docs/p.md:3\n  help: docleafs and docspaces are looked up in \".\", use --root to choose another directory\n",
         "Checked 1 docleaf: 1 error, 0 warnings\n",
     );
 }
@@ -322,10 +322,13 @@ fn yaml_files_with_errors_are_not_called_missing() {
     let run = check(
         &[
             ("a/docleaf.yaml", &docleaf("guide", "")),
-            ("a/docs/p.md", "# P\n\n[a](leaf://other/p)\n[b](leaf://alone)\n[c](space://matter)\n"),
+            (
+                "a/docs/p.md",
+                "# P\n\n[a](leaf://other/p)\n[b](leaf://alone)\n[c](space://monitor)\n",
+            ),
             ("b/docleaf.yaml", &docleaf("other", "extra: 1\n")),
             ("c/docleaf.yaml", &docleaf("alone", "extra: 1\n")),
-            ("s/docspace.yaml", &docspace("matter", "{}", &["guide"]).replace("owner", "extra")),
+            ("s/docspace.yaml", &docspace("monitor", "{}", &["guide"]).replace("owner", "extra")),
             ("t/docspace.yaml", &docspace("sensor", "{}", &["guide", "other"])),
         ],
         &["a"],
@@ -341,7 +344,7 @@ fn yaml_files_with_errors_are_not_called_missing() {
         [
             expected("leaf://other/p", "docleaf", "other", 3, "b/docleaf.yaml"),
             expected("leaf://alone", "docleaf", "alone", 4, "c/docleaf.yaml"),
-            expected("space://matter", "docspace", "matter", 5, "s/docspace.yaml"),
+            expected("space://monitor", "docspace", "monitor", 5, "s/docspace.yaml"),
         ]
     );
     assert!(!run.stderr.contains("not found"), "{}", run.stderr);
@@ -368,7 +371,7 @@ fn names_that_differ_only_in_case_say_which_docleaf() {
 #[test]
 fn primary_docspace_that_cannot_be_confirmed_is_a_warning() {
     let files = [
-        ("a/docleaf.yaml", &*docleaf("guide", "primary_docspace: matter\n")),
+        ("a/docleaf.yaml", &*docleaf("guide", "primary_docspace: monitor\n")),
         ("a/docs/p.md", "# P\n"),
         ("b/docleaf.yaml", &docleaf("other", "primary_docspace: sensor\n")),
         ("b/docs/p.md", "# P\n"),
@@ -379,7 +382,7 @@ fn primary_docspace_that_cannot_be_confirmed_is_a_warning() {
     assert_run(
         &check(&files, &[]),
         0,
-        "warning: primary docspace \"matter\" was not found in \".\"\n  --> a/docleaf.yaml\n\
+        "warning: primary docspace \"monitor\" was not found in \".\"\n  --> a/docleaf.yaml\n\
          warning: primary docspace \"sensor\" does not contain this docleaf\n  --> b/docleaf.yaml\n",
         "Checked 3 docleafs: 0 errors, 2 warnings\n",
     );

@@ -39,7 +39,7 @@ fn catalog() -> Catalog {
         docspace("beacon", "12.0.0", &[], &["beacon-api", "radio-guide"]),
         docspace("platform", "6.0", &[], &["clock-api", "radio-guide"]),
         docspace("platform", "7.0", &[], &["bootloader-guide", "clock-api", "radio-guide"]),
-        docspace("openthread", "3.0", &[("platform", "5.0")], &["thread-guide"]),
+        docspace("relay", "3.0", &[("platform", "5.0")], &["relay-guide"]),
     ] {
         catalog.add_docspace(&docspace).unwrap();
     }
@@ -48,7 +48,7 @@ fn catalog() -> Catalog {
         ("gateway", "12.0.0"),
         ("beacon", "12.0.0"),
         ("platform", "7.0"),
-        ("openthread", "3.0"),
+        ("relay", "3.0"),
     ] {
         catalog.set_latest(&id(name), &version(latest)).unwrap();
     }
@@ -57,7 +57,7 @@ fn catalog() -> Catalog {
         ("clock-api", "platform"),
         ("network-guide", "gateway"),
         ("moved-guide", "platform"),
-        ("unreleased-guide", "matter"),
+        ("unreleased-guide", "monitor"),
     ] {
         catalog.set_primary(id(docleaf), id(docspace));
     }
@@ -130,8 +130,8 @@ fn reports_links_without_a_target() {
         (ALONE, "leaf://nothing", not_found("nothing")),
         (ALONE, "leaf://radio-guide", not_found("radio-guide")),
         (SENSOR, "leaf://moved-guide", not_found("moved-guide")),
-        (SENSOR, "leaf://unreleased-guide", ResolveError::DocspaceNotFound(id("matter"))),
-        (SENSOR, "space://matter", ResolveError::DocspaceNotFound(id("matter"))),
+        (SENSOR, "leaf://unreleased-guide", ResolveError::DocspaceNotFound(id("monitor"))),
+        (SENSOR, "space://monitor", ResolveError::DocspaceNotFound(id("monitor"))),
         (
             SENSOR,
             "space://beacon@1.0",
@@ -152,7 +152,7 @@ fn reports_links_without_a_target() {
 
 #[test]
 fn an_unpublished_version_in_uses_is_an_error() {
-    let reader = ("openthread", "3.0", "thread-guide");
+    let reader = ("relay", "3.0", "relay-guide");
     let missing =
         ResolveError::VersionNotFound { docspace: id("platform"), version: version("5.0") };
     assert_eq!(open(reader, "leaf://clock-api"), Err(missing));
@@ -197,7 +197,7 @@ fn suggests_names_that_the_reader_can_open() {
         (SENSOR, "leaf://moved-gide", None),
         (SENSOR, "leaf://nothing", None),
         (SENSOR, "space://sensr", Some("did you mean \"sensor\"?")),
-        (SENSOR, "space://matter", None),
+        (SENSOR, "space://monitor", None),
         (SENSOR, "space://platform/clok-api", Some("did you mean \"clock-api\"?")),
         (SENSOR, "space://sensor@1.0", Some("it has 9.1.0 and 9.2.0")),
         (SENSOR, "space://sensr@9.1.0", Some("did you mean \"sensor\"?")),
@@ -215,8 +215,8 @@ fn errors_name_what_is_missing() {
             "leaf://nothing",
             "docleaf \"nothing\" is not in the docspace being read, in its uses or in a primary docspace",
         ),
-        ("space://matter", "docspace \"matter\" does not exist"),
-        ("space://matter@1.0", "docspace \"matter\" does not exist"),
+        ("space://monitor", "docspace \"monitor\" does not exist"),
+        ("space://monitor@1.0", "docspace \"monitor\" does not exist"),
         ("space://sensor@1.0", "docspace \"sensor\" has no version 1.0"),
         ("space://sensor/clock-api", "docspace \"sensor\" does not contain docleaf \"clock-api\""),
     ] {
