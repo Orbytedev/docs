@@ -94,6 +94,7 @@ jobs:
     # Let the initial task tell us to not run (currently very blunt)
     needs:
       - plan
+      - custom-release-gate
     if: ${{ fromJson(needs.plan.outputs.val).ci.github.artifacts_matrix.include != null && (needs.plan.outputs.publishing == 'true' || fromJson(needs.plan.outputs.val).ci.github.pr_run_mode == 'upload') }}
     strategy:
       fail-fast: false
@@ -146,10 +147,6 @@ jobs:
           # Actually do builds and make zips and whatnot
           dist build ${{ needs.plan.outputs.tag-flag }} --print=linkage --output-format=json ${{ matrix.dist_args }} > dist-manifest.json
           echo "dist ran successfully"
-      - name: Trial run of the built binary
-        shell: bash
-        run: |
-          tools/release/verify-release.sh target/distrib ${{ join(matrix.targets, ' ') }} 0.0.0 tools/release/fixtures/smoke
       - id: cargo-dist
         name: Post-build
         # We force bash here just because github makes it really hard to get values up
