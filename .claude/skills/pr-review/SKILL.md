@@ -24,10 +24,13 @@ merge-base, overlap, and merge risk — not to re-read all of main.
    reading code. Never review inside the primary/dirty checkout.
 2. **Always** auto-select mode A/B/C unless the user forces a mode.
 3. **Core checklist always runs.** Lenses run when triggered.
-4. **Ignore formatting and style.** No nits.
+4. **Ignore formatting and style.** No nits. Exception: a PR that changes the
+   formatter, linter, comment checker, CI lint commands or contributor
+   instructions changes policy, so review that change.
 5. **Default findings = approval-blocking only** (`severity: blocker`).
-   Include `should-fix` only when the user asks (`full` / `verbose` /
-   `include should-fix`).
+   Include `should-fix` only when the user asks (`verbose` /
+   `include should-fix`). `full` / `delta` is the review range and does not
+   change the finding level.
 6. **Read-only** on git history/code: no commit/push/approve/merge unless asked.
 7. **Always publish** the review body to the PR as the **GitHub App bot** when
    the review finishes successfully, unless the user says `local only` or
@@ -36,6 +39,8 @@ merge-base, overlap, and merge risk — not to re-read all of main.
    finish the local report, print the full markdown body, and state that publish
    failed (missing `GITHUB_APP_*`) — do not silently skip mentioning it.
 8. If worktree setup fails, **stop** — do not fall back to the primary tree.
+   A reused review worktree with local changes counts as a failed setup: report
+   them and let the user decide. Never discard them.
 9. Leave the review worktree in place. Cleanup only when asked.
 10. Use only **portable tools**: `git`, `gh`/curl, shell. No product-specific
     MCP required for review or publish.
@@ -81,7 +86,16 @@ STATE_FILE="${STATE_DIR}/$(git -C "${REPO}" remote get-url origin 2>/dev/null | 
 git fetch origin "${BASE}" "+pull/${PR}/head:refs/reviews/pr-${PR}" \
   || die "fetch failed"
 
+# This file is loaded from the current checkout: it must match the base branch.
+SKILL=".claude/skills/pr-review/SKILL.md"
+if BASE_SKILL="$(git rev-parse -q --verify "origin/${BASE}:${SKILL}")"; then
+  [ "$(git -C "${REPO}" hash-object "${SKILL}")" = "${BASE_SKILL}" ] \
+    || die "${SKILL} differs from origin/${BASE}; check out an up-to-date ${BASE} and start the review again"
+fi
+
 if git -C "${REPO}" worktree list --porcelain | grep -Fxq "worktree ${WT}"; then
+  CHANGES="$(git -C "${WT}" status --porcelain)" || die "cannot read ${WT}"
+  [ -z "${CHANGES}" ] || die "${WT} has local changes: ${CHANGES}"
   git -C "${WT}" checkout --detach "refs/reviews/pr-${PR}" || die "checkout failed in ${WT}"
 else
   mkdir -p "$(dirname "${WT}")"
@@ -249,7 +263,8 @@ git -C "${REPO}" update-ref -d "refs/reviews/pr-${PR}" 2>/dev/null || true
 | **C** Merge-readiness | B + conflict probe vs `origin/<base>` + CI if readable + ops/rollback |
 
 Hot-path paths: auth, permissions, migrations/schema, public API/SDK,
-CI/workflows, lockfiles, crypto/secrets, payment/billing, tenant/org scoping.
+CI/workflows, lockfiles, crypto/secrets, payment/billing, tenant/org scoping,
+and any area named in [Project rules](#project-rules).
 
 ### Decision tree (first match wins)
 
@@ -357,7 +372,36 @@ Do not run PR code, build scripts, generators, tests, or package lifecycle hooks
 4. **Performance**
 5. **Backward compatibility**
 
-Ignore formatting/style. Mode **C**: also flags, deploy order, rollback.
+Ignore formatting/style (see hard rule 4). Mode **C**: also flags, deploy order,
+rollback.
+
+### Project rules
+
+If the repository has them, read `CLAUDE.md` and `docs/release.md` **from the
+base branch**, so that a PR cannot rewrite the rules it is reviewed against:
+
+```bash
+. "<CTX>"; cd "${WT}"
+for f in CLAUDE.md docs/release.md; do
+  ! git cat-file -e "origin/${BASE}:${f}" 2>/dev/null || git show "origin/${BASE}:${f}"
+done
+```
+
+Check the diff against them. A rule broken by the PR is a finding; cite the rule.
+If the PR edits these files, review the edit as part of the diff.
+
+In the SUDS repository, also check what the diff touches:
+
+| Area | Check |
+|------|-------|
+| Package build and serialization | Two builds give identical bytes; no build time or absolute path; file lists sorted |
+| `crates/model`, `schemas/` | Schemas regenerated, not hand-edited; incompatible change noted in `CHANGELOG.md` |
+| Links | Parsing and target choice stay in `crates/link`; lookup order unchanged or covered by its test tables |
+| `crates/adapters` | Unknown blocks and broken links fail; Doxygen `@ref` warnings and DITA `<xref>` without `href` are errors |
+| Published docspaces | A new docleaf version does not change them without the owning team's approval |
+| CLI and CI | Unfinished or failed commands exit non-zero; docs checks on fork PRs need no secret |
+| `ui/`, `crates/web/assets` | Committed assets match their source |
+| Behaviour change | Has a line under `Unreleased` in `CHANGELOG.md` |
 
 On **delta**: prioritize “were prior blockers fixed?” then new blockers in RANGE.
 
@@ -407,7 +451,7 @@ APPROVE | REQUEST_CHANGES | COMMENT_ONLY — one sentence why.
 - <status> — <blocker> — author said: … — checked: … 
 
 ### Should-fix
-<!-- only if full/verbose -->
+<!-- only if verbose / include should-fix -->
 
 ## Refactor / Security / Business rules / Staff read
 <!-- if lens ran -->
@@ -467,18 +511,14 @@ APPROVE | REQUEST_CHANGES | COMMENT_ONLY — one sentence why.
 
 ### Map verdict → GitHub review event
 
-| Verdict | `event` |
-|---------|---------|
-| `REQUEST_CHANGES` | `REQUEST_CHANGES` |
-| `APPROVE` | `APPROVE` (only if you intentionally approve as the bot; otherwise use `COMMENT`) |
-| `COMMENT_ONLY` | `COMMENT` |
+The `event` is **always `COMMENT`**, whatever the verdict, so the human keeps
+merge control. Put the verdict in the body. Use another event only when the user
+asks for it:
 
-Default safely: use `COMMENT` unless the user asked the bot to formally
-approve/request-changes. Prefer `COMMENT` for iterative loops so the human
-retains merge control; put the verdict clearly in the body.
-
-Recommended for this workflow loop: **always `COMMENT`** unless user says
-`bot request changes` or `bot approve`.
+| User says | `event` |
+|-----------|---------|
+| `bot request changes` | `REQUEST_CHANGES` |
+| `bot approve` | `APPROVE` |
 
 ```bash
 . "<CTX>"

@@ -23,7 +23,7 @@ enum Command {
     Build {
         /// Directory that holds docleaf.yaml
         docleaf: PathBuf,
-        /// Where to write the package, as <OUT>/<id>/<version>
+        /// Where to write the package, as OUT/ID/VERSION
         #[arg(long, default_value = "dist")]
         out: PathBuf,
     },

@@ -14,12 +14,18 @@ cargo test --workspace --locked
 cargo test -p suds-link --test resolve        # một file test
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo fmt --all
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
+cargo deny --all-features --locked check       # advisory, license, source; cần cài cargo-deny
 cargo run --locked -p no-comments              # tìm comment không được phép
 cargo run --locked -p suds-release -- check    # version và CHANGELOG.md khớp nhau
 UPDATE_SCHEMAS=1 cargo test -p suds-model --test schemas schemas_match   # sinh lại schemas/
 ```
 
-CI chạy `fmt --check`, `no-comments`, `clippy` và `test`. Chạy cả bốn trước khi push.
+CI chạy `fmt --check`, `no-comments`, `clippy`, `doc`, `test` và `cargo deny`. Chạy `fmt --check`,
+`no-comments`, `clippy`, `doc` và `test` trước khi push; đổi dependency thì chạy thêm `cargo deny`.
+
+Riêng bước test, ở local chỉ cần `cargo test --workspace --locked`. Chạy test khi đã chặn mạng là bước
+riêng của CI, cách chạy giống CI ở `README.md`.
 
 PR đổi hành vi thì thêm một dòng vào mục `Unreleased` của `CHANGELOG.md`. Version và cách ra bản mới ở
 `docs/release.md`.
