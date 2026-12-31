@@ -155,13 +155,13 @@ mod tests {
     fn symbols_are_listed_with_their_page_and_anchor() {
         let index = index(json!([{
             "type": "symbol", "name": "clock_on", "kind": "function", "anchor": "clock-on",
-            "signature": "void clock_on(void)", "chip": "efr32mg24", "children": [paragraph(1)]
+            "signature": "void clock_on(void)", "chip": "ex100", "children": [paragraph(1)]
         }]));
         assert_eq!(
             serde_json::to_value(&index.symbols.symbols).unwrap(),
             json!([{
                 "name": "clock_on", "kind": "function", "signature": "void clock_on(void)",
-                "page": "clock", "anchor": "clock-on", "chip": "efr32mg24"
+                "page": "clock", "anchor": "clock-on", "chip": "ex100"
             }])
         );
         assert_eq!(
@@ -173,7 +173,7 @@ mod tests {
                 ] }],
                 "symbols": [{
                     "name": "clock_on", "kind": "function", "page": "clock",
-                    "anchor": "clock-on", "chip": "efr32mg24"
+                    "anchor": "clock-on", "chip": "ex100"
                 }]
             })
         );

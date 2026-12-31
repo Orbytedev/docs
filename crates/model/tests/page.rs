@@ -51,8 +51,8 @@ fn addresses_are_written_in_full() {
             "space://s@1.0/a/p#x",
         ),
         (
-            Ref::Sym { leaf: id("a"), name: "f".into(), chip: Some(id("efr32mg24")) },
-            "sym://a/f?chip=efr32mg24",
+            Ref::Sym { leaf: id("a"), name: "f".into(), chip: Some(id("ex100")) },
+            "sym://a/f?chip=ex100",
         ),
         (Ref::External { url: "https://example.com/".into() }, "https://example.com/"),
     ];

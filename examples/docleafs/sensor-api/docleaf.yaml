@@ -1,0 +1,9 @@
+schema: 1
+id: sensor-api
+version: 9.1.0
+title: Sensor API
+owner: team-sensor
+primary_docspace: sensor
+sources:
+  - type: doxygen
+    path: Doxyfile

@@ -37,28 +37,28 @@ fn relative_paths_become_pages_of_the_same_docleaf() {
 #[test]
 fn chip_goes_before_page_ids_and_relative_links_but_not_full_addresses() {
     let dir = support::docleaf(&[
-        ("mg24/p.md", b"# T\n\n[a](sub/q.md#x) [b](#t) [c](leaf://guide/q) ![](i.png)"),
-        ("mg24/sub/q.md", b"# Q"),
-        ("mg24/i.png", b""),
+        ("ex100/p.md", b"# T\n\n[a](sub/q.md#x) [b](#t) [c](leaf://guide/q) ![](i.png)"),
+        ("ex100/sub/q.md", b"# Q"),
+        ("ex100/i.png", b""),
     ]);
     let source = |chip| {
         let chip = Some(Id::new(chip).unwrap());
-        Source { kind: SourceKind::Markdown, path: "mg24".into(), chip }
+        Source { kind: SourceKind::Markdown, path: "ex100".into(), chip }
     };
-    let docleaf = support::with_sources("guide", &[source("efr32mg24"), source("efr32mg26")]);
-    let source = source("efr32mg24");
+    let docleaf = support::with_sources("guide", &[source("ex100"), source("ex200")]);
+    let source = source("ex100");
     let adapted = adapt(dir.path(), &docleaf, &source);
     assert_eq!(problems(&adapted), Vec::<String>::new());
     let ids: Vec<_> = adapted.pages.iter().map(|page| page.id.as_str()).collect();
-    assert_eq!(ids, ["efr32mg24/p", "efr32mg24/sub/q"]);
+    assert_eq!(ids, ["ex100/p", "ex100/sub/q"]);
     let nav: Vec<_> = adapted.nav.items.iter().map(|item| item.page.as_str()).collect();
     assert_eq!(nav, ids);
     let content = serde_json::to_value(&adapted.pages[0].content).unwrap();
     let inlines = content[1]["children"].as_array().unwrap();
     let pages: Vec<_> =
         inlines.iter().filter_map(|inline| inline["ref"]["page"].as_str()).collect();
-    assert_eq!(pages, ["efr32mg24/sub/q", "efr32mg24/p", "q"]);
-    assert_eq!(adapted.assets[0].path, "mg24/i.png");
+    assert_eq!(pages, ["ex100/sub/q", "ex100/p", "q"]);
+    assert_eq!(adapted.assets[0].path, "ex100/i.png");
 }
 
 #[test]
@@ -68,10 +68,10 @@ fn addresses_and_external_urls() {
             "leaf://boot/02#a",
             json!({ "kind": "leaf", "leaf": "boot", "page": "02", "anchor": "a" }),
         ),
-        ("space://zigbee@9.1.0", json!({ "kind": "space", "space": "zigbee", "version": "9.1.0" })),
+        ("space://sensor@9.1.0", json!({ "kind": "space", "space": "sensor", "version": "9.1.0" })),
         (
-            "sym://api/f?chip=mg24",
-            json!({ "kind": "sym", "leaf": "api", "name": "f", "chip": "mg24" }),
+            "sym://api/f?chip=ex100",
+            json!({ "kind": "sym", "leaf": "api", "name": "f", "chip": "ex100" }),
         ),
         (
             "https://example.com/a.md?b#c",
@@ -158,24 +158,11 @@ fn link_title_is_a_warning() {
 }
 
 #[test]
-fn hard_coded_site_url_is_a_warning_with_an_address() {
-    let body = body("[x](https://docs.silabs.com/zigbee/9.1.0/boot/02-format#header)");
-    assert_eq!(
-        body.problems,
-        [
-            "warning docs/p.md:2 the link always opens docs.silabs.com, whatever docspace is being read"
-        ]
-    );
-    assert_eq!(body.suggestions, [Some("use leaf://boot/02-format#header".to_owned())]);
-    assert_eq!(body.content[0]["children"][0]["ref"]["kind"], "external");
-}
-
-#[test]
 fn broken_example_reports_what_can_be_seen_without_other_docleafs() {
     let markdown = include_bytes!("../../../examples/broken/markdown/docs/index.md");
     let adapted = read(&[("docs/index.md", markdown)]);
     let lines: Vec<_> = adapted.diagnostics.iter().map(|d| d.source.line).collect();
-    assert_eq!(lines, [9, 10]);
+    assert_eq!(lines, [9]);
 }
 
 #[test]

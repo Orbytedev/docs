@@ -211,11 +211,11 @@ fn topics_can_be_outside_the_directory_of_the_map() {
         ("topics/i.png", b"png"),
         ("maps/b.dita", concept("b", "").as_bytes()),
     ]);
-    let adapted = read_source(dir.path(), "maps/guide.ditamap", Some("mg24"));
+    let adapted = read_source(dir.path(), "maps/guide.ditamap", Some("ex100"));
     assert_eq!(problems(&adapted), NO_PROBLEMS);
     let ids: Vec<_> = adapted.pages.iter().map(|page| page.id.as_str()).collect();
-    assert_eq!(ids, ["mg24/topics/a", "mg24/b"]);
-    assert_eq!(links(&blocks(&adapted, "mg24/topics/a"))[0].0, "leaf://guide/mg24/b");
+    assert_eq!(ids, ["ex100/topics/a", "ex100/b"]);
+    assert_eq!(links(&blocks(&adapted, "ex100/topics/a"))[0].0, "leaf://guide/ex100/b");
     assert_eq!(adapted.assets.len(), 1);
     assert_eq!(adapted.assets[0].path, "topics/i.png");
 }
@@ -441,7 +441,7 @@ fn reused_content_keeps_the_place_where_it_was_written() {
             "guide.ditamap",
             &map("<topicref href=\"a.dita\"/>
 <keydef keys=\"shared\" href=\"sub/shared.dita\" processing-role=\"resource-only\"/>
-<keydef keys=\"product\"><topicmeta><keywords><keyword>Mesh</keyword></keywords></topicmeta></keydef>"),
+<keydef keys=\"product\"><topicmeta><keywords><keyword>Gateway</keyword></keywords></topicmeta></keydef>"),
         ),
         (
             "a.dita",
@@ -467,7 +467,7 @@ fn reused_content_keeps_the_place_where_it_was_written() {
     assert_eq!(
         blocks[0],
         paragraph(json!([
-            text("Mesh "),
+            text("Gateway "),
             { "type": "link", "ref": target, "children": [text("boot")], "source": source },
             text(" "),
             { "type": "image", "src": "sub/i.png", "alt": "" },
@@ -503,9 +503,9 @@ fn links_open_pages_headings_and_addresses() {
 <p><xref keyref=\"named\"/></p>
 <p><xref keyref=\"plain\"/></p>
 <p><xref
-  href=\"sym://api/f?chip=mg24\"
+  href=\"sym://api/f?chip=ex100\"
   scope=\"external\" format=\"html\"/></p>
-<p><xref href=\"space://zigbee@1.0/api\" scope=\"external\" format=\"html\">z</xref></p>
+<p><xref href=\"space://sensor@1.0/api\" scope=\"external\" format=\"html\">z</xref></p>
 <p><xref href=\"https://example.com/a\" scope=\"external\" format=\"html\"/></p>",
             ),
         ),
@@ -533,8 +533,8 @@ fn links_open_pages_headings_and_addresses() {
         ("leaf://guide/b", json!([]), 13),
         ("leaf://boot/02", json!([text("File format")]), 14),
         ("leaf://boot/03", json!([]), 15),
-        ("sym://api/f?chip=mg24", json!([]), 16),
-        ("space://zigbee@1.0/api", json!([text("z")]), 19),
+        ("sym://api/f?chip=ex100", json!([]), 16),
+        ("space://sensor@1.0/api", json!([text("z")]), 19),
         ("https://example.com/a", json!([text("https://example.com/a")]), 20),
     ];
     let expected = expected.map(|(target, children, line)| (target.to_owned(), children, line));
@@ -748,7 +748,7 @@ fn files_outside_the_docleaf_cannot_be_read() {
     let entity = "\"concept.dtd\" [<!ENTITY e SYSTEM \"../secret.txt\">]";
     assert_eq!(read(entity, "<p>&e;</p>"), [entities]);
     let example = "<codeblock><![CDATA[<!ENTITY e SYSTEM \"../secret.txt\">]]></codeblock>";
-    let own_entity = "\"concept.dtd\" [<!ENTITY name \"Mesh\">]";
+    let own_entity = "\"concept.dtd\" [<!ENTITY name \"Gateway\">]";
     assert_eq!(read(own_entity, &format!("<p>&name;</p>{example}")), NO_PROBLEMS);
 }
 

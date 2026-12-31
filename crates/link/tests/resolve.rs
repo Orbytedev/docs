@@ -28,36 +28,36 @@ fn catalog() -> Catalog {
     let mut catalog = Catalog::default();
     for docspace in [
         docspace(
-            "zigbee",
+            "sensor",
             "9.1.0",
-            &[("bluetooth", "11.1.0"), ("platform", "6.0")],
-            &["bootloader-guide", "zigbee-api"],
+            &[("beacon", "11.1.0"), ("platform", "6.0")],
+            &["bootloader-guide", "sensor-api"],
         ),
-        docspace("zigbee", "9.2.0", &[], &["bootloader-guide", "zigbee-api"]),
-        docspace("btmesh", "12.0.0", &[], &["bootloader-guide", "mesh-guide"]),
-        docspace("bluetooth", "11.1.0", &[], &["bluetooth-api", "radio-guide"]),
-        docspace("bluetooth", "12.0.0", &[], &["bluetooth-api", "radio-guide"]),
+        docspace("sensor", "9.2.0", &[], &["bootloader-guide", "sensor-api"]),
+        docspace("gateway", "12.0.0", &[], &["bootloader-guide", "network-guide"]),
+        docspace("beacon", "11.1.0", &[], &["beacon-api", "radio-guide"]),
+        docspace("beacon", "12.0.0", &[], &["beacon-api", "radio-guide"]),
         docspace("platform", "6.0", &[], &["clock-api", "radio-guide"]),
         docspace("platform", "7.0", &[], &["bootloader-guide", "clock-api", "radio-guide"]),
-        docspace("openthread", "3.0", &[("platform", "5.0")], &["thread-guide"]),
+        docspace("relay", "3.0", &[("platform", "5.0")], &["relay-guide"]),
     ] {
         catalog.add_docspace(&docspace).unwrap();
     }
     for (name, latest) in [
-        ("zigbee", "9.2.0"),
-        ("btmesh", "12.0.0"),
-        ("bluetooth", "12.0.0"),
+        ("sensor", "9.2.0"),
+        ("gateway", "12.0.0"),
+        ("beacon", "12.0.0"),
         ("platform", "7.0"),
-        ("openthread", "3.0"),
+        ("relay", "3.0"),
     ] {
         catalog.set_latest(&id(name), &version(latest)).unwrap();
     }
     for (docleaf, docspace) in [
         ("bootloader-guide", "platform"),
         ("clock-api", "platform"),
-        ("mesh-guide", "btmesh"),
+        ("network-guide", "gateway"),
         ("moved-guide", "platform"),
-        ("unreleased-guide", "matter"),
+        ("unreleased-guide", "monitor"),
     ] {
         catalog.set_primary(id(docleaf), id(docspace));
     }
@@ -84,34 +84,39 @@ fn open(from: (&str, &str, &str), address: &str) -> Result<String, ResolveError>
 }
 
 const NO_DOCSPACE: &str = "";
-const ZIGBEE: (&str, &str, &str) = ("zigbee", "9.1.0", "zigbee-api");
-const BTMESH: (&str, &str, &str) = ("btmesh", "12.0.0", "mesh-guide");
+const SENSOR: (&str, &str, &str) = ("sensor", "9.1.0", "sensor-api");
+const GATEWAY: (&str, &str, &str) = ("gateway", "12.0.0", "network-guide");
 const ALONE: (&str, &str, &str) = (NO_DOCSPACE, "0.3", "draft-guide");
 
 #[test]
 fn picks_the_target_in_order() {
     for (rule, reader, address, url) in [
-        ("1 same docleaf", ZIGBEE, "leaf://zigbee-api", "/zigbee/9.1.0/zigbee-api/"),
-        ("2 this docspace", ZIGBEE, "leaf://bootloader-guide", "/zigbee/9.1.0/bootloader-guide/"),
-        ("2 this docspace", BTMESH, "leaf://bootloader-guide", "/btmesh/12.0.0/bootloader-guide/"),
-        ("3 uses", ZIGBEE, "leaf://clock-api", "/platform/6.0/clock-api/"),
-        ("3 first in uses wins", ZIGBEE, "leaf://radio-guide", "/bluetooth/11.1.0/radio-guide/"),
-        ("4 primary", BTMESH, "leaf://clock-api", "/platform/latest/clock-api/"),
-        ("sym follows the same rules", ZIGBEE, "sym://clock-api/f", "/platform/6.0/clock-api/"),
-        ("space version", ZIGBEE, "space://bluetooth@12.0.0", "/bluetooth/12.0.0/"),
-        ("space uses", ZIGBEE, "space://bluetooth", "/bluetooth/11.1.0/"),
-        ("space latest", BTMESH, "space://bluetooth", "/bluetooth/latest/"),
-        ("space keeps version", ZIGBEE, "space://zigbee", "/zigbee/9.1.0/"),
+        ("1 same docleaf", SENSOR, "leaf://sensor-api", "/sensor/9.1.0/sensor-api/"),
+        ("2 this docspace", SENSOR, "leaf://bootloader-guide", "/sensor/9.1.0/bootloader-guide/"),
+        (
+            "2 this docspace",
+            GATEWAY,
+            "leaf://bootloader-guide",
+            "/gateway/12.0.0/bootloader-guide/",
+        ),
+        ("3 uses", SENSOR, "leaf://clock-api", "/platform/6.0/clock-api/"),
+        ("3 first in uses wins", SENSOR, "leaf://radio-guide", "/beacon/11.1.0/radio-guide/"),
+        ("4 primary", GATEWAY, "leaf://clock-api", "/platform/latest/clock-api/"),
+        ("sym follows the same rules", SENSOR, "sym://clock-api/f", "/platform/6.0/clock-api/"),
+        ("space version", SENSOR, "space://beacon@12.0.0", "/beacon/12.0.0/"),
+        ("space uses", SENSOR, "space://beacon", "/beacon/11.1.0/"),
+        ("space latest", GATEWAY, "space://beacon", "/beacon/latest/"),
+        ("space keeps version", SENSOR, "space://sensor", "/sensor/9.1.0/"),
         (
             "space docleaf",
-            ZIGBEE,
+            SENSOR,
             "space://platform@7.0/bootloader-guide",
             "/platform/7.0/bootloader-guide/",
         ),
         ("no docspace: 1 same docleaf", ALONE, "leaf://draft-guide", "/d/draft-guide/0.3/"),
         ("no docspace: 4 primary", ALONE, "leaf://clock-api", "/platform/latest/clock-api/"),
-        ("no docspace: space latest", ALONE, "space://bluetooth", "/bluetooth/latest/"),
-        ("no docspace: space version", ALONE, "space://zigbee@9.1.0", "/zigbee/9.1.0/"),
+        ("no docspace: space latest", ALONE, "space://beacon", "/beacon/latest/"),
+        ("no docspace: space version", ALONE, "space://sensor@9.1.0", "/sensor/9.1.0/"),
     ] {
         assert_eq!(open(reader, address).as_deref(), Ok(url), "{rule}: {address}");
     }
@@ -121,19 +126,19 @@ fn picks_the_target_in_order() {
 fn reports_links_without_a_target() {
     let not_found = |name| ResolveError::DocleafNotFound(id(name));
     for (reader, address, error) in [
-        (ZIGBEE, "leaf://nothing", not_found("nothing")),
+        (SENSOR, "leaf://nothing", not_found("nothing")),
         (ALONE, "leaf://nothing", not_found("nothing")),
         (ALONE, "leaf://radio-guide", not_found("radio-guide")),
-        (ZIGBEE, "leaf://moved-guide", not_found("moved-guide")),
-        (ZIGBEE, "leaf://unreleased-guide", ResolveError::DocspaceNotFound(id("matter"))),
-        (ZIGBEE, "space://matter", ResolveError::DocspaceNotFound(id("matter"))),
+        (SENSOR, "leaf://moved-guide", not_found("moved-guide")),
+        (SENSOR, "leaf://unreleased-guide", ResolveError::DocspaceNotFound(id("monitor"))),
+        (SENSOR, "space://monitor", ResolveError::DocspaceNotFound(id("monitor"))),
         (
-            ZIGBEE,
-            "space://bluetooth@1.0",
-            ResolveError::VersionNotFound { docspace: id("bluetooth"), version: version("1.0") },
+            SENSOR,
+            "space://beacon@1.0",
+            ResolveError::VersionNotFound { docspace: id("beacon"), version: version("1.0") },
         ),
         (
-            ZIGBEE,
+            SENSOR,
             "space://platform/bootloader-guide",
             ResolveError::DocleafNotInDocspace {
                 docspace: id("platform"),
@@ -147,7 +152,7 @@ fn reports_links_without_a_target() {
 
 #[test]
 fn an_unpublished_version_in_uses_is_an_error() {
-    let reader = ("openthread", "3.0", "thread-guide");
+    let reader = ("relay", "3.0", "relay-guide");
     let missing =
         ResolveError::VersionNotFound { docspace: id("platform"), version: version("5.0") };
     assert_eq!(open(reader, "leaf://clock-api"), Err(missing));
@@ -155,21 +160,21 @@ fn an_unpublished_version_in_uses_is_an_error() {
 
 #[test]
 fn external_links_have_no_target() {
-    let reader = in_docspace("zigbee", "9.1.0", "a");
+    let reader = in_docspace("sensor", "9.1.0", "a");
     let external = suds_model::Ref::External { url: "https://example.com".into() };
     assert_eq!(resolve(&catalog(), &reader, &external), Ok(None));
 }
 
 #[test]
 fn urls_include_the_page_and_anchor() {
-    let reader = in_docspace("zigbee", "9.1.0", "a");
+    let reader = in_docspace("sensor", "9.1.0", "a");
     let reference = parse("leaf://bootloader-guide").unwrap();
     let target = resolve(&catalog(), &reader, &reference).unwrap().unwrap();
     let page = PageId::new("02-format").unwrap();
     for (page, anchor, url) in [
-        (Some(&page), Some("header"), "/zigbee/9.1.0/bootloader-guide/02-format#header"),
-        (Some(&page), None, "/zigbee/9.1.0/bootloader-guide/02-format"),
-        (None, Some("header"), "/zigbee/9.1.0/bootloader-guide/#header"),
+        (Some(&page), Some("header"), "/sensor/9.1.0/bootloader-guide/02-format#header"),
+        (Some(&page), None, "/sensor/9.1.0/bootloader-guide/02-format"),
+        (None, Some("header"), "/sensor/9.1.0/bootloader-guide/#header"),
     ] {
         assert_eq!(target.url(page, anchor), url);
     }
@@ -177,25 +182,25 @@ fn urls_include_the_page_and_anchor() {
 
 #[test]
 fn latest_must_be_a_known_version() {
-    let error = catalog().set_latest(&id("zigbee"), &version("1.0")).unwrap_err();
+    let error = catalog().set_latest(&id("sensor"), &version("1.0")).unwrap_err();
     assert!(matches!(error, ResolveError::VersionNotFound { .. }));
 }
 
 #[test]
 fn suggests_names_that_the_reader_can_open() {
     for (from, address, suggestion) in [
-        (ZIGBEE, "leaf://bootloader-gide", Some("did you mean \"bootloader-guide\"?")),
-        (ZIGBEE, "leaf://zigbe-api", Some("did you mean \"zigbee-api\"?")),
-        (ZIGBEE, "leaf://radio-gide", Some("did you mean \"radio-guide\"?")),
+        (SENSOR, "leaf://bootloader-gide", Some("did you mean \"bootloader-guide\"?")),
+        (SENSOR, "leaf://sensr-api", Some("did you mean \"sensor-api\"?")),
+        (SENSOR, "leaf://radio-gide", Some("did you mean \"radio-guide\"?")),
         (ALONE, "leaf://radio-gide", None),
         (ALONE, "leaf://draft-gide", Some("did you mean \"draft-guide\"?")),
-        (ZIGBEE, "leaf://moved-gide", None),
-        (ZIGBEE, "leaf://nothing", None),
-        (ZIGBEE, "space://zigbe", Some("did you mean \"zigbee\"?")),
-        (ZIGBEE, "space://matter", None),
-        (ZIGBEE, "space://platform/clok-api", Some("did you mean \"clock-api\"?")),
-        (ZIGBEE, "space://zigbee@1.0", Some("it has 9.1.0 and 9.2.0")),
-        (ZIGBEE, "space://zigbe@9.1.0", Some("did you mean \"zigbee\"?")),
+        (SENSOR, "leaf://moved-gide", None),
+        (SENSOR, "leaf://nothing", None),
+        (SENSOR, "space://sensr", Some("did you mean \"sensor\"?")),
+        (SENSOR, "space://monitor", None),
+        (SENSOR, "space://platform/clok-api", Some("did you mean \"clock-api\"?")),
+        (SENSOR, "space://sensor@1.0", Some("it has 9.1.0 and 9.2.0")),
+        (SENSOR, "space://sensr@9.1.0", Some("did you mean \"sensor\"?")),
     ] {
         let error = open(from, address).unwrap_err();
         let found = catalog().suggest(&reader(from), &error);
@@ -210,46 +215,46 @@ fn errors_name_what_is_missing() {
             "leaf://nothing",
             "docleaf \"nothing\" is not in the docspace being read, in its uses or in a primary docspace",
         ),
-        ("space://matter", "docspace \"matter\" does not exist"),
-        ("space://matter@1.0", "docspace \"matter\" does not exist"),
-        ("space://zigbee@1.0", "docspace \"zigbee\" has no version 1.0"),
-        ("space://zigbee/clock-api", "docspace \"zigbee\" does not contain docleaf \"clock-api\""),
+        ("space://monitor", "docspace \"monitor\" does not exist"),
+        ("space://monitor@1.0", "docspace \"monitor\" does not exist"),
+        ("space://sensor@1.0", "docspace \"sensor\" has no version 1.0"),
+        ("space://sensor/clock-api", "docspace \"sensor\" does not contain docleaf \"clock-api\""),
     ] {
-        assert_eq!(open(ZIGBEE, address).unwrap_err().to_string(), message);
+        assert_eq!(open(SENSOR, address).unwrap_err().to_string(), message);
     }
 }
 
 #[test]
 fn a_published_lock_resolves_like_the_docspace_it_came_from() {
     let lock = suds_model::Lock::from_json(&format!(
-        r#"{{ "schema": 1, "id": "zigbee", "version": "9.1.0",
-            "uses": [{{ "id": "bluetooth", "version": "11.1.0" }}],
-            "nav": [{{ "leaf": "zigbee-api", "version": "1" }}],
-            "docleafs": {{ "zigbee-api": {{ "version": "1", "package": "{}" }} }} }}"#,
+        r#"{{ "schema": 1, "id": "sensor", "version": "9.1.0",
+            "uses": [{{ "id": "beacon", "version": "11.1.0" }}],
+            "nav": [{{ "leaf": "sensor-api", "version": "1" }}],
+            "docleafs": {{ "sensor-api": {{ "version": "1", "package": "{}" }} }} }}"#,
         "0".repeat(64)
     ))
     .unwrap();
     let mut catalog = catalog();
     catalog.add_lock(&lock);
     let open = |address: &str| {
-        let reader = in_docspace("zigbee", "9.1.0", "zigbee-api");
+        let reader = in_docspace("sensor", "9.1.0", "sensor-api");
         resolve(&catalog, &reader, &parse(address).unwrap())
             .map(|target| target.unwrap().url(None, None))
     };
-    assert_eq!(open("leaf://radio-guide").unwrap(), "/bluetooth/11.1.0/radio-guide/");
-    assert_eq!(open("leaf://zigbee-api").unwrap(), "/zigbee/9.1.0/zigbee-api/");
+    assert_eq!(open("leaf://radio-guide").unwrap(), "/beacon/11.1.0/radio-guide/");
+    assert_eq!(open("leaf://sensor-api").unwrap(), "/sensor/9.1.0/sensor-api/");
     assert_eq!(open("leaf://bootloader-guide").unwrap(), "/platform/latest/bootloader-guide/");
 }
 
 #[test]
 fn a_reader_on_latest_stays_on_latest() {
     for (rule, address, url) in [
-        ("same docspace", "leaf://bootloader-guide", "/zigbee/latest/bootloader-guide/"),
-        ("space without version", "space://zigbee", "/zigbee/latest/"),
-        ("a written version is kept", "space://zigbee@9.1.0", "/zigbee/9.1.0/"),
+        ("same docspace", "leaf://bootloader-guide", "/sensor/latest/bootloader-guide/"),
+        ("space without version", "space://sensor", "/sensor/latest/"),
+        ("a written version is kept", "space://sensor@9.1.0", "/sensor/9.1.0/"),
         ("uses keeps its version", "leaf://clock-api", "/platform/6.0/clock-api/"),
     ] {
-        let reader = reader(ZIGBEE);
+        let reader = reader(SENSOR);
         let reference = parse(address).unwrap();
         let target = resolve(&catalog(), &reader, &reference).unwrap().unwrap();
         assert_eq!(

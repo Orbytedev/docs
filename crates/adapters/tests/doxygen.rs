@@ -451,7 +451,7 @@ fn links_are_kept_unresolved() {
     let content = "/** @defgroup a Group A
  * See @ref f, @ref b, @ref MODE_A, @ref deep \"deep part\" and [out](https://example.com).
  * @{ */
-/** Uses [x](leaf://other/p#q), [y](sym://api/f) and [z](space://zigbee). */ void f(void);
+/** Uses [x](leaf://other/p#q), [y](sym://api/f) and [z](space://sensor). */ void f(void);
 /** @} */
 /** @defgroup b Group B
  * @{ */
@@ -500,7 +500,7 @@ fn links_are_kept_unresolved() {
                 4
             ),
             link(json!({ "kind": "sym", "leaf": "api", "name": "f" }), json!([text("y")]), 4),
-            link(json!({ "kind": "space", "space": "zigbee" }), json!([text("z")]), 4),
+            link(json!({ "kind": "space", "space": "sensor" }), json!([text("z")]), 4),
         ]
     );
 }
@@ -543,9 +543,7 @@ fn reference_to_the_main_page_is_a_link() {
 
 #[test]
 fn wrong_links_are_reported() {
-    let (_, problems) = description_problems(
-        "[a](leaf://Bad) [b](missing/x.html) [c](https://docs.silabs.com/zigbee/9.1.0/boot/a) g()",
-    );
+    let (_, problems) = description_problems("[a](leaf://Bad) [b](missing/x.html) g()");
     let place = "include/a.h:5";
     assert_eq!(
         problems,
@@ -554,9 +552,6 @@ fn wrong_links_are_reported() {
                 "error {place} \"leaf://Bad\": \"Bad\" is not a valid id: expected lowercase letters, digits and single hyphens"
             ),
             format!("error {place} \"missing/x.html\" is not a full address"),
-            format!(
-                "warning {place} the link always opens docs.silabs.com, whatever docspace is being read"
-            ),
         ]
     );
 }
@@ -653,20 +648,21 @@ struct other { int x; /**< x */ };
 fn chip_is_in_the_page_id_and_on_every_symbol() {
     let header =
         "/** @defgroup radio Radio\n * See @ref f.\n * @{ */\n/** f */ void f(void);\n/** @} */\n";
-    let dir =
-        docleaf(&[("mg24/Doxyfile", DOXYFILE.as_bytes()), ("mg24/include/a.h", header.as_bytes())]);
-    let mg24 = doxygen("mg24/Doxyfile", Some("efr32mg24"));
-    let one = read_first("api", dir.path(), std::slice::from_ref(&mg24));
+    let dir = docleaf(&[
+        ("ex100/Doxyfile", DOXYFILE.as_bytes()),
+        ("ex100/include/a.h", header.as_bytes()),
+    ]);
+    let ex100 = doxygen("ex100/Doxyfile", Some("ex100"));
+    let one = read_first("api", dir.path(), std::slice::from_ref(&ex100));
     assert_eq!(page_ids(&one), ["radio"]);
-    let several =
-        read_first("api", dir.path(), &[mg24, doxygen("mg26/Doxyfile", Some("efr32mg26"))]);
+    let several = read_first("api", dir.path(), &[ex100, doxygen("ex200/Doxyfile", Some("ex200"))]);
     assert_eq!(problems(&several), Vec::<String>::new());
-    assert_eq!(page_ids(&several), ["efr32mg24/radio"]);
-    assert_eq!(several.nav.items[0].page.as_str(), "efr32mg24/radio");
-    let link = &blocks(&several, "efr32mg24/radio")[1]["children"][1];
-    assert_eq!(link["ref"]["page"], "efr32mg24/radio");
-    assert_eq!(link["source"], json!({ "file": "mg24/include/a.h", "line": 1 }));
-    assert_eq!(symbols(&several, "efr32mg24/radio")[0]["chip"], "efr32mg24");
+    assert_eq!(page_ids(&several), ["ex100/radio"]);
+    assert_eq!(several.nav.items[0].page.as_str(), "ex100/radio");
+    let link = &blocks(&several, "ex100/radio")[1]["children"][1];
+    assert_eq!(link["ref"]["page"], "ex100/radio");
+    assert_eq!(link["source"], json!({ "file": "ex100/include/a.h", "line": 1 }));
+    assert_eq!(symbols(&several, "ex100/radio")[0]["chip"], "ex100");
 }
 
 #[test]
@@ -891,7 +887,7 @@ fn leaf_and_space_commands_are_links() {
     for markdown in ["YES", "NO"] {
         let doxyfile =
             format!("INPUT = include\nMARKDOWN_SUPPORT = {markdown}\nALIASES = \"mine=Mine\"\n");
-        let header = "/** @file */\n/** @leaf{boot/02-format#header,image header} @space{btmesh@1.0/a,x} @mine */ void f(void);\n";
+        let header = "/** @file */\n/** @leaf{boot/02-format#header,image header} @space{gateway@1.0/a,x} @mine */ void f(void);\n";
         let dir = docleaf(&[("Doxyfile", doxyfile.as_bytes()), ("include/a.h", header.as_bytes())]);
         let adapted = read_source(dir.path(), "Doxyfile");
         assert_eq!(problems(&adapted), Vec::<String>::new());
@@ -903,7 +899,7 @@ fn leaf_and_space_commands_are_links() {
                   "ref": { "kind": "leaf", "leaf": "boot", "page": "02-format", "anchor": "header" } },
                 text(" "),
                 { "type": "link", "children": [text("x")], "source": source,
-                  "ref": { "kind": "space", "space": "btmesh", "version": "1.0", "leaf": "a" } },
+                  "ref": { "kind": "space", "space": "gateway", "version": "1.0", "leaf": "a" } },
                 text(" Mine"),
             ])
         );
@@ -1141,9 +1137,9 @@ const CLOCK: &str = "/** @file */
 
 fn tag_file(sources: &[Source]) -> (String, Vec<u8>) {
     let dir = docleaf(&[
-        ("mg24/Doxyfile", DOXYFILE.as_bytes()),
-        ("mg24/include/radio.h", RADIO.as_bytes()),
-        ("mg24/include/clock.h", CLOCK.as_bytes()),
+        ("ex100/Doxyfile", DOXYFILE.as_bytes()),
+        ("ex100/include/radio.h", RADIO.as_bytes()),
+        ("ex100/include/clock.h", CLOCK.as_bytes()),
     ]);
     let adapted = read_first("api", dir.path(), sources);
     assert_eq!(problems(&adapted), Vec::<String>::new());
@@ -1152,8 +1148,8 @@ fn tag_file(sources: &[Source]) -> (String, Vec<u8>) {
 }
 
 fn api_tag() -> Vec<u8> {
-    let (path, contents) = tag_file(&[doxygen("mg24/Doxyfile", None)]);
-    assert_eq!(path, "mg24/Doxyfile.tag");
+    let (path, contents) = tag_file(&[doxygen("ex100/Doxyfile", None)]);
+    assert_eq!(path, "ex100/Doxyfile.tag");
     contents
 }
 
@@ -1229,23 +1225,20 @@ void f(void);
 #[test]
 fn references_through_a_tag_file_keep_the_chip() {
     let header = "/** @file */\n/** @ref radio_send @ref setup */ void f(void);\n";
-    let chip = |chip| doxygen("mg24/Doxyfile", Some(chip));
-    let (path, tag) = tag_file(&[chip("efr32mg24"), chip("efr32mg26")]);
-    assert_eq!(path, "mg24/Doxyfile.efr32mg24.tag");
+    let chip = |chip| doxygen("ex100/Doxyfile", Some(chip));
+    let (path, tag) = tag_file(&[chip("ex100"), chip("ex200")]);
+    assert_eq!(path, "ex100/Doxyfile.ex100.tag");
     assert_targets(
         &read_with_tag(&tag, header),
-        &[
-            ("radio_send", "sym://api/radio_send?chip=efr32mg24"),
-            ("Set up", "leaf://api/efr32mg24/setup"),
-        ],
+        &[("radio_send", "sym://api/radio_send?chip=ex100"), ("Set up", "leaf://api/ex100/setup")],
     );
 }
 
 #[test]
 fn reference_to_a_symbol_that_another_source_may_have_opens_the_exact_one() {
     let header = "/** @file */\n/** @ref radio_send */ void f(void);\n";
-    let (first, chip) = (doxygen("mg24/Doxyfile", None), Some("efr32mg24"));
-    let with_chip = doxygen("mg24/Doxyfile", chip);
+    let (first, chip) = (doxygen("ex100/Doxyfile", None), Some("ex100"));
+    let with_chip = doxygen("ex100/Doxyfile", chip);
     for sources in [
         [first.clone(), doxygen("b/Doxyfile", None)],
         [first, doxygen("b/Doxyfile", chip)],
@@ -1424,7 +1417,7 @@ fn internal_link_that_doxygen_leaves_as_text_is_an_error() {
     for (written, error) in [
         ("[x](leaf:boot)", message("leaf", "leaf:boot")),
         ("- a [x](leaf:boot)", message("leaf", "leaf:boot")),
-        ("[`x`](space:zigbee)", message("space", "space:zigbee")),
+        ("[`x`](space:sensor)", message("space", "space:sensor")),
         ("[x](sym:g)", message("sym", "sym:g")),
         ("[x](leaf:boot/page)", message("leaf", "leaf:boot/page")),
         (

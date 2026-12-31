@@ -8,6 +8,7 @@ edition = "2024"
 rust-version = "1.97"
 publish = false
 repository = "https://github.com/Orbytedev/docs"
+license = "MIT"
 
 [workspace.dependencies]
 suds-adapters = { path = "crates/adapters" }

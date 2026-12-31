@@ -37,14 +37,14 @@ fn two_chips() -> Checkout {
         (
             "docleaf.yaml",
             &config(
-                "sources:\n  - { type: markdown, path: mg24, chip: efr32mg24 }\n  - { type: markdown, path: mg26, chip: efr32mg26 }\naliases: { network: efr32mg24/network }\n",
+                "sources:\n  - { type: markdown, path: ex100, chip: ex100 }\n  - { type: markdown, path: ex200, chip: ex200 }\naliases: { network: ex100/network }\n",
             ),
         ),
-        ("mg24/network.md", "# Network 24\n\n[Radio](radio.md#set-up)\n\n![](a.png)\n"),
-        ("mg24/radio.md", "# Radio 24\n\n## Set up\n"),
-        ("mg24/a.png", "png"),
-        ("mg26/network.md", "# Network 26\n\n[Radio](radio.md)\n"),
-        ("mg26/radio.md", "# Radio 26\n"),
+        ("ex100/network.md", "# Network 24\n\n[Radio](radio.md#set-up)\n\n![](a.png)\n"),
+        ("ex100/radio.md", "# Radio 24\n\n## Set up\n"),
+        ("ex100/a.png", "png"),
+        ("ex200/network.md", "# Network 26\n\n[Radio](radio.md)\n"),
+        ("ex200/radio.md", "# Radio 26\n"),
     ])
 }
 
@@ -77,29 +77,26 @@ fn building_in_two_directories_gives_identical_packages() {
 fn every_page_is_rendered_with_links_that_are_not_resolved() {
     let package = two_chips().build_package();
     let text = |name: &str| str::from_utf8(&package[name]).unwrap();
-    let html = text("html/efr32mg24/network.html");
-    assert!(
-        html.contains("<a data-ref=\"leaf://guide/efr32mg24/radio#set-up\">Radio</a>"),
-        "{html}"
-    );
-    assert!(html.contains("<img data-asset=\"mg24/a.png\" alt=\"\">"), "{html}");
+    let html = text("html/ex100/network.html");
+    assert!(html.contains("<a data-ref=\"leaf://guide/ex100/radio#set-up\">Radio</a>"), "{html}");
+    assert!(html.contains("<img data-asset=\"ex100/a.png\" alt=\"\">"), "{html}");
     assert_eq!(
-        text("md/efr32mg24/network.md"),
-        "# Network 24\n\n[Radio](leaf://guide/efr32mg24/radio#set-up)\n\n![](../../assets/mg24/a.png)\n"
+        text("md/ex100/network.md"),
+        "# Network 24\n\n[Radio](leaf://guide/ex100/radio#set-up)\n\n![](../../assets/ex100/a.png)\n"
     );
-    assert!(package.contains_key("html/efr32mg26/radio.html"));
-    assert!(package.contains_key("md/efr32mg26/radio.md"));
+    assert!(package.contains_key("html/ex200/radio.html"));
+    assert!(package.contains_key("md/ex200/radio.md"));
 }
 
 fn build_api(checkout: &Checkout) -> BTreeMap<String, Vec<u8>> {
     let run = checkout.build();
     assert_eq!((run.code, run.stderr.as_str()), (Some(0), ""));
-    files_in(&checkout.path().join("dist/zigbee-api/9.1.0"))
+    files_in(&checkout.path().join("dist/sensor-api/9.1.0"))
 }
 
 #[test]
 fn api_example_has_its_symbols() {
-    let package = build_api(&example_docleaf("zigbee-api"));
+    let package = build_api(&example_docleaf("sensor-api"));
     let symbol = |name: &str, kind: &str, signature: &str| {
         json!({
             "name": name, "kind": kind, "signature": signature, "page": "network", "anchor": name
@@ -135,7 +132,7 @@ fn api_example_has_its_symbols() {
 
 #[test]
 fn building_an_api_in_two_directories_gives_identical_packages() {
-    let (first, second) = (example_docleaf("zigbee-api"), example_docleaf("zigbee-api"));
+    let (first, second) = (example_docleaf("sensor-api"), example_docleaf("sensor-api"));
     let package = build_api(&first);
     assert_eq!(package, build_api(&second));
     let first = first.path().canonicalize().unwrap();
@@ -147,26 +144,26 @@ fn building_an_api_in_two_directories_gives_identical_packages() {
 
 #[test]
 fn api_package_has_a_tag_file_that_other_docleafs_can_use() {
-    let package = build_api(&example_docleaf("zigbee-api"));
+    let package = build_api(&example_docleaf("sensor-api"));
     let tag = str::from_utf8(&package["assets/Doxyfile.tag"]).unwrap();
     assert!(json(&package, "manifest.json")["files"]["assets/Doxyfile.tag"].is_string());
 
     let example = |path: &str| {
-        fs::read_to_string(repo_root().join("examples/docleafs/zigbee-api").join(path)).unwrap()
+        fs::read_to_string(repo_root().join("examples/docleafs/sensor-api").join(path)).unwrap()
     };
     let docleaf =
-        config("primary_docspace: zigbee\nsources: [{ type: doxygen, path: Doxyfile }]\n");
-    let docspace = "schema: 1\nid: zigbee\nversion: 9.1.0\nowner: team-zigbee\nnav:\n  - { leaf: zigbee-api, version: 9.1.0 }\n  - { leaf: guide, version: '1.0' }\n";
+        config("primary_docspace: sensor\nsources: [{ type: doxygen, path: Doxyfile }]\n");
+    let docspace = "schema: 1\nid: sensor\nversion: 9.1.0\nowner: team-sensor\nnav:\n  - { leaf: sensor-api, version: 9.1.0 }\n  - { leaf: guide, version: '1.0' }\n";
     let header = example("include/example_network.h");
     let check = |header: &str| {
         let checkout = Checkout::without_git(&[
-            ("zigbee/docspace.yaml", docspace),
+            ("sensor/docspace.yaml", docspace),
             ("api/docleaf.yaml", &example("docleaf.yaml")),
             ("api/Doxyfile", &example("Doxyfile")),
             ("api/include/example_network.h", header),
             ("app/docleaf.yaml", &docleaf),
-            ("app/Doxyfile", "INPUT = app.h\nTAGFILES = zigbee-api.tag\n"),
-            ("app/zigbee-api.tag", tag),
+            ("app/Doxyfile", "INPUT = app.h\nTAGFILES = sensor-api.tag\n"),
+            ("app/sensor-api.tag", tag),
             (
                 "app/app.h",
                 "/** @file */\n/** Calls @ref example_network_start. */\nvoid app_start(void);\n",
@@ -179,14 +176,14 @@ fn api_package_has_a_tag_file_that_other_docleafs_can_use() {
     let (errors, code) = check(&header.replace("example_network_start", "example_network_begin"));
     assert_eq!(code, Some(1));
     assert!(
-        errors.starts_with("error: symbol \"example_network_start\" does not exist in leaf://zigbee-api\n  --> app/app.h:3\n"),
+        errors.starts_with("error: symbol \"example_network_start\" does not exist in leaf://sensor-api\n  --> app/app.h:3\n"),
         "{errors}"
     );
 }
 
 #[test]
 fn missing_doxygen_is_an_error_that_says_how_to_install_it() {
-    let checkout = example_docleaf("zigbee-api");
+    let checkout = example_docleaf("sensor-api");
     let run = checkout.docs_with_path(&["check", "."], "");
     assert_eq!(run.code, Some(1));
     let error = "error: Doxygen is not installed\n  --> Doxyfile:1\n  help: install it from https://www.doxygen.nl/download.html and make sure doxygen is on PATH\n";
@@ -196,12 +193,12 @@ fn missing_doxygen_is_an_error_that_says_how_to_install_it() {
 fn build_guide(checkout: &Checkout) -> BTreeMap<String, Vec<u8>> {
     let run = checkout.build();
     assert_eq!((run.code, run.stderr.as_str()), (Some(0), ""));
-    files_in(&checkout.path().join("dist/mesh-guide/12.0.0"))
+    files_in(&checkout.path().join("dist/network-guide/12.0.0"))
 }
 
 #[test]
 fn building_a_dita_guide_in_two_directories_gives_identical_packages() {
-    let (first, second) = (example_docleaf("mesh-guide"), example_docleaf("mesh-guide"));
+    let (first, second) = (example_docleaf("network-guide"), example_docleaf("network-guide"));
     let package = build_guide(&first);
     assert_eq!(package, build_guide(&second));
     let first = first.path().canonicalize().unwrap();
@@ -220,7 +217,7 @@ fn building_a_dita_guide_in_two_directories_gives_identical_packages() {
         [
             json!({ "kind": "leaf", "leaf": "bootloader-guide", "page": "01-overview" }),
             json!({ "kind": "leaf", "leaf": "bootloader-guide", "page": "02-format" }),
-            json!({ "kind": "space", "space": "zigbee", "leaf": "zigbee-api" }),
+            json!({ "kind": "space", "space": "sensor", "leaf": "sensor-api" }),
         ]
     );
     assert!(json(&package, "manifest.json")["tools"]["dita-ot"].is_string());
@@ -228,9 +225,9 @@ fn building_a_dita_guide_in_two_directories_gives_identical_packages() {
 
 #[test]
 fn missing_dita_ot_is_an_error_that_says_how_to_install_it() {
-    let run = example_docleaf("mesh-guide").docs_with_path(&["check", "."], "");
+    let run = example_docleaf("network-guide").docs_with_path(&["check", "."], "");
     assert_eq!(run.code, Some(1));
-    let error = "error: DITA-OT is not installed\n  --> mesh-guide.ditamap:1\n  help: install it from https://www.dita-ot.org/download and make sure dita is on PATH\n";
+    let error = "error: DITA-OT is not installed\n  --> network-guide.ditamap:1\n  help: install it from https://www.dita-ot.org/download and make sure dita is on PATH\n";
     assert!(run.stderr.contains(error), "{}", run.stderr);
 }
 
@@ -240,15 +237,15 @@ fn dita_ot_that_cannot_be_used_is_an_error() {
     for (script, error) in [
         (
             "echo 'DITA-OT version 4.3.5'",
-            "error: DITA-OT 4.3.5 is too old\n  --> mesh-guide.ditamap:1\n  help: install DITA-OT 4.4 or newer from https://www.dita-ot.org/download\n",
+            "error: DITA-OT 4.3.5 is too old\n  --> network-guide.ditamap:1\n  help: install DITA-OT 4.4 or newer from https://www.dita-ot.org/download\n",
         ),
         (
             "echo 'Error: JAVA_HOME is not defined correctly.'; exit 1",
-            "error: DITA-OT cannot find Java\n  --> mesh-guide.ditamap:1\n  help: install Java 17 or newer, and make sure java is on PATH or set JAVA_HOME\n",
+            "error: DITA-OT cannot find Java\n  --> network-guide.ditamap:1\n  help: install Java 17 or newer, and make sure java is on PATH or set JAVA_HOME\n",
         ),
-        ("exit 3", "error: DITA-OT failed: exit status: 3\n  --> mesh-guide.ditamap:1\n"),
+        ("exit 3", "error: DITA-OT failed: exit status: 3\n  --> network-guide.ditamap:1\n"),
     ] {
-        let errors = check_with_changed_program("mesh-guide", "dita", script);
+        let errors = check_with_changed_program("network-guide", "dita", script);
         assert!(errors.contains(error), "{errors}");
     }
 }
@@ -274,7 +271,7 @@ fn run_with_changed_program(checkout: &Checkout, name: &str, script: &str) -> Ru
 #[cfg(unix)]
 #[test]
 fn old_doxygen_is_an_error() {
-    let errors = check_with_changed_program("zigbee-api", "doxygen", "echo 1.9.7");
+    let errors = check_with_changed_program("sensor-api", "doxygen", "echo 1.9.7");
     let error = "error: Doxygen 1.9.7 is too old\n  --> Doxyfile:1\n  help: install Doxygen 1.9.8 or newer from https://www.doxygen.nl/download.html\n";
     assert!(errors.contains(error), "{errors}");
 }
@@ -283,7 +280,7 @@ fn old_doxygen_is_an_error() {
 #[test]
 fn doxygen_that_does_not_show_the_comments_it_reads_is_an_error() {
     let errors = check_with_changed_program(
-        "zigbee-api",
+        "sensor-api",
         "doxygen",
         "doxygen \"$@\" | sed 's/^CommentCnv:/Comments:/'",
     );
@@ -319,8 +316,8 @@ fn doxygen_that_does_not_show_the_files_it_includes_is_an_error() {
 
 #[test]
 fn every_json_file_matches_its_schema() {
-    let api = build_api(&example_docleaf("zigbee-api"));
-    let guide = build_guide(&example_docleaf("mesh-guide"));
+    let api = build_api(&example_docleaf("sensor-api"));
+    let guide = build_guide(&example_docleaf("network-guide"));
     for package in [build_example(&example()), two_chips().build_package(), api, guide] {
         for name in package.keys().filter(|name| name.ends_with(".json")) {
             let schema = if name.starts_with("pages/") { "page.json" } else { name };
@@ -347,7 +344,7 @@ fn manifest_lists_the_hash_of_every_other_file() {
     let mut package = two_chips().build_package();
     let manifest = json(&package, "manifest.json");
     package.remove("manifest.json");
-    assert!(package.contains_key("assets/mg24/a.png"));
+    assert!(package.contains_key("assets/ex100/a.png"));
     let expected: BTreeMap<_, _> = package
         .iter()
         .map(|(name, contents)| {
@@ -370,7 +367,7 @@ fn manifest_describes_the_docleaf() {
         manifest,
         json!({
             "schema": 1, "id": "bootloader-guide", "version": "0.2", "title": "Bootloader guide",
-            "owner": "team-bootloader", "primary_docspace": "zigbee",
+            "owner": "team-bootloader", "primary_docspace": "sensor",
             "git": { "repository": REMOTE, "commit": commit.trim() },
             "tools": { "docs": env!("CARGO_PKG_VERSION") },
         })
@@ -379,17 +376,17 @@ fn manifest_describes_the_docleaf() {
 
 #[test]
 fn manifest_has_the_chip_when_every_source_has_the_same_one() {
-    let sources = "sources: [{ type: markdown, path: docs, chip: efr32mg24 }]\n";
+    let sources = "sources: [{ type: markdown, path: docs, chip: ex100 }]\n";
     let package =
         Checkout::new(&[("docleaf.yaml", &config(sources)), ("docs/p.md", "# P")]).build_package();
-    assert_eq!(json(&package, "manifest.json")["chip"], "efr32mg24");
+    assert_eq!(json(&package, "manifest.json")["chip"], "ex100");
     assert!(package.contains_key("pages/p.json"));
 }
 
 #[test]
 fn pages_of_the_same_name_for_two_chips_stay_apart() {
     let package = two_chips().build_package();
-    let ids = ["efr32mg24/network", "efr32mg24/radio", "efr32mg26/network", "efr32mg26/radio"];
+    let ids = ["ex100/network", "ex100/radio", "ex200/network", "ex200/radio"];
     for (id, title) in ids.iter().zip(["Network 24", "Radio 24", "Network 26", "Radio 26"]) {
         let page = json(&package, &format!("pages/{id}.json"));
         assert_eq!((&page["id"], &page["title"]), (&json!(id), &json!(title)));
@@ -398,15 +395,15 @@ fn pages_of_the_same_name_for_two_chips_stay_apart() {
     let nav: Vec<_> = nav["items"].as_array().unwrap().iter().map(|item| &item["page"]).collect();
     assert_eq!(nav, ids);
     let reference = |page: &str| json!({ "kind": "leaf", "leaf": "guide", "page": page });
-    let mut first = reference("efr32mg24/radio");
+    let mut first = reference("ex100/radio");
     first["anchor"] = json!("set-up");
     assert_eq!(
         json(&package, "links.json")["links"],
         json!([
-            { "page": "efr32mg24/network", "ref": first,
-              "source": { "file": "mg24/network.md", "line": 3 } },
-            { "page": "efr32mg26/network", "ref": reference("efr32mg26/radio"),
-              "source": { "file": "mg26/network.md", "line": 3 } },
+            { "page": "ex100/network", "ref": first,
+              "source": { "file": "ex100/network.md", "line": 3 } },
+            { "page": "ex200/network", "ref": reference("ex200/radio"),
+              "source": { "file": "ex200/network.md", "line": 3 } },
         ])
     );
     assert_eq!(json(&package, "xref.json")["pages"][0]["aliases"], json!(["network"]));

@@ -169,13 +169,13 @@
                     "type": "link",
                     "ref": {
                       "kind": "leaf",
-                      "leaf": "mesh-guide",
+                      "leaf": "network-guide",
                       "page": "networks"
                     },
                     "children": [
                       {
                         "type": "text",
-                        "value": "Mesh networks"
+                        "value": "Gateway networks"
                       }
                     ],
                     "source": {
@@ -221,12 +221,12 @@
                     "type": "link",
                     "ref": {
                       "kind": "space",
-                      "space": "zigbee"
+                      "space": "sensor"
                     },
                     "children": [
                       {
                         "type": "text",
-                        "value": "Zigbee docs"
+                        "value": "Sensor docs"
                       }
                     ],
                     "source": {
@@ -268,15 +268,15 @@
                     "type": "link",
                     "ref": {
                       "kind": "space",
-                      "space": "btmesh",
+                      "space": "gateway",
                       "version": "12.0.0",
-                      "leaf": "mesh-guide",
+                      "leaf": "network-guide",
                       "page": "networks"
                     },
                     "children": [
                       {
                         "type": "text",
-                        "value": "Mesh networks, 12.0.0"
+                        "value": "Gateway networks, 12.0.0"
                       }
                     ],
                     "source": {
@@ -322,7 +322,7 @@
                     "type": "link",
                     "ref": {
                       "kind": "sym",
-                      "leaf": "zigbee-api",
+                      "leaf": "sensor-api",
                       "name": "example_network_start"
                     },
                     "children": [

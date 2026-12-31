@@ -52,8 +52,8 @@ fn nav() -> Value {
 
 fn symbols() -> Value {
     json!({ "schema": 1, "symbols": [{
-        "name": "sl_zigbee_init", "kind": "function", "signature": "void sl_zigbee_init(void)",
-        "page": "network", "anchor": "sl_zigbee_init", "chip": "efr32mg24"
+        "name": "sensor_init", "kind": "function", "signature": "void sensor_init(void)",
+        "page": "network", "anchor": "sensor_init", "chip": "ex100"
     }] })
 }
 
@@ -67,7 +67,7 @@ fn links() -> Value {
 
 fn lock() -> Value {
     json!({
-        "schema": 1, "id": "zigbee", "version": "9.1.0", "uses": [{ "id": "btmesh", "version": "12.0.0" }],
+        "schema": 1, "id": "sensor", "version": "9.1.0", "uses": [{ "id": "gateway", "version": "12.0.0" }],
         "nav": [
             { "title": "Bootloading", "items": [{ "leaf": "bootloader-guide", "version": "0.2" }] }
         ],
@@ -134,8 +134,8 @@ fn schemas_accept_good_and_reject_bad_files() {
         "content": [{ "type": "paragraph", "children": [{ "type": "break" }] }]
     });
     let xref = json!({
-        "schema": 1, "id": "zigbee-api", "version": "9.1.0", "symbols": [
-            { "name": "sl_zigbee_init", "kind": "function", "page": "network", "anchor": "sl_zigbee_init" }
+        "schema": 1, "id": "sensor-api", "version": "9.1.0", "symbols": [
+            { "name": "sensor_init", "kind": "function", "page": "network", "anchor": "sensor_init" }
         ],
         "pages": [{ "id": "network", "title": "Network", "aliases": ["net"], "anchors": [] }]
     });

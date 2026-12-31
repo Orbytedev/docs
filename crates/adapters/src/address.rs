@@ -50,16 +50,3 @@ pub(crate) fn scheme(url: &str) -> Option<&str> {
     let end = url.find([':', '/', '?', '#'])?;
     url[end..].starts_with(':').then_some(&url[..end])
 }
-
-pub(crate) fn site_url_warning(url: &str, source: &SourcePos) -> Option<Diagnostic> {
-    suds_link::is_site_url(url).then(|| {
-        let warning = Diagnostic::warning(
-            source.clone(),
-            "the link always opens docs.silabs.com, whatever docspace is being read",
-        );
-        match suds_link::parse_site_url(url) {
-            Some(address) => warning.suggest(format!("use {address}")),
-            None => warning,
-        }
-    })
-}
