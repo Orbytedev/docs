@@ -17,7 +17,7 @@ include = ["THIRD-PARTY-LICENSES.md"]
 checksum = "sha256"
 plan-jobs = ["./release-gate"]
 post-announce-jobs = ["./release-verify"]
-pr-run-mode = "plan"
+pr-run-mode = "upload"
 allow-dirty = ["ci"]
 
 [dist.github-action-commits]
