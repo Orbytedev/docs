@@ -148,3 +148,7 @@ từ thư mục docleaf. Menu lấy theo cây `topicref`, kể cả map lồng n
 ```sh
 UPDATE_SCHEMAS=1 cargo test -p suds-model --test schemas schemas_match
 ```
+
+## License
+
+[MIT](LICENSE).

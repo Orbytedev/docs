@@ -1,6 +1,7 @@
 {
   "name": "suds-ui",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "esbuild src/main.ts --bundle --minify --format=iife --target=es2022 --legal-comments=none --outfile=../crates/web/assets/site.js",
