@@ -86,6 +86,13 @@ STATE_FILE="${STATE_DIR}/$(git -C "${REPO}" remote get-url origin 2>/dev/null | 
 git fetch origin "${BASE}" "+pull/${PR}/head:refs/reviews/pr-${PR}" \
   || die "fetch failed"
 
+# This file is loaded from the current checkout: it must match the base branch.
+SKILL=".claude/skills/pr-review/SKILL.md"
+if BASE_SKILL="$(git rev-parse -q --verify "origin/${BASE}:${SKILL}")"; then
+  [ "$(git -C "${REPO}" hash-object "${SKILL}")" = "${BASE_SKILL}" ] \
+    || die "${SKILL} differs from origin/${BASE}; check out an up-to-date ${BASE} and start the review again"
+fi
+
 if git -C "${REPO}" worktree list --porcelain | grep -Fxq "worktree ${WT}"; then
   CHANGES="$(git -C "${WT}" status --porcelain)" || die "cannot read ${WT}"
   [ -z "${CHANGES}" ] || die "${WT} has local changes: ${CHANGES}"

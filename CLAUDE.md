@@ -24,8 +24,8 @@ UPDATE_SCHEMAS=1 cargo test -p suds-model --test schemas schemas_match   # sinh 
 CI chạy `fmt --check`, `no-comments`, `clippy`, `doc`, `test` và `cargo deny`. Chạy `fmt --check`,
 `no-comments`, `clippy`, `doc` và `test` trước khi push; đổi dependency thì chạy thêm `cargo deny`.
 
-Ở máy local chỉ cần `cargo test --workspace --locked`. Chạy test khi đã chặn mạng là bước riêng của CI,
-cách chạy giống CI ở `README.md`.
+Riêng bước test, ở local chỉ cần `cargo test --workspace --locked`. Chạy test khi đã chặn mạng là bước
+riêng của CI, cách chạy giống CI ở `README.md`.
 
 PR đổi hành vi thì thêm một dòng vào mục `Unreleased` của `CHANGELOG.md`. Version và cách ra bản mới ở
 `docs/release.md`.
