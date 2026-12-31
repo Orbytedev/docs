@@ -12,10 +12,17 @@ fn run(command: &mut Command) -> Output {
 }
 
 fn published(docs_script: &str) -> tempfile::TempDir {
+    published_with(docs_script, &["THIRD-PARTY-LICENSES.md"])
+}
+
+fn published_with(docs_script: &str, notices: &[&str]) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     let name = format!("suds-cli-{TARGET}");
     let unpacked = dir.path().join(&name);
     fs::create_dir(&unpacked).unwrap();
+    for notice in notices {
+        fs::write(unpacked.join(notice), "notices").unwrap();
+    }
     let docs = unpacked.join("docs");
     fs::write(&docs, docs_script).unwrap();
     fs::set_permissions(&docs, fs::Permissions::from_mode(0o755)).unwrap();
@@ -66,4 +73,10 @@ fn refuses_a_download_that_does_not_match_its_checksum() {
 fn refuses_a_docleaf_that_the_released_binary_rejects() {
     let failing = "#!/bin/sh\nif [ \"$1\" = --version ]; then echo docs 1.2.3; else exit 1; fi\n";
     assert!(!verify(published(failing).path(), "1.2.3").status.success());
+}
+
+#[test]
+fn refuses_an_archive_without_the_notices_of_third_party_licenses() {
+    let download = published_with(WORKING, &[]);
+    assert!(!verify(download.path(), "1.2.3").status.success());
 }

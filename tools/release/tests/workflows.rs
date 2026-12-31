@@ -78,3 +78,11 @@ fn outside_actions_are_pinned_to_a_commit() {
         }
     }
 }
+
+#[test]
+fn dist_is_only_installed_after_its_checksum_is_checked() {
+    let scripts = run_scripts(&workflow("release.yml"));
+    assert!(!scripts.contains("cargo-dist-installer"), "{scripts}");
+    assert!(!scripts.contains("matrix.install_dist"), "{scripts}");
+    assert_eq!(scripts.matches("bash tools/release/install-dist.sh").count(), 2);
+}

@@ -1,0 +1,19 @@
+# Third-party licenses
+
+The `docs` binary contains the Rust libraries listed below. It also contains the Rust standard library
+(MIT or Apache-2.0, Copyright The Rust Project Contributors) and, on Linux, musl libc (MIT, Copyright
+2005-2020 Rich Felker, et al.), both under the MIT license text shown below.
+{{#each licenses}}
+
+## {{{name}}}
+
+Used by:
+
+{{#each used_by}}
+- {{{crate.name}}} {{{crate.version}}}
+{{/each}}
+
+```text
+{{{text}}}
+```
+{{/each}}

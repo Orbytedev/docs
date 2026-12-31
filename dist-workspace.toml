@@ -13,6 +13,7 @@ targets = [
     "x86_64-pc-windows-msvc",
 ]
 source-tarball = false
+include = ["THIRD-PARTY-LICENSES.md"]
 checksum = "sha256"
 plan-jobs = ["./release-gate"]
 post-announce-jobs = ["./release-verify"]

@@ -30,6 +30,11 @@ case $archive in
   *) tar -xf "$download/$archive" -C "$unpacked" ;;
 esac
 
+if [ -z "$(find "$unpacked" -type f -name THIRD-PARTY-LICENSES.md)" ]; then
+  echo "$archive has no THIRD-PARTY-LICENSES.md" >&2
+  exit 1
+fi
+
 docs=$(find "$unpacked" -type f \( -name docs -o -name docs.exe \) | head -n 1)
 if [ -z "$docs" ]; then
   echo "$archive has no docs binary" >&2

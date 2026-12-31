@@ -70,16 +70,26 @@ Cách xử lý khi release bị lỗi sẽ bổ sung ở [#22](https://github.co
 
 Release được tạo ngay trong repo này. Repo đang public nên ai cũng tải được binary.
 
+File nén kèm `LICENSE` của dự án và `THIRD-PARTY-LICENSES.md`, thông báo license của các thư viện trong
+binary. File sau do [cargo-about](https://github.com/EmbarkStudios/cargo-about) sinh từ `about.toml` và
+`about.hbs`, không sửa tay; CI báo lỗi khi nó cũ. Đổi dependency thì sinh lại:
+
+```sh
+cargo fetch --locked
+cargo about generate --frozen -m crates/cli/Cargo.toml -o THIRD-PARTY-LICENSES.md about.hbs
+```
+
 Binary chưa được ký. File tải bằng trình duyệt có thể bị macOS (Gatekeeper) hoặc Windows (SmartScreen)
 cảnh báo hay chặn.
 
 ## Sửa cấu hình dist
 
-Cấu hình ở `dist-workspace.toml`. `.github/workflows/release.yml` do dist sinh ra rồi **sửa tay** ở hai
+Cấu hình ở `dist-workspace.toml`. `.github/workflows/release.yml` do dist sinh ra rồi **sửa tay** ở ba
 chỗ, vì dist không cấu hình được: quyền mặc định chỉ đọc và chỉ job `host` được ghi; job `host` chỉ chạy
-khi cổng kiểm tra và mọi bản build thành công. Vì vậy `allow-dirty = ["ci"]` được bật và
+khi cổng kiểm tra và mọi bản build thành công; dist được cài bằng `tools/release/install-dist.sh`, có kiểm
+SHA-256, thay cho `curl | sh`. Vì vậy `allow-dirty = ["ci"]` được bật và
 `dist generate` không ghi đè file này. Khi nâng version dist: bỏ dòng `allow-dirty`, chạy `dist generate`,
-thêm lại hai chỗ sửa, rồi chạy `cargo test -p suds-release`.
+thêm lại ba chỗ sửa, đổi version và checksum trong `tools/release/install-dist.sh`, rồi chạy `cargo test -p suds-release`.
 
 ## Kiểm tra bằng tay
 
