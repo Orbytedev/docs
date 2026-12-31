@@ -16,13 +16,15 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo fmt --all
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 cargo deny --all-features --locked check       # advisory, license, source; cần cài cargo-deny
+cargo about generate --frozen -m crates/cli/Cargo.toml -o THIRD-PARTY-LICENSES.md about.hbs   # sau khi đổi dependency
 cargo run --locked -p no-comments              # tìm comment không được phép
 cargo run --locked -p suds-release -- check    # version và CHANGELOG.md khớp nhau
 UPDATE_SCHEMAS=1 cargo test -p suds-model --test schemas schemas_match   # sinh lại schemas/
 ```
 
 CI chạy `fmt --check`, `no-comments`, `clippy`, `doc`, `test` và `cargo deny`. Chạy `fmt --check`,
-`no-comments`, `clippy`, `doc` và `test` trước khi push; đổi dependency thì chạy thêm `cargo deny`.
+`no-comments`, `clippy`, `doc` và `test` trước khi push; đổi dependency thì chạy thêm `cargo deny` và `cargo about`
+(sau `cargo fetch --locked`).
 
 Riêng bước test, ở local chỉ cần `cargo test --workspace --locked`. Chạy test khi đã chặn mạng là bước
 riêng của CI, cách chạy giống CI ở `README.md`.

@@ -1,0 +1,9 @@
+schema: 1
+id: release-smoke
+version: "1.0"
+title: Release smoke test
+owner: team-docs
+primary_docspace: release-smoke
+sources:
+  - type: markdown
+    path: docs/

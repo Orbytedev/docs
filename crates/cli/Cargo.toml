@@ -5,6 +5,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
+repository.workspace = true
 license.workspace = true
 
 [lints]
@@ -31,3 +32,6 @@ tokio = { workspace = true, features = ["net", "signal"] }
 
 [dev-dependencies]
 jsonschema.workspace = true
+
+[package.metadata.dist]
+dist = true

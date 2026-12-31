@@ -1,0 +1,42 @@
+name: Release verify
+
+on:
+  workflow_call:
+    inputs:
+      plan:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  download:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, target: aarch64-apple-darwin }
+          - { runner: macos-15-intel, target: x86_64-apple-darwin }
+          - { runner: ubuntu-22.04-arm, target: aarch64-unknown-linux-musl }
+          - { runner: ubuntu-22.04, target: x86_64-unknown-linux-musl }
+          - { runner: windows-2022, target: x86_64-pc-windows-msvc }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Download the published files
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ fromJson(inputs.plan).announcement_tag }}
+          TARGET: ${{ matrix.target }}
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "suds-cli-$TARGET.*" --dir download
+      - name: Run the downloaded binary
+        shell: bash
+        env:
+          TAG: ${{ fromJson(inputs.plan).announcement_tag }}
+          TARGET: ${{ matrix.target }}
+        run: tools/release/verify-release.sh download "$TARGET" "${TAG#v}" tools/release/fixtures/smoke

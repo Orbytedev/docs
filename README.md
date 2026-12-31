@@ -17,7 +17,7 @@ Thiết kế đầy đủ: [SUDS v2: thiết kế bản 1.0](https://claude.ai/a
 | `crates/web` | Web server, dùng chung cho website và `docs serve` | Có |
 | `crates/cli` | Lệnh `docs` | Có `docs build`, `docs check`, `docs serve`, và test nghiệm thu Prototype |
 | `tools/no-comments` | Báo lỗi khi code có comment ngoài các ngoại lệ trong `CLAUDE.md` | Có |
-| `tools/release` | Chuẩn bị bản release và kiểm tra version, changelog, tag; xem [docs/release.md](docs/release.md) | Có |
+| `tools/release` | Chuẩn bị bản release, kiểm tra version, changelog, tag và file đã phát hành; xem [docs/release.md](docs/release.md) | Có |
 | `tools/offline.sh` | Chạy một lệnh khi đã chặn mạng (Linux) | Có |
 | `services/api` | Go: API và worker | Chưa bắt đầu |
 | `ui` | TypeScript: tabs, tìm kiếm, menu | Có tabs và menu; xem [ui/README.md](ui/README.md) |

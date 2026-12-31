@@ -1,0 +1,9 @@
+schema: 1
+id: release-smoke
+version: "1.0"
+owner: team-docs
+nav:
+  - title: Guides
+    items:
+      - leaf: release-smoke
+        version: "1.0"

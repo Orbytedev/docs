@@ -17,5 +17,6 @@ semver.workspace = true
 toml_edit.workspace = true
 
 [dev-dependencies]
+serde-saphyr.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true

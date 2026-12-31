@@ -52,11 +52,44 @@ dưới một trong các nhóm `Added`, `Changed`, `Deprecated`, `Removed`, `Fix
    git push origin vX.Y.Z
    ```
 
-   Tag là bước duy nhất kích hoạt build. Workflow `Tag` báo lỗi khi tag không khớp version trong
-   `Cargo.toml` hoặc `CHANGELOG.md` không có mục tương ứng.
+   Tag là bước duy nhất kích hoạt build.
 
-Việc build và đăng binary chưa có ([#21](https://github.com/Orbytedev/docs/issues/21)). Cách xử lý khi
-release bị lỗi sẽ bổ sung ở [#22](https://github.com/Orbytedev/docs/issues/22).
+Cách xử lý khi release bị lỗi sẽ bổ sung ở [#22](https://github.com/Orbytedev/docs/issues/22).
+
+## Workflow Release làm gì
+
+1. Dừng trước khi build nếu commit của tag không nằm trên `main`, tag không khớp version trong
+   `Cargo.toml`, `CHANGELOG.md` không có mục tương ứng, hoặc CI chạy lại trên commit đó bị lỗi.
+2. Build bằng [dist](https://github.com/axodotdev/cargo-dist) cho macOS (ARM64, x86-64), Linux (ARM64,
+   x86-64, link tĩnh với musl) và Windows (x86-64). Mỗi file có checksum SHA-256.
+3. Chỉ khi mọi bản build xong mới tạo GitHub Release, ghi chú lấy từ `CHANGELOG.md`. Release ở dạng nháp
+   cho tới khi upload hết file. Tag `-rc.N` tạo prerelease.
+4. Trên từng nền tảng, tải lại file đã phát hành rồi chạy `docs --version` và `docs check`
+   (`tools/release/verify-release.sh`). Bước này lỗi thì release đã công khai trong repo, cần xử lý bằng
+   tay.
+
+Release được tạo ngay trong repo này. Repo đang public nên ai cũng tải được binary.
+
+File nén kèm `LICENSE` của dự án và `THIRD-PARTY-LICENSES.md`, thông báo license của các thư viện trong
+binary. File sau do [cargo-about](https://github.com/EmbarkStudios/cargo-about) sinh từ `about.toml` và
+`about.hbs`, không sửa tay; CI báo lỗi khi nó cũ. Đổi dependency thì sinh lại:
+
+```sh
+cargo fetch --locked
+cargo about generate --frozen -m crates/cli/Cargo.toml -o THIRD-PARTY-LICENSES.md about.hbs
+```
+
+Binary chưa được ký. File tải bằng trình duyệt có thể bị macOS (Gatekeeper) hoặc Windows (SmartScreen)
+cảnh báo hay chặn.
+
+## Sửa cấu hình dist
+
+Cấu hình ở `dist-workspace.toml`. `.github/workflows/release.yml` do dist sinh ra rồi **sửa tay** ở ba
+chỗ, vì dist không cấu hình được: quyền mặc định chỉ đọc và chỉ job `host` được ghi; job `host` chỉ chạy
+khi cổng kiểm tra và mọi bản build thành công; dist được cài bằng `tools/release/install-dist.sh`, có kiểm
+SHA-256, thay cho `curl | sh`. Vì vậy `allow-dirty = ["ci"]` được bật và
+`dist generate` không ghi đè file này. Khi nâng version dist: bỏ dòng `allow-dirty`, chạy `dist generate`,
+thêm lại ba chỗ sửa, đổi version và checksum trong `tools/release/install-dist.sh`, rồi chạy `cargo test -p suds-release`.
 
 ## Kiểm tra bằng tay
 
