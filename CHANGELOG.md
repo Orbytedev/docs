@@ -1,22 +1,25 @@
 # Changelog
 
-Các thay đổi đáng chú ý của công cụ SUDS. Định dạng theo
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version theo
-[SemVer](https://semver.org/). Một version dùng chung cho CLI, API và web; cách ra bản mới ở
-[docs/release.md](docs/release.md).
+Notable changes to Docbinder. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+versions follow [SemVer](https://semver.org/). The CLI, API and web share one version; see
+[docs/release.md](docs/release.md) for how to release.
 
 ## [Unreleased]
 
 ### Added
 
-- Lệnh `docs build`: tạo package của một docleaf từ Markdown, Doxygen hoặc DITA.
-- Lệnh `docs check`: kiểm tra nội dung và link của docleaf và docspace mà không cần mạng.
-- Lệnh `docs serve`: xem docs trên máy, có tabs và menu.
-- Link nội bộ `leaf://`, `space://` và `sym://`, chọn đích theo docspace đang đọc.
-- JSON Schema của `docleaf.yaml`, `docspace.yaml`, `docspace.lock` và các file JSON trong package.
-- Binary `docs` cho macOS, Linux và Windows kèm checksum SHA-256, đăng tự động khi đẩy tag `vX.Y.Z`.
-- File release kèm thông báo license của các thư viện bên thứ ba (`THIRD-PARTY-LICENSES.md`).
+- `docs build`: builds the package of a docleaf from Markdown, Doxygen or DITA.
+- `docs check`: checks the content and links of docleafs and docspaces without using the network.
+- `docs serve`: previews docs locally, with tabs and a menu.
+- Internal links `leaf://`, `space://` and `sym://`, with targets picked for the docspace being read.
+- JSON Schemas for `docleaf.yaml`, `docspace.yaml`, `docspace.lock` and the JSON files in a package.
+- `docs` binaries for macOS, Linux and Windows with SHA-256 checksums, published when a `vX.Y.Z` tag is pushed.
+- Release archives include the license notices of third-party libraries (`THIRD-PARTY-LICENSES.md`).
+
+### Changed
+
+- The project is now named Docbinder. Release files are named `docbinder-cli-<target>`.
 
 ### Removed
 
-- Cảnh báo cho URL viết cứng của một website docs bên ngoài. Tên trong `examples/` đổi sang tên giả trung tính.
+- The warning for hardcoded URLs of an external docs website. Names in `examples/` are now neutral made-up names.

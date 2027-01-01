@@ -1,5 +1,5 @@
-use suds_link::{Contents, parse};
-use suds_model::{Nav, Xref};
+use docbinder_link::{Contents, parse};
+use docbinder_model::{Nav, Xref};
 
 const TWO_CHIPS: &str = r#"{
     "schema": 1, "id": "radio-api", "version": "1.0",
@@ -57,7 +57,7 @@ fn finds_the_page_and_anchor_a_link_opens() {
 
 #[test]
 fn links_that_open_no_page_have_no_place() {
-    let external = suds_model::Ref::External { url: "https://example.com".into() };
+    let external = docbinder_model::Ref::External { url: "https://example.com".into() };
     for reference in [parse("space://sensor").unwrap(), external] {
         assert_eq!(contents().find(&reference), Ok(None));
     }

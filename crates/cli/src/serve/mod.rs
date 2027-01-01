@@ -71,7 +71,7 @@ async fn serve(root: &Path, port: u16) -> Result<ExitCode, Failed> {
     let Some(Preview { store, addresses, home }) = built.preview else {
         return Err(fail("no docleaf could be built".to_owned()));
     };
-    let mut app = suds_web::router(store);
+    let mut app = docbinder_web::router(store);
     if let Some(home) = home {
         app = Router::new()
             .route("/", get(async move || Redirect::temporary(&home)))

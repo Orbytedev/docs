@@ -1,7 +1,7 @@
 #![allow(dead_code)]
 
+use docbinder_model::Page;
 use serde_json::{Value, json};
-use suds_model::Page;
 
 pub fn page(content: Value) -> Page {
     let page = json!({ "schema": 1, "id": "api/clock", "title": "Clock", "content": content });
@@ -29,7 +29,7 @@ pub fn strong(children: Value) -> Value {
 }
 
 pub fn link(address: &str, children: Value) -> Value {
-    let target = suds_link::parse(address).unwrap();
+    let target = docbinder_link::parse(address).unwrap();
     json!({
         "type": "link", "ref": target, "children": children,
         "source": { "file": "docs/a.md", "line": 1 }

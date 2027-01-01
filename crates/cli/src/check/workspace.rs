@@ -4,8 +4,8 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use suds_link::{Catalog, Contents};
-use suds_model::{Docleaf, Docspace, Id, PageLink, id_in_yaml};
+use docbinder_link::{Catalog, Contents};
+use docbinder_model::{Docleaf, Docspace, Id, PageLink, id_in_yaml};
 
 use crate::content::{self, CONFIG as DOCLEAF};
 use crate::problem::{Problem, path_in};

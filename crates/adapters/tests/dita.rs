@@ -2,9 +2,9 @@ mod support;
 
 use std::path::Path;
 
+use docbinder_adapters::{Adapted, adapt};
+use docbinder_model::{Id, Source, SourceKind};
 use serde_json::{Value, json};
-use suds_adapters::{Adapted, adapt};
-use suds_model::{Id, Source, SourceKind};
 use support::{docleaf, html, paragraph, problems, text, with_sources};
 
 const NO_PROBLEMS: Vec<String> = Vec::new();
@@ -96,7 +96,8 @@ fn cell(header: bool, colspan: u32, rowspan: u32, value: &str) -> Value {
 fn links(blocks: &[Value]) -> Vec<(String, Value, u64)> {
     fn collect(value: &Value, found: &mut Vec<(String, Value, u64)>) {
         if value["type"] == "link" {
-            let target = serde_json::from_value::<suds_model::Ref>(value["ref"].clone()).unwrap();
+            let target =
+                serde_json::from_value::<docbinder_model::Ref>(value["ref"].clone()).unwrap();
             let line = value["source"]["line"].as_u64().unwrap();
             found.push((target.to_string(), value["children"].clone(), line));
         }

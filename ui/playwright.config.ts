@@ -8,7 +8,7 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL: url },
   webServer: {
-    command: "cargo run --locked -p suds-cli -- serve ui/tests/fixtures --port 4173",
+    command: "cargo run --locked -p docbinder-cli -- serve ui/tests/fixtures --port 4173",
     cwd: "..",
     url,
     timeout: 600_000,

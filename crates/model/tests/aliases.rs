@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
-use suds_model::{Docleaf, PageAddress, PageId, XrefAnchor, XrefPage, apply_aliases};
+use docbinder_model::{Docleaf, PageAddress, PageId, XrefAnchor, XrefPage, apply_aliases};
 
 fn page(id: &str, anchors: &[&str]) -> XrefPage {
     XrefPage {

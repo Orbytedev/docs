@@ -1,123 +1,127 @@
-# SUDS v2
+# Docbinder
 
-Hệ thống publish docs mới. CLI `docs` (Rust) đọc Markdown, Doxygen XML và
-DITA, tạo package theo docleaf, rồi publish theo docspace.
+A new docs publishing system. The `docs` CLI (Rust) reads Markdown, Doxygen XML and DITA, builds one
+package per docleaf, and publishes by docspace.
 
-- Thiết kế: https://claude.ai/artifact/XgHRUCPi2eioM9TXXc583v. Nếu code và thiết kế khác nhau, hỏi
-  lại thay vì tự chọn.
-- Cấu trúc thư mục và phần nào đã làm: `README.md`.
+- Design: `docs/design.md`. If the code and the design differ, ask instead of choosing yourself.
+- Directory layout and what is done: `README.md`.
 
-## Lệnh
+## Commands
 
 ```sh
 cargo test --workspace --locked
-cargo test -p suds-link --test resolve        # một file test
+cargo test -p docbinder-link --test resolve        # a single test file
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo fmt --all
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
-cargo deny --all-features --locked check       # advisory, license, source; cần cài cargo-deny
-cargo about generate --frozen -m crates/cli/Cargo.toml -o THIRD-PARTY-LICENSES.md about.hbs   # sau khi đổi dependency
-cargo run --locked -p no-comments              # tìm comment không được phép
-cargo run --locked -p suds-release -- check    # version và CHANGELOG.md khớp nhau
-UPDATE_SCHEMAS=1 cargo test -p suds-model --test schemas schemas_match   # sinh lại schemas/
+cargo deny --all-features --locked check       # advisories, licenses, sources; needs cargo-deny
+cargo about generate --frozen -m crates/cli/Cargo.toml -o THIRD-PARTY-LICENSES.md about.hbs   # after changing dependencies
+cargo run --locked -p no-comments              # find comments that are not allowed
+cargo run --locked -p docbinder-release -- check    # version and CHANGELOG.md agree
+UPDATE_SCHEMAS=1 cargo test -p docbinder-model --test schemas schemas_match   # regenerate schemas/
 ```
 
-CI chạy `fmt --check`, `no-comments`, `clippy`, `doc`, `test` và `cargo deny`. Chạy `fmt --check`,
-`no-comments`, `clippy`, `doc` và `test` trước khi push; đổi dependency thì chạy thêm `cargo deny` và `cargo about`
-(sau `cargo fetch --locked`).
+CI runs `fmt --check`, `no-comments`, `clippy`, `doc`, `test` and `cargo deny`. Run `fmt --check`,
+`no-comments`, `clippy`, `doc` and `test` before pushing; after changing dependencies, also run `cargo deny`
+and `cargo about` (after `cargo fetch --locked`).
 
-Riêng bước test, ở local chỉ cần `cargo test --workspace --locked`. Chạy test khi đã chặn mạng là bước
-riêng của CI, cách chạy giống CI ở `README.md`.
+For the test step, `cargo test --workspace --locked` is enough locally. Testing with the network cut off is a
+separate CI step; `CONTRIBUTING.md` shows how to run it the way CI does.
 
-PR đổi hành vi thì thêm một dòng vào mục `Unreleased` của `CHANGELOG.md`. Version và cách ra bản mới ở
-`docs/release.md`.
+A PR that changes behavior adds a line to the `Unreleased` section of `CHANGELOG.md`. Versioning and how to
+release are in `docs/release.md`.
 
-## Khái niệm
+## Concepts
 
-- **Docspace:** mục lục của một sản phẩm, có version (`docspace.yaml`).
-- **Docleaf:** một chương độc lập, có ID và version riêng (`docleaf.yaml`). Một docleaf có thể nằm
-  trong nhiều docspace.
-- **Lock:** version và hash chính xác của các docleaf, cùng menu, trong một docspace đã publish. CLI
-  sinh ra, không sửa tay.
-- **Docspace chính** (`primary_docspace`): nơi docleaf có URL gốc, và là đích dự phòng của link.
+- **Docspace:** the table of contents of one product, with a version (`docspace.yaml`).
+- **Docleaf:** a standalone chapter with its own ID and version (`docleaf.yaml`). A docleaf can be in several
+  docspaces.
+- **Lock:** the exact versions and hashes of the docleafs, plus the menu, of a published docspace. The CLI
+  generates it; never edit it by hand.
+- **Primary docspace** (`primary_docspace`): where a docleaf has its home URL, and the fallback target of links.
 
-## Quy tắc phải giữ
+## Rules to keep
 
-- Docleaf version mới không được làm thay đổi docspace đã publish. Team sở hữu docspace phải duyệt
-  trước.
-- Package là bất biến, và build hai lần phải cho kết quả giống hệt nhau. Không ghi thời gian build
-  hay đường dẫn tuyệt đối vào package, và luôn sắp xếp danh sách file.
-- Link trong package lưu ở dạng chưa giải quyết (`Ref`), vì đích phụ thuộc docspace đang đọc.
-- Gặp khối nội dung lạ hoặc link hỏng thì báo lỗi, không bỏ qua. Lệnh chưa làm xong phải trả về
-  exit code khác 0.
-- Kiểm tra docs trong PR từ fork không được cần secret.
+- A new docleaf version must not change a published docspace. The team that owns the docspace approves first.
+- Packages are immutable, and building twice must give identical results. Do not write build time or absolute
+  paths into a package, and always sort file lists.
+- Links in a package are stored unresolved (`Ref`), because the target depends on the docspace being read.
+- An unknown content block or a broken link is an error, never skipped. An unfinished command returns a
+  non-zero exit code.
+- Checking docs in a PR from a fork must not need secrets.
 
-## Link nội bộ
+## Internal links
 
-Cả ba nguồn dùng chung `leaf://<docleaf>/<trang>#<anchor>`,
-`space://<docspace>@<version>/<docleaf>/<trang>` và `sym://<docleaf>/<tên>?chip=<chip>`.
+All three sources share `leaf://<docleaf>/<page>#<anchor>`,
+`space://<docspace>@<version>/<docleaf>/<page>` and `sym://<docleaf>/<name>?chip=<chip>`.
 
-`leaf://` và `sym://` lấy nơi đầu tiên có docleaf đích:
+`leaf://` and `sym://` take the first place that has the target docleaf:
 
-1. Chính docleaf đang đọc.
-2. Docspace đang đọc.
-3. Các docspace trong `uses`, theo thứ tự đã ghi.
-4. Docspace chính của docleaf đích, bản `latest`.
-5. Không có thì báo lỗi.
+1. The docleaf being read.
+2. The docspace being read.
+3. The docspaces in `uses`, in the order written.
+4. The primary docspace of the target docleaf, at `latest`.
+5. Otherwise it is an error.
 
-Đọc địa chỉ và chọn đích chỉ làm trong `crates/link`; nơi khác gọi crate này, không viết lại.
+Parsing addresses and picking targets happens only in `crates/link`; other code calls that crate and does not
+reimplement it.
 
-## Bẫy của tool ngoài
+## External tool traps
 
-- Doxygen để nguyên `[x](leaf:tên)` thành chữ thường mà không báo lỗi, nên bắt buộc có `//`.
-- Doxygen chỉ cảnh báo khi `@ref` sai tên, và XML mất link. Phải đọc cảnh báo và coi là lỗi.
-- Doxygen bỏ mất struct của docleaf khi tag file có struct cùng tên. Chạy một lần không có tag file để
-  lấy tên của docleaf, rồi bỏ các tên đó khỏi tag file.
-- DITA-OT cho ra `<xref>` không có `href` khi `keyref` sai tên, và vẫn kết thúc thành công. Coi mọi
-  `<xref>` không có `href` là lỗi.
-- Peer map của DITA làm mất đích của link. Dùng `keydef` với `href="leaf://…"`, `scope="external"`,
-  `format="html"`.
+- Doxygen leaves `[x](leaf:name)` as plain text without an error, so `//` is required.
+- Doxygen only warns about a wrong `@ref`, and the XML loses the link. Read the warnings and treat them as
+  errors.
+- Doxygen drops a docleaf's struct when a tag file has a struct with the same name. Run once without tag files
+  to get the docleaf's names, then remove those names from the tag files.
+- DITA-OT emits `<xref>` without `href` for a wrong `keyref` and still succeeds. Treat every `<xref>` without
+  `href` as an error.
+- DITA peer maps lose link targets. Use `keydef` with `href="leaf://…"`, `scope="external"`, `format="html"`.
 
-## Cách viết code
+## Writing code
 
-- Kiểu dữ liệu trong `crates/model` là nguồn của `schemas/`. Không sửa tay `schemas/`; sửa kiểu rồi
-  sinh lại. API (Go) và UI (TypeScript) dựa vào các schema này, nên đổi schema là đổi hợp đồng chung.
-- Kiểu đọc từ file dùng `deny_unknown_fields`. ID, version và tên trang dùng `Id`, `Version`,
-  `PageId`, không dùng `String`.
-- Viết test trước. Quy tắc link mới thì thêm dòng vào bảng trong `crates/link/tests/`.
-- Nội dung trong `examples/` là giả. Link trong `examples/docleafs` phải luôn đúng; link hỏng để
-  trong `examples/broken` và ghi vào bảng trong `examples/README.md`.
+- The types in `crates/model` are the source of `schemas/`. Do not edit `schemas/` by hand; change the types
+  and regenerate. The API (Go) and UI (TypeScript) depend on these schemas, so changing a schema changes the
+  shared contract.
+- Types read from files use `deny_unknown_fields`. IDs, versions and page names use `Id`, `Version`,
+  `PageId`, not `String`.
+- Write tests first. A new link rule adds a row to the table in `crates/link/tests/`.
+- Content in `examples/` is made up. Links in `examples/docleafs` must always work; put broken links in
+  `examples/broken` and record them in the table in `examples/README.md`.
 
-## Không viết comment
+## No comments
 
-Mặc định là không comment. Muốn giải thích thì đặt tên rõ hơn, tách hàm, viết test hoặc ghi vào PR
-description. Chỉ giữ sáu loại sau; nếu không chắc thì xoá:
+The default is no comment. To explain something, choose a better name, extract a function, write a test or put
+it in the PR description. Keep only these six kinds; when unsure, delete it:
 
-1. License header ở đầu file: `// Copyright …` hoặc `// SPDX-License-Identifier: …`.
-2. Hành vi lạ do thư viện hoặc nền tảng bên ngoài mà ta không sửa được:
+1. A license header at the top of a file: `// Copyright …` or `// SPDX-License-Identifier: …`.
+2. Odd behavior of an external library or platform that we cannot fix:
    `// EXTERNAL(doxygen): drops the link without an error.`
-3. Link tới issue hoặc RFC giải thích một ràng buộc mà code không nói được. Comment phải có URL
-   `https://`.
-4. Doc comment (`///`, `//!`) cho public API. Trong đó có mô tả field đi vào `schemas/` và chữ
-   `--help` của clap. Không dùng cho item private hay trong file test. Ngôn ngữ khác phải viết ở dòng
-   ngay trên:
-   - Go: `//` trên tên exported, hoặc `// Package <tên>` trên `package`.
-   - TypeScript, JavaScript: `/** */` trên `export`.
-5. `// prettier-ignore`, chỉ trong `ui/`.
-6. Chỉ thị `//go:` của Go, như `//go:embed`, `//go:build`, `//go:generate`.
+3. A link to an issue or RFC explaining a constraint the code cannot express. The comment must have an
+   `https://` URL.
+4. Doc comments (`///`, `//!`) for public APIs, including field descriptions that go into `schemas/` and clap
+   `--help` text. Not for private items or test files. Other languages must write them on the line directly
+   above:
+   - Go: `//` above an exported name, or `// Package <name>` above `package`.
+   - TypeScript, JavaScript: `/** */` above an `export`.
+5. `// prettier-ignore`, only in `ui/`.
+6. Go `//go:` directives, such as `//go:embed`, `//go:build`, `//go:generate`.
 
-File Go sinh tự động, có dòng `// Code generated … DO NOT EDIT.` trước `package`, không bị kiểm tra.
+Generated Go files, with `// Code generated … DO NOT EDIT.` before `package`, are not checked.
 
-`tools/no-comments` kiểm tra việc này cho Rust, Go, TypeScript, JavaScript và CSS, trừ `examples/`.
-Không thêm ngoại lệ mới nếu chưa được đồng ý.
+`tools/no-comments` checks this for Rust, Go, TypeScript, JavaScript and CSS, except in `examples/`. Do not add
+new exceptions without agreement.
 
-## Ngôn ngữ
+## Language
 
-- **Tiếng Việt:** PR title và description, GitHub issue, README và tài liệu của dự án. Giữ thuật ngữ
-  tiếng Anh.
-- **Tiếng Anh:** mọi thứ hiển thị trong app và CLI (thông báo, lỗi, help), tên trong code, doc comment.
+- **PR title and description:** English or Vietnamese. The description always follows
+  `.github/pull_request_template.md`: keep its headings and fill in every section.
+- **GitHub issues:** English or Vietnamese, following the templates in `.github/ISSUE_TEMPLATE/`.
+- **README:** `README.md` is the default, in English; `README.vi.md` is in Vietnamese. Change both together.
+- **CLAUDE.md, CONTRIBUTING.md, SECURITY.md, CHANGELOG.md:** English.
+- **Other project documents** (`docs/`): Vietnamese. Keep technical terms in English.
+- **English only:** everything shown in the app and CLI (messages, errors, help), names in code, doc comments.
 
-## Đang giả định, chưa được xác nhận
+## Assumed, not yet confirmed
 
-Team bảo trì được Rust; dùng AWS (S3, CloudFront); bản 1.0 không có docs private; bộ DITA không có
-DTD riêng. Chưa làm API hay cloud trước khi bản chạy trên máy hoàn thành.
+The team can maintain Rust; AWS is used (S3, CloudFront); 1.0 has no private docs; the DITA sets have no custom
+DTD. Do not build the API or cloud parts before the local version is complete.

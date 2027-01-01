@@ -1,7 +1,7 @@
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
+use docbinder_model::Sha256;
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
-use suds_model::Sha256;
 
 use crate::Store;
 use crate::failure::Failure;

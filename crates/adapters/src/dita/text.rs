@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use suds_model::{Block, Id, Inline, ListItem, NoteKind, SourcePos};
+use docbinder_model::{Block, Id, Inline, ListItem, NoteKind, SourcePos};
 
 use super::Source;
 use super::pages::{Page, Targets, is_section};

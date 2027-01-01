@@ -2,11 +2,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use suds_adapters::Adapted;
-use suds_model::{
+use docbinder_adapters::Adapted;
+use docbinder_model::{
     Docleaf, Git, Id, Lock, LockedDocleaf, LockedDocspace, NavItem, SchemaVersion, Sha256, Version,
 };
-use suds_web::{Site, Store, StoreError};
+use docbinder_web::{Site, Store, StoreError};
 
 use crate::build::{self, Package};
 use crate::check::{LocalDocleaf, LocalDocspace, Workspace};

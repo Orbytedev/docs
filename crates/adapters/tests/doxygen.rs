@@ -3,9 +3,9 @@ mod support;
 use std::fs;
 use std::path::Path;
 
+use docbinder_adapters::{Adapted, adapt};
+use docbinder_model::{Id, Source, SourceKind};
 use serde_json::{Value, json};
-use suds_adapters::{Adapted, adapt};
-use suds_model::{Id, Source, SourceKind};
 use support::{docleaf, paragraph, problems, text, with_sources};
 
 const DOXYFILE: &str = "PROJECT_NAME = \"Test\"\nINPUT = include\n";
@@ -1165,7 +1165,8 @@ fn read_with_tag(tag: &[u8], header: &str) -> Adapted {
 fn link_targets(adapted: &Adapted) -> Vec<(String, String)> {
     fn collect(value: &Value, found: &mut Vec<(String, String)>) {
         if value["type"] == "link" {
-            let target: suds_model::Ref = serde_json::from_value(value["ref"].clone()).unwrap();
+            let target: docbinder_model::Ref =
+                serde_json::from_value(value["ref"].clone()).unwrap();
             let shown = value["children"][0]["value"].as_str().unwrap_or_default();
             found.push((shown.to_owned(), target.to_string()));
         }

@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
+use docbinder_model::SourcePos;
 use regex_lite::Regex;
-use suds_model::SourcePos;
 
 use super::problems::missing_key;
 use super::sources::Sources;

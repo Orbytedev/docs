@@ -1,10 +1,10 @@
 use std::fs;
 use std::path::Path;
 
+use docbinder_adapters::{Severity, adapt};
+use docbinder_model::{Docleaf, Page};
+use docbinder_render::markdown;
 use serde_json::{Value, json};
-use suds_adapters::{Severity, adapt};
-use suds_model::{Docleaf, Page};
-use suds_render::markdown;
 
 pub struct Read {
     pub markdown: String,

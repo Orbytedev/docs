@@ -3,9 +3,9 @@
 use std::fs;
 use std::path::Path;
 
+use docbinder_adapters::{Adapted, Severity, adapt};
+use docbinder_model::{Docleaf, Source, SourceKind};
 use serde_json::{Value, json};
-use suds_adapters::{Adapted, Severity, adapt};
-use suds_model::{Docleaf, Source, SourceKind};
 use tempfile::TempDir;
 
 pub fn docleaf(files: &[(&str, &[u8])]) -> TempDir {

@@ -1,5 +1,5 @@
 [package]
-name = "suds-render"
+name = "docbinder-render"
 description = "Renders pages to HTML and Markdown"
 version.workspace = true
 edition.workspace = true
@@ -12,12 +12,12 @@ workspace = true
 
 [dependencies]
 percent-encoding.workspace = true
-suds-link.workspace = true
-suds-model.workspace = true
+docbinder-link.workspace = true
+docbinder-model.workspace = true
 syntect.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
-suds-adapters.workspace = true
+docbinder-adapters.workspace = true
 tempfile.workspace = true

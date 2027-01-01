@@ -2,9 +2,9 @@ use std::fmt;
 
 use axum::http::StatusCode;
 use axum::response::Response;
-use suds_link::{Context, Reader, Target};
-use suds_model::{Block, Id, Lock, NavItem, NavPage, Page, PageId, Version, plain_text};
-use suds_render::{add_anchor_aliases, fill_assets};
+use docbinder_link::{Context, Reader, Target};
+use docbinder_model::{Block, Id, Lock, NavItem, NavPage, Page, PageId, Version, plain_text};
+use docbinder_render::{add_anchor_aliases, fill_assets};
 
 use crate::failure::Failure;
 use crate::frame::{Entry, Frame, Section, escaped};

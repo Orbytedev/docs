@@ -3,8 +3,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
+use docbinder_model::SourcePos;
 use regex_lite::Regex;
-use suds_model::SourcePos;
 
 use super::config::Settings;
 use super::run::{self, Failure};

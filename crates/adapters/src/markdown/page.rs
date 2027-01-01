@@ -1,7 +1,7 @@
 use comrak::arena_tree::NodeEdge;
 use comrak::nodes::{AlertType, ListType, Node, NodeLink, NodeList, NodeValue};
 use comrak::{Anchorizer, Arena, Options, parse_document};
-use suds_model::{
+use docbinder_model::{
     Block, Cell, Inline, ListItem, NoteKind, Page, PageId, Ref, SchemaVersion, SourcePos, Tab,
     plain_text,
 };

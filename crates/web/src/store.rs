@@ -1,7 +1,7 @@
 use std::future::Future;
 use std::sync::Arc;
 
-use suds_model::Sha256;
+use docbinder_model::Sha256;
 
 use crate::Site;
 

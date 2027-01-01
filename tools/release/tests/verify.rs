@@ -17,7 +17,7 @@ fn published(docs_script: &str) -> tempfile::TempDir {
 
 fn published_with(docs_script: &str, notices: &[&str]) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
-    let name = format!("suds-cli-{TARGET}");
+    let name = format!("docbinder-cli-{TARGET}");
     let unpacked = dir.path().join(&name);
     fs::create_dir(&unpacked).unwrap();
     for notice in notices {
@@ -62,7 +62,7 @@ fn refuses_another_version() {
 #[test]
 fn refuses_a_download_that_does_not_match_its_checksum() {
     let download = published(WORKING);
-    let archive = download.path().join(format!("suds-cli-{TARGET}.tar.xz"));
+    let archive = download.path().join(format!("docbinder-cli-{TARGET}.tar.xz"));
     let mut bytes = fs::read(&archive).unwrap();
     bytes.push(0);
     fs::write(&archive, bytes).unwrap();

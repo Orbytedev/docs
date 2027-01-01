@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use suds_model::{Id, Nav, PageId, Ref, Xref, XrefPage, XrefSymbol};
+use docbinder_model::{Id, Nav, PageId, Ref, Xref, XrefPage, XrefSymbol};
 
 use crate::similar::{closest, did_you_mean, join};
 

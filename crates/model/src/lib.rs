@@ -1,4 +1,4 @@
-//! Data types shared by every part of SUDS.
+//! Data types shared by every part of Docbinder.
 //!
 //! The JSON Schemas in `schemas/` are generated from these types, so the two
 //! cannot drift apart. See `tests/schemas.rs`.

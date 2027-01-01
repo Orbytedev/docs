@@ -3,7 +3,7 @@ use std::io;
 use std::path::Path;
 use std::process::{Command, Output};
 
-use suds_model::Git;
+use docbinder_model::Git;
 
 use super::package;
 use crate::problem::Problem;

@@ -1,4 +1,4 @@
-use suds_model::{Inline, Ref, plain_text};
+use docbinder_model::{Inline, Ref, plain_text};
 
 use super::pages::{Shows, Target};
 use super::problems::missing_key;
@@ -91,7 +91,8 @@ impl<'a> Reader<'a, '_> {
         if !self.targets.has_page(&uri) {
             return self.no_page(node, &uri);
         }
-        let fragment = suds_link::decode_anchor(fragment).unwrap_or_else(|_| fragment.to_owned());
+        let fragment =
+            docbinder_link::decode_anchor(fragment).unwrap_or_else(|_| fragment.to_owned());
         let (topic, element) = match fragment.split_once('/') {
             Some((topic, element)) => (topic, Some(element)),
             None => (fragment.as_str(), None),

@@ -29,5 +29,5 @@ npm test             # tự chạy docs serve trên tests/fixtures, cổng 4173
 Xem thử tabs và menu trên máy, từ thư mục gốc:
 
 ```sh
-cargo run -p suds-cli -- serve ui/tests/fixtures
+cargo run -p docbinder-cli -- serve ui/tests/fixtures
 ```

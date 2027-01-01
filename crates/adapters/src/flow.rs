@@ -1,5 +1,5 @@
+use docbinder_model::{Block, Inline};
 use roxmltree::Node;
-use suds_model::{Block, Inline};
 
 #[derive(Default)]
 pub(crate) struct Flow {

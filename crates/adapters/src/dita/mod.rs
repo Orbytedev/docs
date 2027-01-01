@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use suds_model::{Id, Nav, NavPage, PageId, SchemaVersion, SourcePos};
+use docbinder_model::{Id, Nav, NavPage, PageId, SchemaVersion, SourcePos};
 
 use crate::assets::Assets;
 use crate::files::{self, FileError};
@@ -229,7 +229,7 @@ impl Leaf<'_> {
                 level: 1,
             };
             let content = reader.page();
-            adapted.pages.push(suds_model::Page {
+            adapted.pages.push(docbinder_model::Page {
                 schema: SchemaVersion,
                 id: page.id.clone(),
                 title: page.title(),

@@ -1,4 +1,4 @@
-use suds_model::{Block, Cell, Inline, NoteKind, Page, Ref, SymbolKind};
+use docbinder_model::{Block, Cell, Inline, NoteKind, Page, Ref, SymbolKind};
 
 use crate::escape::escape;
 use crate::fill::{IMAGE_START, LINK_START};

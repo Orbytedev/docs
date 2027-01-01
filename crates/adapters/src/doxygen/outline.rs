@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::path::Path;
 
-use suds_model::{Id, NavPage, PageId, SourcePos, SymbolKind};
+use docbinder_model::{Id, NavPage, PageId, SourcePos, SymbolKind};
 
 use super::xml::{
     Compound, Compounds, Node, element, elements, is_documented, is_generated_name, place, plain,

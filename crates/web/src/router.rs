@@ -5,8 +5,8 @@ use axum::extract::State;
 use axum::http::{StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
+use docbinder_model::{Id, Version};
 use percent_encoding::percent_decode_str;
-use suds_model::{Id, Version};
 
 use crate::docs::{self, Place};
 use crate::failure::Failure;

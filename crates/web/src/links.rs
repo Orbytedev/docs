@@ -2,9 +2,9 @@ use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 use std::convert::Infallible;
 
-use suds_link::{Contents, Reader, Target, VersionChoice, resolve};
-use suds_model::{Id, Ref, Sha256, Version, Xref};
-use suds_render::{FillError, LinkTarget, fill_links};
+use docbinder_link::{Contents, Reader, Target, VersionChoice, resolve};
+use docbinder_model::{Id, Ref, Sha256, Version, Xref};
+use docbinder_render::{FillError, LinkTarget, fill_links};
 
 use crate::failure::Failure;
 use crate::package::Package;

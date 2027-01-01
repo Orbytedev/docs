@@ -1,5 +1,5 @@
 [package]
-name = "suds-cli"
+name = "docbinder-cli"
 description = "The docs command"
 version.workspace = true
 edition.workspace = true
@@ -22,11 +22,11 @@ indexmap.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
-suds-adapters.workspace = true
-suds-link.workspace = true
-suds-model.workspace = true
-suds-render.workspace = true
-suds-web.workspace = true
+docbinder-adapters.workspace = true
+docbinder-link.workspace = true
+docbinder-model.workspace = true
+docbinder-render.workspace = true
+docbinder-web.workspace = true
 tempfile.workspace = true
 tokio = { workspace = true, features = ["net", "signal"] }
 

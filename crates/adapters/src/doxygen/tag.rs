@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
+use docbinder_model::{Docleaf, Id, PageId, Ref, Source, SymbolKind};
 use roxmltree::Document;
-use suds_model::{Docleaf, Id, PageId, Ref, Source, SymbolKind};
 
 use super::config::Settings;
 use super::outline::{Anchors, MAIN_PAGE, Page, Symbol, Target, written_id};

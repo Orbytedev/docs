@@ -3,9 +3,9 @@ mod support;
 use std::fs;
 use std::path::Path;
 
+use docbinder_adapters::adapt;
+use docbinder_model::Docleaf;
 use serde_json::{Value, json};
-use suds_adapters::adapt;
-use suds_model::Docleaf;
 use support::{body, content, docleaf, paragraph, problems, read, read_source, text};
 
 fn cell(header: bool, children: Value) -> Value {
@@ -377,7 +377,7 @@ fn page_at_the_nesting_limit_can_be_read_back() {
     let text = serde_json::to_string(&json!({
         "schema": 1, "id": "p", "title": "T", "content": content
     }));
-    serde_json::from_str::<suds_model::Page>(&text.unwrap()).unwrap();
+    serde_json::from_str::<docbinder_model::Page>(&text.unwrap()).unwrap();
 }
 
 #[test]

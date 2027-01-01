@@ -1,12 +1,12 @@
 use std::path::Path;
 
-use suds_model::SourcePos;
+use docbinder_model::SourcePos;
 
 use crate::Diagnostic;
 
-pub(super) const FORMAT: &str = "suds-doxygen|$file|$line|$text";
+pub(super) const FORMAT: &str = "docbinder-doxygen|$file|$line|$text";
 
-const PREFIX: &str = "suds-doxygen|";
+const PREFIX: &str = "docbinder-doxygen|";
 
 const LOST_CONTENT: &[&str] = &[
     "@copybrief",

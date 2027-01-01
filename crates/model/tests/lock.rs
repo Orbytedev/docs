@@ -1,5 +1,5 @@
+use docbinder_model::Lock;
 use serde_json::{Value, json};
-use suds_model::Lock;
 
 fn lock() -> Value {
     json!({

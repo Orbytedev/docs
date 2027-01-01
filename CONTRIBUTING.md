@@ -1,0 +1,47 @@
+# Contributing to Docbinder
+
+Report bugs or propose changes with a [GitHub issue](https://github.com/Orbytedev/docs/issues), using one of
+the templates. Report security problems as described in [SECURITY.md](SECURITY.md), not in an issue.
+
+Issues and pull requests can be written in English or Vietnamese.
+
+## Setup
+
+You need [rustup](https://rustup.rs), Doxygen and DITA-OT, see [Installation](README.md#installation). Changes
+to `ui/` also need Node 26, see [ui/README.md](ui/README.md). While developing, use
+`cargo run -p docbinder-cli --` in place of `docs`.
+
+## Before you push
+
+```sh
+cargo fmt --all
+cargo run --locked -p no-comments
+cargo clippy --workspace --all-targets --locked -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
+cargo test --workspace --locked
+```
+
+Set `ANT_OPTS=-XX:TieredStopAtLevel=1` to speed up the DITA tests. CI runs the tests with the network cut off.
+To do the same on Linux, build the tests first:
+
+```sh
+cargo test --workspace --locked --no-run
+sudo --preserve-env tools/offline.sh env "PATH=$PATH" cargo test --workspace --locked --offline
+```
+
+Do not edit files in `schemas/` by hand. Change the types in `crates/model`, then run:
+
+```sh
+UPDATE_SCHEMAS=1 cargo test -p docbinder-model --test schemas schemas_match
+```
+
+After changing dependencies, also run `cargo deny` and `cargo about`, see [docs/release.md](docs/release.md).
+
+## Conventions
+
+- Write tests first.
+- Do not add comments to code, except the ones listed in [CLAUDE.md](CLAUDE.md#no-comments).
+- Pull request descriptions follow the [template](.github/pull_request_template.md): keep its headings and fill
+  in every section. Messages, errors and help of the CLI, names in code and doc comments are in English.
+- A PR that changes behavior adds a line to the `Unreleased` section of [CHANGELOG.md](CHANGELOG.md).
+- When you change `README.md`, change `README.vi.md` too.

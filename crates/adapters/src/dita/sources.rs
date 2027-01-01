@@ -4,8 +4,8 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::rc::Rc;
 
+use docbinder_model::SourcePos;
 use percent_encoding::percent_decode_str;
-use suds_model::SourcePos;
 
 use super::xml::Node;
 

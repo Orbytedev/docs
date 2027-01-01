@@ -1,8 +1,8 @@
 mod support;
 
+use docbinder_model::XrefAnchor;
+use docbinder_render::{add_anchor_aliases, html};
 use serde_json::json;
-use suds_model::XrefAnchor;
-use suds_render::{add_anchor_aliases, html};
 use support::{page, paragraph, text};
 
 fn anchor(id: &str, aliases: &[&str]) -> XrefAnchor {

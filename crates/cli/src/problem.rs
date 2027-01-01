@@ -1,7 +1,7 @@
 use std::fmt;
 
-use suds_adapters::{Diagnostic, Severity};
-use suds_model::SourcePos;
+use docbinder_adapters::{Diagnostic, Severity};
+use docbinder_model::SourcePos;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Problem {

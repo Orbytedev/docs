@@ -13,7 +13,7 @@ mod markdown;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use suds_model::{Docleaf, Nav, Page, Source, SourceKind, SourcePos};
+use docbinder_model::{Docleaf, Nav, Page, Source, SourceKind, SourcePos};
 
 const MAX_DEPTH: usize = 52;
 

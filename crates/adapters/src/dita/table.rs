@@ -1,4 +1,4 @@
-use suds_model::{Block, Cell};
+use docbinder_model::{Block, Cell};
 
 use super::text::Reader;
 use super::xml::{Node, element, elements};

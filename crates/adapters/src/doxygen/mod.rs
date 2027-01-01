@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
-use suds_model::{Block, Docleaf, Inline, Nav, Page, SchemaVersion, SourcePos};
+use docbinder_model::{Block, Docleaf, Inline, Nav, Page, SchemaVersion, SourcePos};
 
 use crate::files::{self, FileError};
 use crate::{Adapted, Asset, Diagnostic};
@@ -23,7 +23,7 @@ use tag::TagFile;
 use text::Reader;
 use xml::{Compounds, element};
 
-pub(crate) fn read(root: &Path, docleaf: &Docleaf, source: &suds_model::Source) -> Adapted {
+pub(crate) fn read(root: &Path, docleaf: &Docleaf, source: &docbinder_model::Source) -> Adapted {
     let mut adapted = Adapted {
         pages: Vec::new(),
         nav: Nav { schema: SchemaVersion, items: Vec::new() },
@@ -54,7 +54,7 @@ fn start_of(file: &str) -> SourcePos {
 struct Leaf<'a> {
     root: &'a Path,
     docleaf: &'a Docleaf,
-    source: &'a suds_model::Source,
+    source: &'a docbinder_model::Source,
 }
 
 impl Leaf<'_> {

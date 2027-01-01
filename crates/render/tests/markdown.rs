@@ -4,11 +4,11 @@ mod support;
 
 use std::path::Path;
 
+use docbinder_adapters::adapt;
+use docbinder_model::{Block, Inline, Page, Ref};
+use docbinder_render::{html, markdown};
 use round_trip::{Read, read_again};
 use serde_json::{Value, json};
-use suds_adapters::adapt;
-use suds_model::{Block, Inline, Page, Ref};
-use suds_render::{html, markdown};
 use support::{cell, code, emphasis, external, link, page, paragraph, strong, text};
 
 fn title() -> Value {
@@ -333,7 +333,7 @@ fn table_that_markdown_cannot_show_keeps_its_cells_and_links() {
     assert_eq!(read.errors, Vec::<String>::new());
     let mut links = Vec::new();
     find_links(&read.page.content, &mut links);
-    assert_eq!(links, [suds_link::parse("leaf://a/b").unwrap()]);
+    assert_eq!(links, [docbinder_link::parse("leaf://a/b").unwrap()]);
 }
 
 #[test]
