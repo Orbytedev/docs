@@ -371,7 +371,7 @@ dependencies = [
 
 [[package]]
 name = "docbinder-adapters"
-version = "0.1.0-rc.3"
+version = "0.1.0-rc.4"
 dependencies = [
  "comrak",
  "docbinder-link",
@@ -386,7 +386,7 @@ dependencies = [
 
 [[package]]
 name = "docbinder-cli"
-version = "0.1.0-rc.3"
+version = "0.1.0-rc.4"
 dependencies = [
  "axum",
  "clap",
@@ -406,7 +406,7 @@ dependencies = [
 
 [[package]]
 name = "docbinder-link"
-version = "0.1.0-rc.3"
+version = "0.1.0-rc.4"
 dependencies = [
  "docbinder-model",
  "indexmap",
@@ -418,7 +418,7 @@ dependencies = [
 
 [[package]]
 name = "docbinder-model"
-version = "0.1.0-rc.3"
+version = "0.1.0-rc.4"
 dependencies = [
  "indexmap",
  "jsonschema",
@@ -432,7 +432,7 @@ dependencies = [
 
 [[package]]
 name = "docbinder-release"
-version = "0.1.0-rc.3"
+version = "0.1.0-rc.4"
 dependencies = [
  "clap",
  "jiff",
@@ -445,7 +445,7 @@ dependencies = [
 
 [[package]]
 name = "docbinder-render"
-version = "0.1.0-rc.3"
+version = "0.1.0-rc.4"
 dependencies = [
  "docbinder-adapters",
  "docbinder-link",
@@ -459,7 +459,7 @@ dependencies = [
 
 [[package]]
 name = "docbinder-web"
-version = "0.1.0-rc.3"
+version = "0.1.0-rc.4"
 dependencies = [
  "axum",
  "docbinder-adapters",
@@ -1054,7 +1054,7 @@ checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
 
 [[package]]
 name = "no-comments"
-version = "0.1.0-rc.3"
+version = "0.1.0-rc.4"
 dependencies = [
  "tree-sitter",
  "tree-sitter-css",
