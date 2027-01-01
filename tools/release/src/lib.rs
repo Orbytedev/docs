@@ -47,6 +47,22 @@ pub fn check(version: &Version, changelog: &str, tag: Option<&str>) -> Result<()
     }
 }
 
+/// Names the tag to create when `manifest` raises the version of `previous_manifest`.
+pub fn new_tag(
+    previous_manifest: &str,
+    manifest: &str,
+    changelog: &str,
+) -> Result<Option<String>, String> {
+    let previous = workspace_version(previous_manifest)?;
+    let version = workspace_version(manifest)?;
+    if version <= previous {
+        return Ok(None);
+    }
+    let tag = format!("v{version}");
+    check(&version, changelog, Some(&tag))?;
+    Ok(Some(tag))
+}
+
 /// Moves the workspace to `next`. A release candidate keeps its changes under Unreleased.
 pub fn prepare(
     manifest: &str,

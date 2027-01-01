@@ -3,8 +3,8 @@ use std::path::PathBuf;
 
 use serde_json::{Value, json};
 
-const RELEASE_WORKFLOWS: [&str; 4] =
-    ["release.yml", "release-gate.yml", "release-verify.yml", "ci.yml"];
+const RELEASE_WORKFLOWS: [&str; 5] =
+    ["release.yml", "release-gate.yml", "release-verify.yml", "ci.yml", "release-tag.yml"];
 
 fn workflow(name: &str) -> Value {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../.github/workflows").join(name);
@@ -32,7 +32,7 @@ fn only_the_publishing_job_may_write() {
         let expected = if name == "host" { json!({ "contents": "write" }) } else { Value::Null };
         assert_eq!(job["permissions"], expected, "job {name}");
     }
-    for name in RELEASE_WORKFLOWS.into_iter().skip(1) {
+    for name in ["release-gate.yml", "release-verify.yml", "ci.yml"] {
         let other = workflow(name);
         assert_eq!(other["permissions"], json!({ "contents": "read" }), "{name}");
         assert!(jobs(&other).all(|(_, job)| job["permissions"].is_null()), "{name}");
@@ -85,4 +85,71 @@ fn dist_is_only_installed_after_its_checksum_is_checked() {
     assert!(!scripts.contains("cargo-dist-installer"), "{scripts}");
     assert!(!scripts.contains("matrix.install_dist"), "{scripts}");
     assert_eq!(scripts.matches("bash tools/release/install-dist.sh").count(), 2);
+}
+
+#[test]
+fn the_required_check_covers_every_ci_job() {
+    let ci = workflow("ci.yml");
+    let gathered = &ci["jobs"]["ci-ok"];
+    assert_eq!(gathered["if"], json!("always()"));
+    let mut needed: Vec<&str> =
+        gathered["needs"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    let mut others: Vec<&str> =
+        jobs(&ci).map(|(name, _)| name.as_str()).filter(|name| *name != "ci-ok").collect();
+    needed.sort_unstable();
+    others.sort_unstable();
+    assert_eq!(needed, others);
+}
+
+#[test]
+fn a_later_push_does_not_drop_the_ci_run_of_an_earlier_commit() {
+    let group = workflow("ci.yml")["concurrency"]["group"].clone();
+    assert!(group.as_str().unwrap().contains("github.sha"), "{group}");
+}
+
+#[test]
+fn a_tag_is_only_made_for_a_push_to_main_that_passed_ci() {
+    let tagging = workflow("release-tag.yml");
+    assert_eq!(
+        tagging["on"],
+        json!({ "workflow_run": {
+            "workflows": [workflow("ci.yml")["name"]],
+            "types": ["completed"],
+            "branches": ["main"],
+        } })
+    );
+    let condition = tagging["jobs"]["find"]["if"].as_str().unwrap();
+    assert!(condition.contains("github.event.workflow_run.event == 'push'"), "{condition}");
+    assert!(condition.contains("github.event.workflow_run.conclusion == 'success'"));
+    assert!(run_scripts(&tagging).contains("docbinder-release -- tag --previous"));
+}
+
+#[test]
+fn the_token_that_can_write_never_runs_code_from_the_repository() {
+    let tagging = workflow("release-tag.yml");
+    assert_eq!(tagging["permissions"], json!({ "contents": "read" }));
+    assert!(tagging["jobs"]["find"]["permissions"].is_null());
+    let create = &tagging["jobs"]["create"];
+    assert_eq!(create["permissions"], json!({ "contents": "write", "actions": "write" }));
+    for step in create["steps"].as_array().unwrap() {
+        assert!(step["uses"].is_null(), "{step}");
+        assert!(!step["run"].as_str().unwrap().contains("cargo"), "{step}");
+    }
+}
+
+#[test]
+fn the_new_tag_starts_the_release_because_its_creation_does_not() {
+    let scripts = run_scripts(&workflow("release-tag.yml"));
+    assert!(scripts.contains("gh workflow run release.yml"));
+    assert!(scripts.contains("--ref \"$TAG\""));
+    assert!(workflow("release.yml")["on"].as_object().unwrap().contains_key("workflow_dispatch"));
+}
+
+#[test]
+fn a_release_started_by_hand_on_a_branch_is_refused() {
+    let gate = workflow("release-gate.yml");
+    for (name, job) in jobs(&gate) {
+        assert_eq!(job["if"], json!("github.event_name != 'pull_request'"), "{name}");
+    }
+    assert!(run_scripts(&gate).contains("\"$GITHUB_REF_TYPE\" != tag"));
 }

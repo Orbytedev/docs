@@ -29,17 +29,26 @@ enum Task {
         #[arg(long)]
         tag: Option<String>,
     },
+    /// Print the tag to create if the version is higher than in an earlier Cargo.toml
+    Tag {
+        /// Root Cargo.toml as it was before the change
+        #[arg(long)]
+        previous: PathBuf,
+    },
 }
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
     let done = match cli.command {
-        Task::Prepare { version } => prepare(&cli.root, &version),
-        Task::Check { tag } => check(&cli.root, tag.as_deref()),
+        Task::Prepare { version } => prepare(&cli.root, &version).map(Some),
+        Task::Check { tag } => check(&cli.root, tag.as_deref()).map(Some),
+        Task::Tag { previous } => tag(&cli.root, &previous),
     };
     match done {
         Ok(message) => {
-            println!("{message}");
+            if let Some(message) = message {
+                println!("{message}");
+            }
             ExitCode::SUCCESS
         }
         Err(error) => {
@@ -76,6 +85,14 @@ fn check(root: &Path, tag: Option<&str>) -> Result<String, String> {
     let version = docbinder_release::workspace_version(&read(&root.join("Cargo.toml"))?)?;
     docbinder_release::check(&version, &read(&root.join("CHANGELOG.md"))?, tag)?;
     Ok(format!("Version {version} and the changelog agree."))
+}
+
+fn tag(root: &Path, previous: &Path) -> Result<Option<String>, String> {
+    docbinder_release::new_tag(
+        &read(previous)?,
+        &read(&root.join("Cargo.toml"))?,
+        &read(&root.join("CHANGELOG.md"))?,
+    )
 }
 
 fn update_lock_file(root: &Path) -> Result<(), String> {
