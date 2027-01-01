@@ -12,7 +12,7 @@ Trang vẫn đọc được khi tắt JavaScript: mọi tab hiện kèm tiêu đ
 
 ## Lệnh
 
-Cần Node 22 và Rust.
+Cần Node 26 và Rust.
 
 ```sh
 npm ci
