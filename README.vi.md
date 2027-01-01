@@ -9,7 +9,7 @@ Công cụ hợp nhất docs: compile nhiều định dạng nguồn về một 
 chương thành docs của từng sản phẩm.
 
 > [!NOTE]
-> Dự án đang phát triển và chưa có bản phát hành nào. Hiện mọi thứ chạy trên máy: build, kiểm tra và xem
+> Dự án đang phát triển và chưa có bản phát hành chính thức. Hiện mọi thứ chạy trên máy: build, kiểm tra và xem
 > docs. Publish lên server chưa làm, xem [Roadmap](#roadmap).
 
 ![Trang docs do docs serve hiển thị](docs/images/serve.png)
@@ -47,7 +47,8 @@ chương thành docs của từng sản phẩm.
 
 ## Cài đặt
 
-Chưa có binary phát hành sẵn, nên cần build từ mã nguồn. Cần:
+Hiện mới có [bản thử](https://github.com/Orbytedev/docs/releases) `v0.1.0-rc.1`, build trước khi dự án đổi tên.
+Tạm thời nên build từ mã nguồn. Cần:
 
 - [rustup](https://rustup.rs). Phiên bản Rust nằm trong `rust-toolchain.toml` và được cài tự động.
 - Git bản mới, vì repo này dùng object format SHA-256.
@@ -183,7 +184,7 @@ Mỗi trang có ba bản: `pages/<id>.json`, `html/<id>.html` và `md/<id>.md`. 
 | Giai đoạn | Nội dung | Trạng thái |
 | --- | --- | --- |
 | [Prototype](https://github.com/Orbytedev/docs/issues/3) | `docs build`, `check`, `serve`; ba loại nguồn; hai docspace mẫu dùng chung một docleaf | Xong |
-| [MVP](https://github.com/Orbytedev/docs/issues/4): release công cụ | Version, changelog, build binary khi có tag | Đã có workflow, chưa phát hành bản nào ([#22](https://github.com/Orbytedev/docs/issues/22)) |
+| [MVP](https://github.com/Orbytedev/docs/issues/4): release công cụ | Version, changelog, build binary khi có tag | Đã có bản thử `v0.1.0-rc.1`, chưa có `v0.1.0` ([#22](https://github.com/Orbytedev/docs/issues/22)) |
 | MVP: kiểm tra PR | GitHub Action chạy `docs check`, kể cả PR từ fork; link tới docs đã publish | Chưa làm |
 | MVP: publish | API bằng Go, publish, duyệt nâng cấp bằng PR, rollback, website đọc docs đã publish | Chưa làm |
 | Sau MVP | Tìm kiếm, PDF, chuyển docs thật, deploy AWS và CDN, trang quản trị, preview PR, `docs diff`, docs private, ký binary | Chưa lên lịch |

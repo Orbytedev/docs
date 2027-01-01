@@ -10,7 +10,7 @@ The `docs` CLI reads Markdown, Doxygen and DITA, builds a package for each chapt
 chapters into the docs of each product.
 
 > [!NOTE]
-> The project is under development and has no release yet. Everything runs locally today: build, check and
+> The project is under development and has no stable release yet. Everything runs locally today: build, check and
 > preview. Publishing to a server or your own domain is not built yet, see [Roadmap](#roadmap).
 
 ![A docs page shown by docs serve](docs/images/serve.png)
@@ -47,7 +47,8 @@ chapters into the docs of each product.
 
 ## Installation
 
-There are no prebuilt binaries yet, so build from source. You need:
+The only [release](https://github.com/Orbytedev/docs/releases) so far is the `v0.1.0-rc.1` prerelease, built before the
+project was renamed. Build from source for now. You need:
 
 - [rustup](https://rustup.rs). The Rust version is set in `rust-toolchain.toml` and installed automatically.
 - A recent Git, because this repository uses the SHA-256 object format.
@@ -165,7 +166,7 @@ default.
 | Stage | Content | Status |
 | --- | --- | --- |
 | [Prototype](https://github.com/Orbytedev/docs/issues/3) | `docs build`, `check`, `serve`; three source types; two sample docspaces sharing a docleaf | Done |
-| [MVP](https://github.com/Orbytedev/docs/issues/4): releases | Versions, changelog, binaries built from a tag | Workflow ready, nothing released ([#22](https://github.com/Orbytedev/docs/issues/22)) |
+| [MVP](https://github.com/Orbytedev/docs/issues/4): releases | Versions, changelog, binaries built from a tag | `v0.1.0-rc.1` prerelease out, `v0.1.0` pending ([#22](https://github.com/Orbytedev/docs/issues/22)) |
 | MVP: PR checks | A GitHub Action running `docs check`, also for fork PRs; links to published docs | Not started |
 | MVP: publishing | Go API, publishing, upgrade approval by PR, rollback, a website reading published docs | Not started |
 | After MVP | Search, PDF, migrating real docs, deploying to AWS and a CDN, admin pages, PR previews, `docs diff`, private docs, binary signing | Not scheduled |
