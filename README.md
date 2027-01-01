@@ -61,11 +61,11 @@ TARGET=x86_64-unknown-linux-musl
 FILE=docbinder-cli-$TARGET.tar.xz
 URL=https://github.com/Orbytedev/docs/releases/download/v$VERSION
 curl -fLO "$URL/$FILE" -fLO "$URL/$FILE.sha256"
-shasum -a 256 -c "$FILE.sha256"
-tar -xf "$FILE"
-mkdir -p ~/.local/bin
-cp "docbinder-cli-$TARGET/docs" ~/.local/bin/
-docs --version
+shasum -a 256 -c "$FILE.sha256" &&
+  tar -xf "$FILE" &&
+  mkdir -p ~/.local/bin &&
+  cp "docbinder-cli-$TARGET/docs" ~/.local/bin/ &&
+  docs --version
 ```
 
 `shasum` may warn about one improperly formatted line; the `OK` line is what counts. `~/.local/bin` must be on

@@ -67,6 +67,7 @@ jobs:
       - name: Cache dist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
+          overwrite: true
           name: cargo-dist-cache
           path: ~/.cargo/bin/dist
       # sure would be cool if github gave us proper conditionals...
@@ -83,6 +84,7 @@ jobs:
       - name: "Upload dist-manifest.json"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
+          overwrite: true
           name: artifacts-plan-dist-manifest
           path: plan-dist-manifest.json
 
@@ -164,6 +166,7 @@ jobs:
       - name: "Upload artifacts"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
+          overwrite: true
           name: artifacts-build-local-${{ join(matrix.targets, '_') }}
           path: |
             ${{ steps.cargo-dist.outputs.paths }}
@@ -211,6 +214,7 @@ jobs:
       - name: "Upload artifacts"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
+          overwrite: true
           name: artifacts-build-global
           path: |
             ${{ steps.cargo-dist.outputs.paths }}
@@ -260,6 +264,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           # Overwrite the previous copy
+          overwrite: true
           name: artifacts-dist-manifest
           path: dist-manifest.json
       # Create a GitHub Release while uploading all files to it

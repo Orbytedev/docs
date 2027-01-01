@@ -61,11 +61,11 @@ TARGET=x86_64-unknown-linux-musl
 FILE=docbinder-cli-$TARGET.tar.xz
 URL=https://github.com/Orbytedev/docs/releases/download/v$VERSION
 curl -fLO "$URL/$FILE" -fLO "$URL/$FILE.sha256"
-shasum -a 256 -c "$FILE.sha256"
-tar -xf "$FILE"
-mkdir -p ~/.local/bin
-cp "docbinder-cli-$TARGET/docs" ~/.local/bin/
-docs --version
+shasum -a 256 -c "$FILE.sha256" &&
+  tar -xf "$FILE" &&
+  mkdir -p ~/.local/bin &&
+  cp "docbinder-cli-$TARGET/docs" ~/.local/bin/ &&
+  docs --version
 ```
 
 `shasum` có thể cảnh báo một dòng sai định dạng; dòng `OK` mới là kết quả. `~/.local/bin` phải có trên `PATH`. Trên Windows, tải file `.zip`, so `Get-FileHash` với file `.sha256`, giải

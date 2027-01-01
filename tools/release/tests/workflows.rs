@@ -88,6 +88,21 @@ fn dist_is_only_installed_after_its_checksum_is_checked() {
 }
 
 #[test]
+fn a_rerun_job_can_upload_its_artifacts_again() {
+    let release = workflow("release.yml");
+    let uploads: Vec<&Value> = jobs(&release)
+        .flat_map(|(_, job)| job["steps"].as_array().into_iter().flatten())
+        .filter(|step| {
+            step["uses"].as_str().is_some_and(|used| used.starts_with("actions/upload-artifact@"))
+        })
+        .collect();
+    assert!(!uploads.is_empty());
+    for step in uploads {
+        assert_eq!(step["with"]["overwrite"], json!(true), "{step}");
+    }
+}
+
+#[test]
 fn the_required_check_covers_every_ci_job() {
     let ci = workflow("ci.yml");
     let gathered = &ci["jobs"]["ci-ok"];

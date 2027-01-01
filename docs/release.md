@@ -97,7 +97,8 @@ Workflow chỉ tạo GitHub Release khi cổng kiểm tra và mọi bản build 
 | --- | --- |
 | Lỗi tạm thời: mạng, runner, dịch vụ ngoài | Chạy lại job lỗi: **Re-run failed jobs**. GitHub chỉ cho chạy lại trong 30 ngày. |
 | `Tag release` đã tạo tag nhưng `Release` không chạy | Chạy lại job lỗi, hoặc `gh workflow run release.yml --ref vX.Y.Z`. |
-| Phải sửa code, workflow hay cấu hình dist | Chạy lại không có tác dụng vì workflow luôn lấy file ở commit của tag. Ra số version mới. |
+| Đã có tag mà phải sửa code, workflow hay cấu hình dist | Chạy lại không có tác dụng vì workflow luôn lấy file ở commit của tag. Ra số version mới. |
+| CI trên `main` lỗi nên chưa có tag | Giữ số version, làm theo [Tag được tạo thế nào](#tag-được-tạo-thế-nào). |
 | Tag đặt nhầm commit, ví dụ đẩy tay trước khi PR release được merge | Chủ repo tạm tắt ruleset `release-tags`, xóa tag, bật lại ruleset rồi tạo tag đúng. Chỉ làm khi tag đó chưa từng có release. |
 | Job `host` bị hủy giữa chừng, còn lại release nháp | Xóa bản nháp rồi chạy lại job lỗi. |
 
@@ -175,12 +176,12 @@ cảnh báo hay chặn.
 
 ## Sửa cấu hình dist
 
-Cấu hình ở `dist-workspace.toml`. `.github/workflows/release.yml` do dist sinh ra rồi **sửa tay** ở bốn
+Cấu hình ở `dist-workspace.toml`. `.github/workflows/release.yml` do dist sinh ra rồi **sửa tay** ở năm
 chỗ, vì dist không cấu hình được: quyền mặc định chỉ đọc và chỉ job `host` được ghi; job `host` chỉ chạy
 khi cổng kiểm tra và mọi bản build thành công; dist được cài bằng `tools/release/install-dist.sh`, có kiểm
-SHA-256, thay cho `curl | sh`; workflow có thêm trigger `workflow_dispatch` để `Tag release` gọi được. Vì vậy `allow-dirty = ["ci"]` được bật và
+SHA-256, thay cho `curl | sh`; workflow có thêm trigger `workflow_dispatch` để `Tag release` gọi được; mọi bước upload artifact có `overwrite: true` để chạy lại job được. Vì vậy `allow-dirty = ["ci"]` được bật và
 `dist generate` không ghi đè file này. Khi nâng version dist: bỏ dòng `allow-dirty`, chạy `dist generate`,
-thêm lại bốn chỗ sửa, đổi version và checksum trong `tools/release/install-dist.sh`, rồi chạy `cargo test -p docbinder-release`.
+thêm lại năm chỗ sửa, đổi version và checksum trong `tools/release/install-dist.sh`, rồi chạy `cargo test -p docbinder-release`.
 
 ## Cấu hình trên GitHub
 
