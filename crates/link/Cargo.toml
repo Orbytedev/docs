@@ -1,5 +1,5 @@
 [package]
-name = "suds-link"
+name = "docbinder-link"
 description = "Parses leaf://, space:// and sym:// addresses and picks their target"
 version.workspace = true
 edition.workspace = true
@@ -14,7 +14,7 @@ workspace = true
 indexmap.workspace = true
 percent-encoding.workspace = true
 strsim.workspace = true
-suds-model.workspace = true
+docbinder-model.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]

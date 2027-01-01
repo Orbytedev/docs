@@ -1,5 +1,5 @@
+use docbinder_model::{Block, Id, Inline, Page, PageId, Ref, Version};
 use serde_json::{Value, json};
-use suds_model::{Block, Id, Inline, Page, PageId, Ref, Version};
 
 fn page(content: Value) -> Value {
     json!({ "schema": 1, "id": "01-overview", "title": "Overview", "content": content })

@@ -1,5 +1,5 @@
-use suds_link::AddressError;
-use suds_model::{Ref, SourcePos};
+use docbinder_link::AddressError;
+use docbinder_model::{Ref, SourcePos};
 
 use crate::Diagnostic;
 
@@ -30,7 +30,7 @@ pub(crate) fn read(url: &str) -> Result<Option<Ref>, BadTarget> {
     if url.is_empty() {
         return Err(BadTarget::new("the link has no address"));
     }
-    match suds_link::parse(url) {
+    match docbinder_link::parse(url) {
         Ok(target) => return Ok(Some(target)),
         Err(AddressError::NotInternal) => {}
         Err(error) => return Err(BadTarget::new(format!("{url:?}: {error}"))),

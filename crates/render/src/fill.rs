@@ -1,5 +1,5 @@
-use suds_link::AddressError;
-use suds_model::{Ref, XrefAnchor};
+use docbinder_link::AddressError;
+use docbinder_model::{Ref, XrefAnchor};
 
 use crate::escape::{escape, unescape};
 
@@ -33,8 +33,8 @@ pub fn fill_links<E>(
     mut resolve: impl FnMut(&Ref) -> Result<LinkTarget, E>,
 ) -> Result<String, FillError<E>> {
     fill(html, LINK_START, |address, after| {
-        let reference =
-            suds_link::parse(&address).map_err(|error| FillError::BadAddress { address, error })?;
+        let reference = docbinder_link::parse(&address)
+            .map_err(|error| FillError::BadAddress { address, error })?;
         let target = resolve(&reference).map_err(FillError::Unresolved)?;
         let mut link = match &target.broken {
             Some(problem) => format!("<a class=\"broken-link\" title=\"{}\"", escape(problem)),

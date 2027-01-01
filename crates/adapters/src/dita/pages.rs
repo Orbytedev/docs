@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use suds_model::PageId;
+use docbinder_model::PageId;
 
 use super::xml::{Node, element, elements, is_topic, plain, topics};
 use crate::anchors::Used;

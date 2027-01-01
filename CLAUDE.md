@@ -1,25 +1,25 @@
-# SUDS v2
+# Docbinder
 
 Hệ thống publish docs mới. CLI `docs` (Rust) đọc Markdown, Doxygen XML và
 DITA, tạo package theo docleaf, rồi publish theo docspace.
 
-- Thiết kế: https://claude.ai/artifact/XgHRUCPi2eioM9TXXc583v. Nếu code và thiết kế khác nhau, hỏi
+- Thiết kế: `docs/design.md`. Nếu code và thiết kế khác nhau, hỏi
   lại thay vì tự chọn.
-- Cấu trúc thư mục và phần nào đã làm: `README.md`.
+- Cấu trúc thư mục và phần nào đã làm: `README.vi.md`.
 
 ## Lệnh
 
 ```sh
 cargo test --workspace --locked
-cargo test -p suds-link --test resolve        # một file test
+cargo test -p docbinder-link --test resolve        # một file test
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo fmt --all
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 cargo deny --all-features --locked check       # advisory, license, source; cần cài cargo-deny
 cargo about generate --frozen -m crates/cli/Cargo.toml -o THIRD-PARTY-LICENSES.md about.hbs   # sau khi đổi dependency
 cargo run --locked -p no-comments              # tìm comment không được phép
-cargo run --locked -p suds-release -- check    # version và CHANGELOG.md khớp nhau
-UPDATE_SCHEMAS=1 cargo test -p suds-model --test schemas schemas_match   # sinh lại schemas/
+cargo run --locked -p docbinder-release -- check    # version và CHANGELOG.md khớp nhau
+UPDATE_SCHEMAS=1 cargo test -p docbinder-model --test schemas schemas_match   # sinh lại schemas/
 ```
 
 CI chạy `fmt --check`, `no-comments`, `clippy`, `doc`, `test` và `cargo deny`. Chạy `fmt --check`,
@@ -27,7 +27,7 @@ CI chạy `fmt --check`, `no-comments`, `clippy`, `doc`, `test` và `cargo deny`
 (sau `cargo fetch --locked`).
 
 Riêng bước test, ở local chỉ cần `cargo test --workspace --locked`. Chạy test khi đã chặn mạng là bước
-riêng của CI, cách chạy giống CI ở `README.md`.
+riêng của CI, cách chạy giống CI ở `CONTRIBUTING.md`.
 
 PR đổi hành vi thì thêm một dòng vào mục `Unreleased` của `CHANGELOG.md`. Version và cách ra bản mới ở
 `docs/release.md`.
@@ -113,8 +113,9 @@ Không thêm ngoại lệ mới nếu chưa được đồng ý.
 
 ## Ngôn ngữ
 
-- **Tiếng Việt:** PR title và description, GitHub issue, README và tài liệu của dự án. Giữ thuật ngữ
+- **Tiếng Việt:** PR title và description, GitHub issue và tài liệu của dự án. Giữ thuật ngữ
   tiếng Anh.
+- **README:** `README.md` viết tiếng Anh, `README.vi.md` viết tiếng Việt. Đổi một file thì đổi cả hai.
 - **Tiếng Anh:** mọi thứ hiển thị trong app và CLI (thông báo, lỗi, help), tên trong code, doc comment.
 
 ## Đang giả định, chưa được xác nhận

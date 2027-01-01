@@ -1,7 +1,7 @@
 mod support;
 
+use docbinder_render::html;
 use serde_json::{Value, json};
-use suds_render::html;
 use support::{cell, code, external, link, page, paragraph, text};
 
 const NASTY: &str = r#"<b> & "a" 'b'"#;

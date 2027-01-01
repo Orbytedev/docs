@@ -1,5 +1,5 @@
 [package]
-name = "suds-model"
+name = "docbinder-model"
 description = "Shared data types and the source of the JSON Schemas"
 version.workspace = true
 edition.workspace = true

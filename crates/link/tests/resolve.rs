@@ -1,5 +1,5 @@
-use suds_link::{Catalog, Context, Reader, ResolveError, parse, resolve};
-use suds_model::{Docspace, Id, PageId, Version};
+use docbinder_link::{Catalog, Context, Reader, ResolveError, parse, resolve};
+use docbinder_model::{Docspace, Id, PageId, Version};
 
 fn id(value: &str) -> Id {
     Id::new(value).unwrap()
@@ -161,7 +161,7 @@ fn an_unpublished_version_in_uses_is_an_error() {
 #[test]
 fn external_links_have_no_target() {
     let reader = in_docspace("sensor", "9.1.0", "a");
-    let external = suds_model::Ref::External { url: "https://example.com".into() };
+    let external = docbinder_model::Ref::External { url: "https://example.com".into() };
     assert_eq!(resolve(&catalog(), &reader, &external), Ok(None));
 }
 
@@ -226,7 +226,7 @@ fn errors_name_what_is_missing() {
 
 #[test]
 fn a_published_lock_resolves_like_the_docspace_it_came_from() {
-    let lock = suds_model::Lock::from_json(&format!(
+    let lock = docbinder_model::Lock::from_json(&format!(
         r#"{{ "schema": 1, "id": "sensor", "version": "9.1.0",
             "uses": [{{ "id": "beacon", "version": "11.1.0" }}],
             "nav": [{{ "leaf": "sensor-api", "version": "1" }}],

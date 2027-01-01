@@ -1,6 +1,6 @@
 mod support;
 
-use suds_model::{Id, Version};
+use docbinder_model::{Id, Version};
 
 use axum::http::StatusCode;
 use serde_json::json;

@@ -5,7 +5,7 @@ use std::process::{Command, Output};
 const CHANGELOG: &str = "# Changelog\n\n## [Unreleased]\n\n- A thing.\n";
 
 fn release(root: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_suds-release"))
+    Command::new(env!("CARGO_BIN_EXE_docbinder-release"))
         .arg("--root")
         .arg(root)
         .args(args)
@@ -73,7 +73,7 @@ fn a_release_whose_lock_file_cannot_be_updated_changes_nothing() {
     let dir = workspace();
     let before =
         ["Cargo.toml", "Cargo.lock", "CHANGELOG.md"].map(|path| (path, read(dir.path(), path)));
-    let output = Command::new(env!("CARGO_BIN_EXE_suds-release"))
+    let output = Command::new(env!("CARGO_BIN_EXE_docbinder-release"))
         .arg("--root")
         .arg(dir.path())
         .args(["prepare", "0.1.0"])

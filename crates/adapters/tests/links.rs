@@ -1,8 +1,8 @@
 mod support;
 
+use docbinder_adapters::adapt;
+use docbinder_model::{Id, Source, SourceKind};
 use serde_json::{Value, json};
-use suds_adapters::adapt;
-use suds_model::{Id, Source, SourceKind};
 use support::{body, content, paragraph, problems, read, text};
 
 fn target(markdown: &str) -> Value {

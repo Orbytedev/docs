@@ -370,6 +370,113 @@ dependencies = [
 ]
 
 [[package]]
+name = "docbinder-adapters"
+version = "0.1.0-rc.1"
+dependencies = [
+ "comrak",
+ "docbinder-link",
+ "docbinder-model",
+ "html5ever",
+ "percent-encoding",
+ "regex-lite",
+ "roxmltree",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "docbinder-cli"
+version = "0.1.0-rc.1"
+dependencies = [
+ "axum",
+ "clap",
+ "docbinder-adapters",
+ "docbinder-link",
+ "docbinder-model",
+ "docbinder-render",
+ "docbinder-web",
+ "indexmap",
+ "jsonschema",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
+name = "docbinder-link"
+version = "0.1.0-rc.1"
+dependencies = [
+ "docbinder-model",
+ "indexmap",
+ "percent-encoding",
+ "serde_json",
+ "strsim",
+ "thiserror",
+]
+
+[[package]]
+name = "docbinder-model"
+version = "0.1.0-rc.1"
+dependencies = [
+ "indexmap",
+ "jsonschema",
+ "regex-lite",
+ "schemars",
+ "serde",
+ "serde-saphyr",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "docbinder-release"
+version = "0.1.0-rc.1"
+dependencies = [
+ "clap",
+ "jiff",
+ "semver",
+ "serde-saphyr",
+ "serde_json",
+ "tempfile",
+ "toml_edit",
+]
+
+[[package]]
+name = "docbinder-render"
+version = "0.1.0-rc.1"
+dependencies = [
+ "docbinder-adapters",
+ "docbinder-link",
+ "docbinder-model",
+ "percent-encoding",
+ "serde_json",
+ "syntect",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
+name = "docbinder-web"
+version = "0.1.0-rc.1"
+dependencies = [
+ "axum",
+ "docbinder-adapters",
+ "docbinder-link",
+ "docbinder-model",
+ "docbinder-render",
+ "http-body-util",
+ "minijinja",
+ "percent-encoding",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tokio",
+ "tower",
+]
+
+[[package]]
 name = "dyn-clone"
 version = "1.0.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1482,113 +1589,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
-]
-
-[[package]]
-name = "suds-adapters"
-version = "0.1.0-rc.1"
-dependencies = [
- "comrak",
- "html5ever",
- "percent-encoding",
- "regex-lite",
- "roxmltree",
- "serde_json",
- "suds-link",
- "suds-model",
- "tempfile",
-]
-
-[[package]]
-name = "suds-cli"
-version = "0.1.0-rc.1"
-dependencies = [
- "axum",
- "clap",
- "indexmap",
- "jsonschema",
- "serde",
- "serde_json",
- "sha2",
- "suds-adapters",
- "suds-link",
- "suds-model",
- "suds-render",
- "suds-web",
- "tempfile",
- "tokio",
-]
-
-[[package]]
-name = "suds-link"
-version = "0.1.0-rc.1"
-dependencies = [
- "indexmap",
- "percent-encoding",
- "serde_json",
- "strsim",
- "suds-model",
- "thiserror",
-]
-
-[[package]]
-name = "suds-model"
-version = "0.1.0-rc.1"
-dependencies = [
- "indexmap",
- "jsonschema",
- "regex-lite",
- "schemars",
- "serde",
- "serde-saphyr",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "suds-release"
-version = "0.1.0-rc.1"
-dependencies = [
- "clap",
- "jiff",
- "semver",
- "serde-saphyr",
- "serde_json",
- "tempfile",
- "toml_edit",
-]
-
-[[package]]
-name = "suds-render"
-version = "0.1.0-rc.1"
-dependencies = [
- "percent-encoding",
- "serde_json",
- "suds-adapters",
- "suds-link",
- "suds-model",
- "syntect",
- "tempfile",
- "thiserror",
-]
-
-[[package]]
-name = "suds-web"
-version = "0.1.0-rc.1"
-dependencies = [
- "axum",
- "http-body-util",
- "minijinja",
- "percent-encoding",
- "serde",
- "serde_json",
- "sha2",
- "suds-adapters",
- "suds-link",
- "suds-model",
- "suds-render",
- "tokio",
- "tower",
 ]
 
 [[package]]

@@ -1,5 +1,5 @@
 [package]
-name = "suds-web"
+name = "docbinder-web"
 description = "Web server shared by the website and docs serve"
 version.workspace = true
 edition.workspace = true
@@ -16,13 +16,13 @@ minijinja.workspace = true
 percent-encoding.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-suds-link.workspace = true
-suds-model.workspace = true
-suds-render.workspace = true
+docbinder-link.workspace = true
+docbinder-model.workspace = true
+docbinder-render.workspace = true
 
 [dev-dependencies]
 http-body-util.workspace = true
 sha2.workspace = true
-suds-adapters.workspace = true
+docbinder-adapters.workspace = true
 tokio.workspace = true
 tower.workspace = true

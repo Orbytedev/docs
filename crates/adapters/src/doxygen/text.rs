@@ -1,7 +1,7 @@
 use std::sync::LazyLock;
 
+use docbinder_model::{Block, Cell, Id, Inline, ListItem, NoteKind, Ref, SourcePos};
 use regex_lite::Regex;
-use suds_model::{Block, Cell, Id, Inline, ListItem, NoteKind, Ref, SourcePos};
 
 use super::outline::Anchors;
 use super::run;

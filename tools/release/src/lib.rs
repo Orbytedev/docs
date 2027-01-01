@@ -1,4 +1,4 @@
-//! Rules for the version and the changelog of the SUDS tool.
+//! Rules for the version and the changelog of the Docbinder tool.
 
 use semver::{Prerelease, Version};
 use toml_edit::DocumentMut;

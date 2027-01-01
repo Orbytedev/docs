@@ -1,4 +1,4 @@
-# Release công cụ SUDS
+# Release công cụ Docbinder
 
 Một version dùng chung cho CLI, API và web, ghi ở `workspace.package.version` trong `Cargo.toml`. Crate
 mới phải dùng `version.workspace = true`. UI được nhúng vào binary nên không có version riêng. `0.0.0`
@@ -36,7 +36,7 @@ dưới một trong các nhóm `Added`, `Changed`, `Deprecated`, `Removed`, `Fix
 3. Chuẩn bị bản release:
 
    ```sh
-   cargo run --locked -p suds-release -- prepare X.Y.Z
+   cargo run --locked -p docbinder-release -- prepare X.Y.Z
    ```
 
    Lệnh đổi version trong `Cargo.toml` và `Cargo.lock`, rồi chuyển các dòng trong `Unreleased` sang mục
@@ -89,14 +89,14 @@ chỗ, vì dist không cấu hình được: quyền mặc định chỉ đọc 
 khi cổng kiểm tra và mọi bản build thành công; dist được cài bằng `tools/release/install-dist.sh`, có kiểm
 SHA-256, thay cho `curl | sh`. Vì vậy `allow-dirty = ["ci"]` được bật và
 `dist generate` không ghi đè file này. Khi nâng version dist: bỏ dòng `allow-dirty`, chạy `dist generate`,
-thêm lại ba chỗ sửa, đổi version và checksum trong `tools/release/install-dist.sh`, rồi chạy `cargo test -p suds-release`.
+thêm lại ba chỗ sửa, đổi version và checksum trong `tools/release/install-dist.sh`, rồi chạy `cargo test -p docbinder-release`.
 
 ## Kiểm tra bằng tay
 
 ```sh
-cargo run --locked -p suds-release -- check
-cargo run --locked -p suds-release -- check --tag vX.Y.Z
-cargo run --locked -p suds-cli -- --version
+cargo run --locked -p docbinder-release -- check
+cargo run --locked -p docbinder-release -- check --tag vX.Y.Z
+cargo run --locked -p docbinder-cli -- --version
 ```
 
 `cargo test` cũng chạy `check`, nên PR làm lệch version và changelog không qua được CI.

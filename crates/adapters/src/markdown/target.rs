@@ -1,5 +1,5 @@
+use docbinder_model::{PageId, Ref};
 use percent_encoding::percent_decode_str;
-use suds_model::{PageId, Ref};
 
 use super::Source;
 use crate::address::{self, BadTarget};
@@ -16,7 +16,7 @@ impl Source<'_> {
     fn page_target(&self, file: &str, url: &str) -> Result<Ref, BadTarget> {
         let (path, anchor) = match url.split_once('#') {
             Some((path, anchor)) => {
-                let anchor = suds_link::decode_anchor(anchor)
+                let anchor = docbinder_link::decode_anchor(anchor)
                     .map_err(|error| BadTarget::new(format!("{url:?}: {error}")))?;
                 (path, Some(anchor))
             }

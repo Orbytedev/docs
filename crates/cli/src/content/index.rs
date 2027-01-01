@@ -1,4 +1,4 @@
-use suds_model::{
+use docbinder_model::{
     Block, Docleaf, Inline, Links, Page, PageLink, SchemaVersion, Symbol, Symbols, Xref,
     XrefAnchor, XrefPage, XrefSymbol, plain_text,
 };

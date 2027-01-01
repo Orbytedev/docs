@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
-use suds_model::{Id, Nav, NavPage, Page, PageId, SchemaVersion, SourcePos};
+use docbinder_model::{Id, Nav, NavPage, Page, PageId, SchemaVersion, SourcePos};
 
 use crate::assets::Assets;
 use crate::files::{self, FileError};

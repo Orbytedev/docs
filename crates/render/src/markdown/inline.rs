@@ -1,4 +1,4 @@
-use suds_model::{Inline, Ref};
+use docbinder_model::{Inline, Ref};
 
 use super::Writer;
 

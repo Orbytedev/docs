@@ -1,6 +1,6 @@
 # Changelog
 
-Các thay đổi đáng chú ý của công cụ SUDS. Định dạng theo
+Các thay đổi đáng chú ý của công cụ Docbinder. Định dạng theo
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version theo
 [SemVer](https://semver.org/). Một version dùng chung cho CLI, API và web; cách ra bản mới ở
 [docs/release.md](docs/release.md).
@@ -16,6 +16,10 @@ Các thay đổi đáng chú ý của công cụ SUDS. Định dạng theo
 - JSON Schema của `docleaf.yaml`, `docspace.yaml`, `docspace.lock` và các file JSON trong package.
 - Binary `docs` cho macOS, Linux và Windows kèm checksum SHA-256, đăng tự động khi đẩy tag `vX.Y.Z`.
 - File release kèm thông báo license của các thư viện bên thứ ba (`THIRD-PARTY-LICENSES.md`).
+
+### Changed
+
+- Đổi tên dự án thành Docbinder. Tên file release là `docbinder-cli-<target>`.
 
 ### Removed
 

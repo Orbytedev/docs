@@ -1,4 +1,4 @@
-use suds_model::{Docleaf, Docspace, Id, PageId, Version};
+use docbinder_model::{Docleaf, Docspace, Id, PageId, Version};
 
 const DOCLEAF: &str = r#"
 schema: 1
@@ -187,7 +187,7 @@ fn id_can_be_read_from_a_file_with_other_errors() {
         ("schema: 1\n", None),
         ("id: [\n", None),
     ] {
-        assert_eq!(suds_model::id_in_yaml(text), id.map(|id| Id::new(id).unwrap()), "{text}");
+        assert_eq!(docbinder_model::id_in_yaml(text), id.map(|id| Id::new(id).unwrap()), "{text}");
     }
 }
 

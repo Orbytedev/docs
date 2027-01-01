@@ -7,14 +7,14 @@ use std::sync::{Arc, Mutex};
 
 use axum::body::Body;
 use axum::http::{HeaderMap, Request, StatusCode};
-use http_body_util::BodyExt;
-use serde_json::{Value, json};
-use sha2::{Digest, Sha256 as Hasher};
-use suds_model::{
+use docbinder_model::{
     Block, Docleaf, Docspace, Lock, LockedDocleaf, LockedDocspace, Nav, Page, SchemaVersion,
     Sha256, Xref, XrefAnchor, XrefPage, XrefSymbol, apply_aliases, plain_text,
 };
-use suds_web::{Site, Store, StoreError, router};
+use docbinder_web::{Site, Store, StoreError, router};
+use http_body_util::BodyExt;
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256 as Hasher};
 use tower::ServiceExt;
 
 pub const SVG: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\"><script>alert(1)</script></svg>";
@@ -117,7 +117,10 @@ impl MemoryStore {
                 anchors,
             });
             files.insert(format!("pages/{}.json", page.id), to_json(page));
-            files.insert(format!("html/{}.html", page.id), suds_render::html(page).into_bytes());
+            files.insert(
+                format!("html/{}.html", page.id),
+                docbinder_render::html(page).into_bytes(),
+            );
         }
         apply_aliases(&docleaf.aliases, &mut xref.pages).unwrap();
         files.insert("xref.json".to_owned(), to_json(&xref));
@@ -192,7 +195,7 @@ impl Leaf {
         let root = examples().join("docleafs").join(id);
         let config = std::fs::read_to_string(root.join("docleaf.yaml")).unwrap();
         let docleaf = Docleaf::from_yaml(&config).unwrap();
-        let read = suds_adapters::adapt(&root, &docleaf, &docleaf.sources[0]);
+        let read = docbinder_adapters::adapt(&root, &docleaf, &docleaf.sources[0]);
         assert!(read.diagnostics.is_empty(), "{:?}", read.diagnostics);
         let assets = read.assets.into_iter().map(|asset| (asset.path, asset.contents)).collect();
         Self { config, pages: read.pages, nav: read.nav, assets }

@@ -6,8 +6,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use suds_adapters::Adapted;
-use suds_model::{Docleaf, Git, Manifest, SchemaVersion};
+use docbinder_adapters::Adapted;
+use docbinder_model::{Docleaf, Git, Manifest, SchemaVersion};
 
 use crate::content::{self, CONFIG, Index};
 use crate::problem::Problem;
@@ -96,8 +96,8 @@ pub(crate) fn assemble(
     package.add_json("links.json", &links);
     for page in &content.pages {
         package.add_json(&content::page_file(&page.id), page);
-        package.add(format!("html/{}.html", page.id), suds_render::html(page).into_bytes());
-        package.add(format!("md/{}.md", page.id), suds_render::markdown(page).into_bytes());
+        package.add(format!("html/{}.html", page.id), docbinder_render::html(page).into_bytes());
+        package.add(format!("md/{}.md", page.id), docbinder_render::markdown(page).into_bytes());
     }
     for asset in content.assets {
         package.add(content::asset_file(&asset.path), asset.contents);

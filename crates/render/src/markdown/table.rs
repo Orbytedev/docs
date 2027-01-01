@@ -1,4 +1,4 @@
-use suds_model::{Block, Cell};
+use docbinder_model::{Block, Cell};
 
 use super::Writer;
 use super::inline::{Lines, protect_spaces};

@@ -4,9 +4,9 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use docbinder_model::Sha256;
 use serde::Serialize;
 use sha2::{Digest, Sha256 as Hasher};
-use suds_model::Sha256;
 
 use crate::problem::Problem;
 

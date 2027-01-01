@@ -1,7 +1,7 @@
 # Xem docs trên máy (`docs serve`)
 
 ```sh
-cargo run -p suds-cli -- serve examples
+cargo run -p docbinder-cli -- serve examples
 ```
 
 Mở địa chỉ `http://127.0.0.1:4000/` được in ra, dừng bằng Ctrl+C. Lệnh không cần mạng hay git. Nó build

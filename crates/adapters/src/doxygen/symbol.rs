@@ -1,4 +1,4 @@
-use suds_model::{Block, Id, SymbolKind};
+use docbinder_model::{Block, Id, SymbolKind};
 
 use super::outline::{Symbol, descriptions, keyword};
 use super::text::{Reader, Row, table};

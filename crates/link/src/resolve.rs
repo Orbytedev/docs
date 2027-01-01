@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+use docbinder_model::{ConfigError, Docspace, Id, Lock, PageId, Ref, Version};
 use indexmap::IndexMap;
-use suds_model::{ConfigError, Docspace, Id, Lock, PageId, Ref, Version};
 
 use crate::similar::{closest, did_you_mean, join};
 

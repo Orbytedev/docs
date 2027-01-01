@@ -10,7 +10,7 @@ target=$2
 version=$3
 docleaf=$4
 
-name="suds-cli-$target"
+name="docbinder-cli-$target"
 unpacked=$(mktemp -d)
 trap 'rm -rf "$unpacked"' EXIT
 

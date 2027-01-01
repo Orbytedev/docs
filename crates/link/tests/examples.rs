@@ -1,8 +1,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use suds_link::{Catalog, Context, Reader, parse, resolve};
-use suds_model::{Docleaf, Docspace, Id};
+use docbinder_link::{Catalog, Context, Reader, parse, resolve};
+use docbinder_model::{Docleaf, Docspace, Id};
 
 fn examples() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples")

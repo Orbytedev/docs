@@ -115,6 +115,6 @@ jobs:
         run: git diff --exit-code -- crates/web/assets
       - run: npx playwright install --with-deps chromium
         working-directory: ui
-      - run: cargo build --locked -p suds-cli
+      - run: cargo build --locked -p docbinder-cli
       - run: npm test
         working-directory: ui

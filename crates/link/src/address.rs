@@ -1,5 +1,5 @@
+use docbinder_model::{Id, InvalidValue, PageId, Ref, Version};
 use percent_encoding::percent_decode_str;
-use suds_model::{Id, InvalidValue, PageId, Ref, Version};
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum AddressError {

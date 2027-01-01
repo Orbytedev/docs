@@ -1,9 +1,9 @@
 mod support;
 
+use docbinder_link::ResolveError;
+use docbinder_model::{Id, Ref};
+use docbinder_render::{FillError, LinkTarget, fill_assets, fill_links, html};
 use serde_json::json;
-use suds_link::ResolveError;
-use suds_model::{Id, Ref};
-use suds_render::{FillError, LinkTarget, fill_assets, fill_links, html};
 use support::{emphasis, external, link, page, paragraph, text};
 
 fn target(href: &str, title: &str) -> LinkTarget {
@@ -55,7 +55,7 @@ fn every_address_reaches_the_resolver_unchanged() {
         Ok::<_, ResolveError>(target("", ""))
     })
     .unwrap();
-    let expected: Vec<Ref> = addresses.iter().map(|a| suds_link::parse(a).unwrap()).collect();
+    let expected: Vec<Ref> = addresses.iter().map(|a| docbinder_link::parse(a).unwrap()).collect();
     assert_eq!(found, expected);
 }
 

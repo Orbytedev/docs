@@ -3,8 +3,8 @@ mod index;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use suds_adapters::{Adapted, adapt};
-use suds_model::{Docleaf, Nav, PageId, SchemaVersion, apply_aliases};
+use docbinder_adapters::{Adapted, adapt};
+use docbinder_model::{Docleaf, Nav, PageId, SchemaVersion, apply_aliases};
 
 use crate::problem::Problem;
 pub(crate) use index::Index;

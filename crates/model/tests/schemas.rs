@@ -1,10 +1,10 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use docbinder_model::{Docleaf, Docspace, Links, Lock, Manifest, Nav, Page, Symbols, Xref};
 use schemars::{JsonSchema, schema_for};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-use suds_model::{Docleaf, Docspace, Links, Lock, Manifest, Nav, Page, Symbols, Xref};
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -19,7 +19,7 @@ fn check<T: JsonSchema>(name: &str) {
     let committed = fs::read_to_string(&path).unwrap_or_default();
     assert!(
         committed == schema,
-        "{name}.schema.json is out of date, run: UPDATE_SCHEMAS=1 cargo test -p suds-model --test schemas schemas_match"
+        "{name}.schema.json is out of date, run: UPDATE_SCHEMAS=1 cargo test -p docbinder-model --test schemas schemas_match"
     );
 }
 

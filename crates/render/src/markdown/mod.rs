@@ -2,8 +2,8 @@ mod html;
 mod inline;
 mod table;
 
+use docbinder_model::{Block, ListItem, NoteKind, Page, Tab};
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
-use suds_model::{Block, ListItem, NoteKind, Page, Tab};
 
 use inline::{Lines, on_lines, tab_title};
 

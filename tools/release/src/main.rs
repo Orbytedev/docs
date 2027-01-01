@@ -5,9 +5,9 @@ use std::process::{Command, ExitCode};
 use clap::{Parser, Subcommand};
 use semver::Version;
 
-/// Prepares a release of the SUDS tool and checks its version and changelog.
+/// Prepares a release of the Docbinder tool and checks its version and changelog.
 #[derive(Parser)]
-#[command(name = "suds-release")]
+#[command(name = "docbinder-release")]
 struct Cli {
     /// Root of the workspace
     #[arg(long, default_value = ".")]
@@ -55,7 +55,7 @@ fn prepare(root: &Path, version: &Version) -> Result<String, String> {
     let today = jiff::Zoned::now().date().to_string();
     let old_manifest = read(&manifest)?;
     let old_changelog = read(&changelog)?;
-    let prepared = suds_release::prepare(&old_manifest, &old_changelog, version, &today)?;
+    let prepared = docbinder_release::prepare(&old_manifest, &old_changelog, version, &today)?;
     let lock = root.join("Cargo.lock");
     let old_lock = read(&lock)?;
     let written = write(&manifest, &prepared.manifest)
@@ -73,8 +73,8 @@ fn prepare(root: &Path, version: &Version) -> Result<String, String> {
 }
 
 fn check(root: &Path, tag: Option<&str>) -> Result<String, String> {
-    let version = suds_release::workspace_version(&read(&root.join("Cargo.toml"))?)?;
-    suds_release::check(&version, &read(&root.join("CHANGELOG.md"))?, tag)?;
+    let version = docbinder_release::workspace_version(&read(&root.join("Cargo.toml"))?)?;
+    docbinder_release::check(&version, &read(&root.join("CHANGELOG.md"))?, tag)?;
     Ok(format!("Version {version} and the changelog agree."))
 }
 

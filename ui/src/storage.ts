@@ -1,6 +1,6 @@
 export function read(key: string): string | null {
   try {
-    return localStorage.getItem(`suds:${key}`);
+    return localStorage.getItem(`docbinder:${key}`);
   } catch {
     return null;
   }
@@ -8,7 +8,7 @@ export function read(key: string): string | null {
 
 export function write(key: string, value: string): void {
   try {
-    localStorage.setItem(`suds:${key}`, value);
+    localStorage.setItem(`docbinder:${key}`, value);
   } catch {
     return;
   }

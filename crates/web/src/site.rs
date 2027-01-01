@@ -1,8 +1,8 @@
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
-use suds_link::{Catalog, ResolveError};
-use suds_model::{Id, Lock, Sha256, Version};
+use docbinder_link::{Catalog, ResolveError};
+use docbinder_model::{Id, Lock, Sha256, Version};
 
 /// The published docspaces and docleafs, without their content.
 #[derive(Debug, Clone, Default)]

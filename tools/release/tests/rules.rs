@@ -1,5 +1,5 @@
+use docbinder_release::{check, prepare};
 use semver::Version;
-use suds_release::{check, prepare};
 
 const EMPTY: &str = "# Changelog\n\n## [Unreleased]\n";
 const PENDING: &str = "# Changelog\n\n## [Unreleased]\n\n### Added\n\n- A thing.\n";

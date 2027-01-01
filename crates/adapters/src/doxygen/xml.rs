@@ -3,9 +3,9 @@ use std::fs;
 use std::path::Path;
 use std::sync::LazyLock;
 
+use docbinder_model::SourcePos;
 use regex_lite::Regex;
 use roxmltree::Document;
-use suds_model::SourcePos;
 
 use super::run::Failure;
 

@@ -390,7 +390,7 @@ done
 Check the diff against them. A rule broken by the PR is a finding; cite the rule.
 If the PR edits these files, review the edit as part of the diff.
 
-In the SUDS repository, also check what the diff touches:
+In the Docbinder repository, also check what the diff touches:
 
 | Area | Check |
 |------|-------|

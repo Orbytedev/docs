@@ -1,5 +1,5 @@
-use suds_link::{AddressError, parse};
-use suds_model::{Id, Ref};
+use docbinder_link::{AddressError, parse};
+use docbinder_model::{Id, Ref};
 
 #[test]
 fn valid_addresses_round_trip() {

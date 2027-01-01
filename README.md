@@ -1,94 +1,98 @@
-# SUDS v2
+# Docbinder
 
 [![CI](https://github.com/Orbytedev/docs/actions/workflows/ci.yml/badge.svg)](https://github.com/Orbytedev/docs/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Công cụ publish docs. CLI `docs` đọc Markdown, Doxygen và DITA, tạo package cho từng chương và ghép các
-chương thành docs của từng sản phẩm.
+English | [Tiếng Việt](README.vi.md)
+
+A unified docs tool: it compiles several source formats into one format that you can preview in a browser.
+The `docs` CLI reads Markdown, Doxygen and DITA, builds a package for each chapter and assembles the
+chapters into the docs of each product.
 
 > [!NOTE]
-> Dự án đang phát triển và chưa có bản phát hành nào. Hiện mọi thứ chạy trên máy: build, kiểm tra và xem
-> docs. Publish lên server chưa làm, xem [Roadmap](#roadmap).
+> The project is under development and has no release yet. Everything runs locally today: build, check and
+> preview. Publishing to a server or your own domain is not built yet, see [Roadmap](#roadmap).
 
-## Mục lục
+![A docs page shown by docs serve](docs/images/serve.png)
 
-- [Tính năng](#tính-năng)
-- [Khái niệm](#khái-niệm)
-- [Cài đặt](#cài-đặt)
-- [Bắt đầu nhanh](#bắt-đầu-nhanh)
-- [Cách dùng](#cách-dùng)
+## Contents
+
+- [Features](#features)
+- [Concepts](#concepts)
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [Usage](#usage)
 - [Roadmap](#roadmap)
-- [Phát triển](#phát-triển)
-- [Đóng góp](#đóng-góp)
+- [Development](#development)
+- [Contributing](#contributing)
 - [License](#license)
 
-## Tính năng
+## Features
 
-- Ba loại nguồn dùng chung một định dạng package: Markdown, [Doxygen](docs/doxygen.md) và
-  [DITA](docs/dita.md).
-- Một chương dùng được cho nhiều sản phẩm. Link tự mở đúng bản theo docs người đọc đang xem.
-- `docs check` báo link hỏng, anchor và symbol sai mà không cần mạng.
-- Build hai lần từ cùng nguồn cho ra package giống hệt nhau.
-- Mỗi trang có bản JSON, HTML và Markdown.
-- [`docs serve`](docs/serve.md) xem docs trên máy, có tabs và menu, đọc được cả khi tắt JavaScript.
+- Markdown, [Doxygen](docs/doxygen.md) and [DITA](docs/dita.md) sources share one package format.
+- One chapter can serve several products. Links open the right copy for the docs being read.
+- `docs check` reports broken links, anchors and symbols without using the network.
+- Building the same source twice gives identical packages.
+- Every page comes as JSON, HTML and Markdown.
+- [`docs serve`](docs/serve.md) previews docs locally, with tabs and a menu, readable without JavaScript.
 
-## Khái niệm
+## Concepts
 
-| Khái niệm | Ý nghĩa | File |
+| Concept | Meaning | File |
 | --- | --- | --- |
-| Docleaf | Một chương độc lập, có ID và version riêng. Có thể nằm trong nhiều docspace. | `docleaf.yaml` |
-| Docspace | Mục lục của một sản phẩm, có version. | `docspace.yaml` |
-| Lock | Version và hash chính xác của các docleaf, cùng menu, trong một docspace đã publish. | `docspace.lock` |
-| Docspace chính | Nơi docleaf có URL gốc, và là đích dự phòng của link. | `primary_docspace` |
+| Docleaf | A standalone chapter with its own ID and version. It can be in several docspaces. | `docleaf.yaml` |
+| Docspace | The table of contents of one product, with a version. | `docspace.yaml` |
+| Lock | The exact versions and hashes of the docleafs, plus the menu, of a published docspace. | `docspace.lock` |
+| Primary docspace | Where a docleaf has its home URL, and the fallback target of links. | `primary_docspace` |
 
-## Cài đặt
+## Installation
 
-Chưa có binary phát hành sẵn, nên cần build từ mã nguồn. Cần:
+There are no prebuilt binaries yet, so build from source. You need:
 
-- [rustup](https://rustup.rs). Phiên bản Rust nằm trong `rust-toolchain.toml` và được cài tự động.
-- Git bản mới, vì repo này dùng object format SHA-256.
+- [rustup](https://rustup.rs). The Rust version is set in `rust-toolchain.toml` and installed automatically.
+- A recent Git, because this repository uses the SHA-256 object format.
 
 ```sh
-git clone https://github.com/Orbytedev/docs.git suds
-cd suds
+git clone https://github.com/Orbytedev/docs.git docbinder
+cd docbinder
 cargo install --locked --path crates/cli
 ```
 
-Lệnh cài `docs` vào `~/.cargo/bin`.
+This installs `docs` into `~/.cargo/bin`.
 
-Công cụ ngoài, chỉ cần khi dùng loại nguồn tương ứng. Lệnh phải có trên `PATH`:
+External tools are needed only for the matching source type, and must be on `PATH`:
 
-| Nguồn | Cần | CI dùng |
+| Source | Needs | Used in CI |
 | --- | --- | --- |
-| `markdown` | Không cần gì thêm | |
-| `doxygen` | [Doxygen](https://www.doxygen.nl/download.html) 1.9.8 trở lên. Bản 1.18.0 đang cho kết quả sai ([#53](https://github.com/Orbytedev/docs/issues/53)). | 1.17.0 |
-| `dita` | [DITA-OT](https://www.dita-ot.org/download) 4.4 trở lên và Java 17 trở lên. Chưa thử trên Windows. | 4.4 |
+| `markdown` | Nothing else | |
+| `doxygen` | [Doxygen](https://www.doxygen.nl/download.html) 1.9.8 or newer. 1.18.0 currently gives wrong results ([#53](https://github.com/Orbytedev/docs/issues/53)). | 1.17.0 |
+| `dita` | [DITA-OT](https://www.dita-ot.org/download) 4.4 or newer and Java 17 or newer. Not tried on Windows. | 4.4 |
 
-## Bắt đầu nhanh
+## Quick start
 
-Xem một docleaf Markdown mẫu, không cần Doxygen hay DITA-OT. Chạy trong thư mục repo:
+Preview a sample Markdown docleaf, which needs neither Doxygen nor DITA-OT:
 
 ```sh
 docs serve examples/docleafs/bootloader-guide
 ```
 
-Mở `http://127.0.0.1:4000/`, dừng bằng Ctrl+C. Link sang docleaf khác được đánh dấu là hỏng, vì lệnh chỉ
-đọc thư mục đã cho.
+Open `http://127.0.0.1:4000/` and stop with Ctrl+C. Links to other docleafs are marked as broken, because
+the command only reads the directory you give it.
 
-Khi đã có Doxygen và DITA-OT, xem cả hai docspace mẫu `sensor` và `gateway`:
+With Doxygen and DITA-OT installed, preview both sample docspaces, `sensor` and `gateway`:
 
 ```sh
 docs serve examples
 ```
 
-Lệnh này build cả `examples/broken`, nên sẽ in ra các lỗi cài sẵn ở đó. Xem
+This also builds `examples/broken`, so it prints the errors planted there. See
 [examples/README.md](examples/README.md).
 
-## Cách dùng
+## Usage
 
-### Viết một docleaf
+### Write a docleaf
 
-Tạo thư mục có `docleaf.yaml` và các file nguồn:
+Create a directory with `docleaf.yaml` and the sources:
 
 ```text
 my-guide/
@@ -108,10 +112,10 @@ sources:
     path: docs/
 ```
 
-Với nguồn `doxygen`, `path` là `Doxyfile`; với `dita`, `path` là file `.ditamap`. Mọi field được mô tả trong
+For a `doxygen` source, `path` is the `Doxyfile`; for `dita`, it is the `.ditamap` file. All fields are in
 [schemas/docleaf.schema.json](schemas/docleaf.schema.json).
 
-### Ghép thành docspace
+### Assemble a docspace
 
 ```yaml
 schema: 1
@@ -127,128 +131,77 @@ nav:
         version: "0.2"
 ```
 
-`nav` là menu. `uses` là các docspace khác mà link được phép mở. Xem
+`nav` is the menu. `uses` lists the other docspaces that links may open. See
 [schemas/docspace.schema.json](schemas/docspace.schema.json).
 
-### Link nội bộ
+### Internal links
 
-| Dạng | Mở |
+| Form | Opens |
 | --- | --- |
-| `leaf://<docleaf>/<trang>#<anchor>` | Trang của một docleaf |
-| `space://<docspace>@<version>/<docleaf>/<trang>` | Trang trong một docspace cụ thể |
-| `sym://<docleaf>/<tên>?chip=<chip>` | Symbol trong docs API |
+| `leaf://<docleaf>/<page>#<anchor>` | A page of a docleaf |
+| `space://<docspace>@<version>/<docleaf>/<page>` | A page in a specific docspace |
+| `sym://<docleaf>/<name>?chip=<chip>` | A symbol in API docs |
 
-`leaf://` và `sym://` lấy nơi đầu tiên có docleaf đích, theo thứ tự: docleaf đang đọc, docspace đang đọc,
-các docspace trong `uses`, rồi bản `latest` của docspace chính. Không có thì báo lỗi.
+`leaf://` and `sym://` take the first place that has the target docleaf: the docleaf being read, the
+docspace being read, the docspaces in `uses`, then `latest` of the primary docspace. Otherwise it is an error.
 
-Trong Markdown, viết như link thường: `[Định dạng](leaf://bootloader-guide/02-format)`. Doxygen và DITA có
-cú pháp riêng, xem [docs/doxygen.md](docs/doxygen.md) và [docs/dita.md](docs/dita.md).
+In Markdown, write them as normal links: `[File format](leaf://bootloader-guide/02-format)`. Doxygen and
+DITA have their own syntax, see [docs/doxygen.md](docs/doxygen.md) and [docs/dita.md](docs/dita.md)
+(Vietnamese).
 
-### Lệnh
+### Commands
 
-| Lệnh | Việc làm |
+| Command | What it does |
 | --- | --- |
-| `docs check [PATH] [--root DIR]` | Kiểm tra nội dung và link |
-| `docs build <DOCLEAF> [--out DIR]` | Tạo package ở `DIR/<id>/<version>/`, mặc định `dist/` |
-| `docs serve [ROOT] [--port PORT]` | Xem docs trên máy, mặc định cổng 4000. Xem [docs/serve.md](docs/serve.md) |
+| `docs check [PATH] [--root DIR]` | Checks content and links. Exit code 0 without errors, 1 with errors, 2 for bad arguments. |
+| `docs build <DOCLEAF> [--out DIR]` | Writes a package to `DIR/<id>/<version>/`, `dist/` by default. The docleaf must be in git with an `origin` remote. |
+| `docs serve [ROOT] [--port PORT]` | Previews docs locally, port 4000 by default. See [docs/serve.md](docs/serve.md). |
 
-#### `docs check`
-
-```sh
-docs check examples/docleafs --root examples
-```
-
-Ví dụ này cần Doxygen và DITA-OT, vì link của các docleaf mẫu trỏ sang nhau. `--root` là nơi tìm docleaf
-và docspace mà link có thể mở; mặc định là thư mục hiện tại. Bỏ `PATH` thì kiểm tra hết trong `--root`.
-Lệnh không cần mạng hay git. Exit code: 0 khi không có lỗi, 1 khi có lỗi, 2 khi sai tham số.
-
-#### `docs build`
-
-```sh
-docs build examples/docleafs/bootloader-guide
-```
-
-Docleaf phải nằm trong git và có remote `origin`, vì package ghi lại repo và commit.
-
-Mỗi trang có ba bản: `pages/<id>.json`, `html/<id>.html` và `md/<id>.md`. Link nội bộ trong HTML ở dạng
-`<a data-ref="leaf://…">` và ảnh ở dạng `<img data-asset="…">`, vì địa chỉ thật phụ thuộc docspace đang
-đọc và nơi lưu package. `suds_render::fill_links` và `fill_assets` điền chúng khi đọc.
+`--root` is where `check` looks for the docleafs and docspaces that links can open, the current directory by
+default.
 
 ## Roadmap
 
-| Giai đoạn | Nội dung | Trạng thái |
+| Stage | Content | Status |
 | --- | --- | --- |
-| [Prototype](https://github.com/Orbytedev/docs/issues/3) | `docs build`, `check`, `serve`; ba loại nguồn; hai docspace mẫu dùng chung một docleaf | Xong |
-| [MVP](https://github.com/Orbytedev/docs/issues/4): release công cụ | Version, changelog, build binary khi có tag | Đã có workflow, chưa phát hành bản nào ([#22](https://github.com/Orbytedev/docs/issues/22)) |
-| MVP: kiểm tra PR | GitHub Action chạy `docs check`, kể cả PR từ fork; link tới docs đã publish | Chưa làm |
-| MVP: publish | API bằng Go, publish, duyệt nâng cấp bằng PR, rollback, website đọc docs đã publish | Chưa làm |
-| Sau MVP | Tìm kiếm, PDF, chuyển docs thật, deploy AWS và CDN, trang quản trị, preview PR, `docs diff`, docs private, ký binary | Chưa lên lịch |
+| [Prototype](https://github.com/Orbytedev/docs/issues/3) | `docs build`, `check`, `serve`; three source types; two sample docspaces sharing a docleaf | Done |
+| [MVP](https://github.com/Orbytedev/docs/issues/4): releases | Versions, changelog, binaries built from a tag | Workflow ready, nothing released ([#22](https://github.com/Orbytedev/docs/issues/22)) |
+| MVP: PR checks | A GitHub Action running `docs check`, also for fork PRs; links to published docs | Not started |
+| MVP: publishing | Go API, publishing, upgrade approval by PR, rollback, a website reading published docs | Not started |
+| After MVP | Search, PDF, migrating real docs, deploying to AWS and a CDN, admin pages, PR previews, `docs diff`, private docs, binary signing | Not scheduled |
 
-Việc cụ thể nằm ở [issues](https://github.com/Orbytedev/docs/issues). Thay đổi giữa các version ở
-[CHANGELOG.md](CHANGELOG.md).
+The full design is in [docs/design.md](docs/design.md) (Vietnamese). Work items are in
+[issues](https://github.com/Orbytedev/docs/issues), and changes between versions in [CHANGELOG.md](CHANGELOG.md).
 
-## Phát triển
+## Development
 
-### Cấu trúc
+| Directory | Content |
+| --- | --- |
+| `crates/model` | Shared data types, the source of `schemas/` |
+| `crates/link` | Reads `leaf://`, `space://`, `sym://` and picks targets |
+| `crates/adapters` | Markdown, Doxygen, DITA |
+| `crates/render` | JSON to HTML and Markdown |
+| `crates/web` | Web server used by `docs serve`, later by the website |
+| `crates/cli` | The `docs` command |
+| `schemas/` | Generated JSON Schemas |
+| `ui` | TypeScript for tabs and menu, see [ui/README.md](ui/README.md) |
+| `services/api` | Go API and worker, not started |
+| `examples` | Sample docspaces and planted broken links |
+| `tools` | `no-comments`, release tooling and `offline.sh` |
 
-| Thư mục | Nội dung | Trạng thái |
-| --- | --- | --- |
-| `crates/model` | Kiểu dữ liệu chung, là nguồn sinh ra `schemas/` | Có |
-| `crates/link` | Đọc `leaf://`, `space://`, `sym://`, chọn đích và kiểm tra trang, anchor, symbol | Có |
-| `crates/adapters` | Markdown, Doxygen, DITA | Có |
-| `crates/render` | JSON sang HTML và Markdown | Có |
-| `crates/web` | Web server, dùng cho `docs serve`, sau này cho website | Có |
-| `crates/cli` | Lệnh `docs` | Có `build`, `check`, `serve` |
-| `schemas/` | JSON Schema của `docleaf.yaml`, `docspace.yaml`, `docspace.lock` và các file JSON trong package | Có |
-| `ui` | TypeScript chạy trong trang docs, xem [ui/README.md](ui/README.md) | Có tabs và menu, chưa có tìm kiếm |
-| `services/api` | Go: API và worker | Chưa bắt đầu |
-| `examples` | Hai docspace mẫu có chung một docleaf, và các link hỏng cài sẵn | Có |
-| `tools/no-comments` | Báo lỗi khi code có comment ngoài các ngoại lệ trong `CLAUDE.md` | Có |
-| `tools/release` | Chuẩn bị và kiểm tra bản release, xem [docs/release.md](docs/release.md) | Có |
-| `tools/offline.sh` | Chạy một lệnh khi đã chặn mạng (Linux) | Có |
-
-### Build và test
-
-Test cần Doxygen và DITA-OT trên `PATH`. Đặt `ANT_OPTS=-XX:TieredStopAtLevel=1` thì test DITA chạy nhanh
-hơn.
+Tests need Doxygen and DITA-OT on `PATH`:
 
 ```sh
 cargo test --workspace --locked
-cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo fmt --all
-cargo run --locked -p no-comments
-RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 ```
 
-Khi phát triển, thay `docs` bằng `cargo run -p suds-cli --`.
+[CONTRIBUTING.md](CONTRIBUTING.md) lists the other checks.
 
-CI chạy toàn bộ test Rust khi đã chặn mạng. Để làm giống CI trên Linux, build test trước rồi chạy:
+## Contributing
 
-```sh
-cargo test --workspace --locked --no-run
-sudo --preserve-env tools/offline.sh env "PATH=$PATH" cargo test --workspace --locked --offline
-```
-
-Test nghiệm thu Prototype nằm ở `crates/cli/tests/prototype.rs`.
-
-Đừng sửa tay file trong `schemas/`. Sửa kiểu dữ liệu trong `crates/model`, rồi chạy:
-
-```sh
-UPDATE_SCHEMAS=1 cargo test -p suds-model --test schemas schemas_match
-```
-
-## Đóng góp
-
-Báo lỗi hoặc đề xuất bằng [GitHub issue](https://github.com/Orbytedev/docs/issues). Khi gửi pull request:
-
-- Viết title và description bằng tiếng Việt, giữ thuật ngữ tiếng Anh. Thông báo, lỗi và help của CLI, tên
-  trong code và doc comment viết bằng tiếng Anh.
-- Không thêm comment vào code, trừ các ngoại lệ trong [CLAUDE.md](CLAUDE.md#không-viết-comment).
-- Viết test trước. Chạy các lệnh ở [Build và test](#build-và-test) trước khi push.
-- PR đổi hành vi thì thêm một dòng vào mục `Unreleased` của [CHANGELOG.md](CHANGELOG.md).
-- Đổi dependency thì chạy thêm `cargo deny` và `cargo about`, xem [docs/release.md](docs/release.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
-[MIT](LICENSE). License của các thư viện bên thứ ba nằm ở
+[MIT](LICENSE). Licenses of third-party libraries are in
 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).

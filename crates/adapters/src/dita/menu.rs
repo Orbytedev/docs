@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use suds_model::{NavPage, SourcePos};
+use docbinder_model::{NavPage, SourcePos};
 
 use super::Failure;
 use super::problems::Problems;

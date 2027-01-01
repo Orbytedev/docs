@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
+use docbinder_link::{Context, Reader, ResolveError, resolve};
+use docbinder_model::{Id, Ref};
 use indexmap::IndexMap;
-use suds_link::{Context, Reader, ResolveError, resolve};
-use suds_model::{Id, Ref};
 
 use super::workspace::{LocalDocleaf, LocalDocspace, Workspace};
 use crate::problem::Problem;

@@ -1,5 +1,5 @@
+use docbinder_model::{Manifest, Nav, NavPage, Page, PageId, Sha256, Xref};
 use serde::de::DeserializeOwned;
-use suds_model::{Manifest, Nav, NavPage, Page, PageId, Sha256, Xref};
 
 use crate::Store;
 use crate::failure::Failure;

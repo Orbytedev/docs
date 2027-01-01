@@ -1,6 +1,6 @@
 [package]
-name = "suds-release"
-description = "Prepares a release of the SUDS tool and checks its version and changelog"
+name = "docbinder-release"
+description = "Prepares a release of the Docbinder tool and checks its version and changelog"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

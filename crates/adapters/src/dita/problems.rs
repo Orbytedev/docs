@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use suds_model::SourcePos;
+use docbinder_model::SourcePos;
 
 use super::log::Entry;
 use crate::{Diagnostic, Severity};

@@ -3,10 +3,10 @@ mod round_trip;
 
 use std::collections::BTreeSet;
 
+use docbinder_model::Page;
+use docbinder_render::{html, markdown};
 use round_trip::read_again;
 use serde_json::Value;
-use suds_model::Page;
-use suds_render::{html, markdown};
 
 const PAGE: &str = include_str!("pages/every-kind.json");
 const SCHEMA: &str = include_str!("../../../schemas/page.schema.json");

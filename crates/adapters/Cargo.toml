@@ -1,5 +1,5 @@
 [package]
-name = "suds-adapters"
+name = "docbinder-adapters"
 description = "Turns Markdown, Doxygen XML and DITA into pages"
 version.workspace = true
 edition.workspace = true
@@ -16,8 +16,8 @@ html5ever.workspace = true
 percent-encoding.workspace = true
 regex-lite.workspace = true
 roxmltree.workspace = true
-suds-link.workspace = true
-suds-model.workspace = true
+docbinder-link.workspace = true
+docbinder-model.workspace = true
 tempfile.workspace = true
 
 [dev-dependencies]

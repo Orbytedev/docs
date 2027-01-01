@@ -58,7 +58,7 @@ fn the_gate_checks_the_tag_and_runs_the_ci_of_that_commit() {
     let gate = workflow("release-gate.yml");
     let scripts = run_scripts(&gate);
     assert!(scripts.contains("git merge-base --is-ancestor \"$GITHUB_SHA\" origin/main"));
-    assert!(scripts.contains("suds-release -- check --tag \"$GITHUB_REF_NAME\""));
+    assert!(scripts.contains("docbinder-release -- check --tag \"$GITHUB_REF_NAME\""));
     assert!(jobs(&gate).any(|(_, job)| job["uses"] == json!("$/.github/workflows/ci.yml")));
     assert!(workflow("ci.yml")["on"].as_object().unwrap().contains_key("workflow_call"));
 }
