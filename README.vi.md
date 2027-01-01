@@ -47,8 +47,34 @@ chương thành docs của từng sản phẩm.
 
 ## Cài đặt
 
-Trang [Releases](https://github.com/Orbytedev/docs/releases) hiện chỉ có bản thử; `v0.1.0-rc.1` được build trước khi
-dự án đổi tên. Để build từ mã nguồn, cần:
+Trang [Releases](https://github.com/Orbytedev/docs/releases) hiện chỉ có bản thử.
+
+### Từ bản release
+
+Có file nén cho `aarch64-apple-darwin`, `x86_64-apple-darwin`, `aarch64-unknown-linux-musl`,
+`x86_64-unknown-linux-musl` (`.tar.xz`) và `x86_64-pc-windows-msvc` (`.zip`). Trên Linux hoặc macOS, đặt
+version và target của máy rồi chạy:
+
+```sh
+VERSION=0.1.0-rc.2
+TARGET=x86_64-unknown-linux-musl
+FILE=docbinder-cli-$TARGET.tar.xz
+URL=https://github.com/Orbytedev/docs/releases/download/v$VERSION
+curl -fLO "$URL/$FILE" -fLO "$URL/$FILE.sha256"
+shasum -a 256 -c "$FILE.sha256"
+tar -xf "$FILE"
+mkdir -p ~/.local/bin
+cp "docbinder-cli-$TARGET/docs" ~/.local/bin/
+docs --version
+```
+
+`shasum` có thể cảnh báo một dòng sai định dạng; dòng `OK` mới là kết quả. `~/.local/bin` phải có trên `PATH`. Trên Windows, tải file `.zip`, so `Get-FileHash` với file `.sha256`, giải
+nén rồi đặt `docs.exe` vào một thư mục trên `PATH`. Binary chưa được ký, nên file tải bằng trình duyệt có
+thể bị macOS hoặc Windows chặn.
+
+### Từ mã nguồn
+
+Cần:
 
 - [rustup](https://rustup.rs). Phiên bản Rust nằm trong `rust-toolchain.toml` và được cài tự động.
 - Git bản mới, vì repo này dùng object format SHA-256.
