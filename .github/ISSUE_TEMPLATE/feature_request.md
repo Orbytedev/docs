@@ -1,13 +1,13 @@
 ---
-name: Đề xuất / Feature request
-about: Thêm hoặc đổi một tính năng
+name: Feature request
+about: Add or change a feature
 labels: enhancement
 ---
 
-## Mục tiêu
+## Goal
 
-## Đề xuất
+## Proposal
 
-## Xong khi
+## Done when
 
 - [ ]

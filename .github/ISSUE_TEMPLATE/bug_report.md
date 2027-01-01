@@ -1,17 +1,17 @@
 ---
-name: Báo lỗi / Bug report
-about: docs chạy sai hoặc báo lỗi khó hiểu
+name: Bug report
+about: docs does the wrong thing or gives a confusing error
 labels: bug
 ---
 
-## Vấn đề
+## Problem
 
-## Các bước tái hiện
+## Steps to reproduce
 
-## Kết quả mong đợi
+## Expected result
 
-## Môi trường
+## Environment
 
-- `docs --version` hoặc commit:
-- Hệ điều hành:
-- Doxygen, DITA-OT, Java (nếu dùng):
+- `docs --version` or commit:
+- Operating system:
+- Doxygen, DITA-OT, Java (if used):

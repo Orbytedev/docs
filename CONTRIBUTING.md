@@ -1,17 +1,17 @@
-# Đóng góp cho Docbinder
+# Contributing to Docbinder
 
-Issues and pull requests in English are welcome too.
+Report bugs or propose changes with a [GitHub issue](https://github.com/Orbytedev/docs/issues), using one of
+the templates. Report security problems as described in [SECURITY.md](SECURITY.md), not in an issue.
 
-Báo lỗi hoặc đề xuất bằng [GitHub issue](https://github.com/Orbytedev/docs/issues). Lỗi bảo mật thì báo theo
-[SECURITY.md](SECURITY.md), không mở issue.
+Issues and pull requests can be written in English or Vietnamese.
 
-## Chuẩn bị
+## Setup
 
-Cần [rustup](https://rustup.rs), Doxygen và DITA-OT, xem [phần Cài đặt](README.vi.md#cài-đặt). Sửa `ui/` thì
-cần thêm Node 26, xem [ui/README.md](ui/README.md). Khi phát triển, thay `docs` bằng
-`cargo run -p docbinder-cli --`.
+You need [rustup](https://rustup.rs), Doxygen and DITA-OT, see [Installation](README.md#installation). Changes
+to `ui/` also need Node 26, see [ui/README.md](ui/README.md). While developing, use
+`cargo run -p docbinder-cli --` in place of `docs`.
 
-## Trước khi push
+## Before you push
 
 ```sh
 cargo fmt --all
@@ -21,27 +21,27 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 cargo test --workspace --locked
 ```
 
-Đặt `ANT_OPTS=-XX:TieredStopAtLevel=1` thì test DITA chạy nhanh hơn. CI chạy test khi đã chặn mạng; để làm
-giống CI trên Linux, build test trước rồi chạy:
+Set `ANT_OPTS=-XX:TieredStopAtLevel=1` to speed up the DITA tests. CI runs the tests with the network cut off.
+To do the same on Linux, build the tests first:
 
 ```sh
 cargo test --workspace --locked --no-run
 sudo --preserve-env tools/offline.sh env "PATH=$PATH" cargo test --workspace --locked --offline
 ```
 
-Đừng sửa tay file trong `schemas/`. Sửa kiểu dữ liệu trong `crates/model`, rồi chạy:
+Do not edit files in `schemas/` by hand. Change the types in `crates/model`, then run:
 
 ```sh
 UPDATE_SCHEMAS=1 cargo test -p docbinder-model --test schemas schemas_match
 ```
 
-Đổi dependency thì chạy thêm `cargo deny` và `cargo about`, xem [docs/release.md](docs/release.md).
+After changing dependencies, also run `cargo deny` and `cargo about`, see [docs/release.md](docs/release.md).
 
-## Quy ước
+## Conventions
 
-- Viết test trước.
-- Không thêm comment vào code, trừ các ngoại lệ trong [CLAUDE.md](CLAUDE.md#không-viết-comment).
-- PR title và description viết bằng tiếng Việt; người đóng góp bên ngoài được viết bằng tiếng Anh. Thông báo, lỗi và help của CLI, tên trong
-  code và doc comment viết bằng tiếng Anh.
-- PR đổi hành vi thì thêm một dòng vào mục `Unreleased` của [CHANGELOG.md](CHANGELOG.md).
-- Đổi `README.md` thì đổi cả `README.vi.md`.
+- Write tests first.
+- Do not add comments to code, except the ones listed in [CLAUDE.md](CLAUDE.md#no-comments).
+- Pull request descriptions follow the [template](.github/pull_request_template.md): keep its headings and fill
+  in every section. Messages, errors and help of the CLI, names in code and doc comments are in English.
+- A PR that changes behavior adds a line to the `Unreleased` section of [CHANGELOG.md](CHANGELOG.md).
+- When you change `README.md`, change `README.vi.md` too.

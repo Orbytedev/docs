@@ -1,6 +1,8 @@
-## Thay đổi
+## Summary
 
-## Đã kiểm tra
+## Changes
+
+## Testing
 
 - [ ] `fmt`, `no-comments`, `clippy`, `doc`, `test`
-- [ ] Thêm dòng vào `CHANGELOG.md` nếu đổi hành vi
+- [ ] Added a line to `CHANGELOG.md` if behavior changes
