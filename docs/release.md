@@ -19,9 +19,9 @@ Theo [SemVer](https://semver.org/), dạng `X.Y.Z`. Bản thử là `X.Y.Z-rc.N`
 
 ## Changelog
 
-PR nào đổi hành vi thì thêm một dòng tiếng Việt vào mục `Unreleased` của `CHANGELOG.md` ngay trong PR đó,
+PR nào đổi hành vi thì thêm một dòng tiếng Anh vào mục `Unreleased` của `CHANGELOG.md` ngay trong PR đó,
 dưới một trong các nhóm `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`. Mỗi dòng bắt
-đầu bằng `- `. Thay đổi phá tương thích, kể cả của `schemas/`, ghi rõ **Phá tương thích** ở đầu dòng.
+đầu bằng `- `. Thay đổi phá tương thích, kể cả của `schemas/`, ghi rõ **Breaking** ở đầu dòng.
 
 ## Các bước
 

@@ -117,8 +117,8 @@ new exceptions without agreement.
   `.github/pull_request_template.md`: keep its headings and fill in every section.
 - **GitHub issues:** English or Vietnamese, following the templates in `.github/ISSUE_TEMPLATE/`.
 - **README:** `README.md` is the default, in English; `README.vi.md` is in Vietnamese. Change both together.
-- **CLAUDE.md, CONTRIBUTING.md, SECURITY.md:** English.
-- **Other project documents** (`docs/`, `CHANGELOG.md`): Vietnamese. Keep technical terms in English.
+- **CLAUDE.md, CONTRIBUTING.md, SECURITY.md, CHANGELOG.md:** English.
+- **Other project documents** (`docs/`): Vietnamese. Keep technical terms in English.
 - **English only:** everything shown in the app and CLI (messages, errors, help), names in code, doc comments.
 
 ## Assumed, not yet confirmed
