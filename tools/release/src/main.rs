@@ -71,14 +71,24 @@ fn prepare(root: &Path, version: &Version) -> Result<String, String> {
         .and_then(|()| write(&changelog, &prepared.changelog))
         .and_then(|()| update_lock_file(root));
     if let Err(error) = written {
-        write(&manifest, &old_manifest)?;
-        write(&changelog, &old_changelog)?;
-        write(&lock, &old_lock)?;
-        return Err(format!("{error}; nothing was changed"));
+        return Err(restore(
+            error,
+            &[(&manifest, &old_manifest), (&changelog, &old_changelog), (&lock, &old_lock)],
+        ));
     }
     Ok(format!(
         "Prepared {version}. Review the diff, then open a pull request named \"Release v{version}\"."
     ))
+}
+
+fn restore(cause: String, files: &[(&Path, &str)]) -> String {
+    let failures: Vec<String> =
+        files.iter().filter_map(|(path, text)| write(path, text).err()).collect();
+    if failures.is_empty() {
+        format!("{cause}; nothing was changed")
+    } else {
+        format!("{cause}; could not restore every file: {}", failures.join("; "))
+    }
 }
 
 fn check(root: &Path, tag: Option<&str>) -> Result<String, String> {

@@ -47,8 +47,35 @@ chapters into the docs of each product.
 
 ## Installation
 
-Only prereleases are on the [Releases](https://github.com/Orbytedev/docs/releases) page so far; `v0.1.0-rc.1` was built
-before the project was renamed. To build from source, you need:
+Only prereleases are on the [Releases](https://github.com/Orbytedev/docs/releases) page so far.
+
+### From a release
+
+Archives exist for `aarch64-apple-darwin`, `x86_64-apple-darwin`, `aarch64-unknown-linux-musl`,
+`x86_64-unknown-linux-musl` (`.tar.xz`) and `x86_64-pc-windows-msvc` (`.zip`). On Linux or macOS, set the
+version and your target, then:
+
+```sh
+VERSION=0.1.0-rc.2
+TARGET=x86_64-unknown-linux-musl
+FILE=docbinder-cli-$TARGET.tar.xz
+URL=https://github.com/Orbytedev/docs/releases/download/v$VERSION
+curl -fLO "$URL/$FILE" -fLO "$URL/$FILE.sha256"
+shasum -a 256 -c "$FILE.sha256" &&
+  tar -xf "$FILE" &&
+  mkdir -p ~/.local/bin &&
+  cp "docbinder-cli-$TARGET/docs" ~/.local/bin/ &&
+  docs --version
+```
+
+`shasum` may warn about one improperly formatted line; the `OK` line is what counts. `~/.local/bin` must be on
+`PATH`. On Windows, download the `.zip`, compare `Get-FileHash` with the `.sha256`
+file, extract it and put `docs.exe` in a folder on `PATH`. The binaries are not signed, so a file downloaded
+with a browser can be blocked by macOS or Windows.
+
+### From source
+
+You need:
 
 - [rustup](https://rustup.rs). The Rust version is set in `rust-toolchain.toml` and installed automatically.
 - A recent Git, because this repository uses the SHA-256 object format.

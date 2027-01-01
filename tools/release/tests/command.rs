@@ -86,6 +86,35 @@ fn a_release_whose_lock_file_cannot_be_updated_changes_nothing() {
     }
 }
 
+#[cfg(unix)]
+#[test]
+fn a_file_that_cannot_be_restored_does_not_stop_the_others() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = workspace();
+    let lock = read(dir.path(), "Cargo.lock");
+    let cargo = dir.path().join("broken-cargo");
+    fs::write(
+        &cargo,
+        "#!/bin/sh\nrm Cargo.toml && mkdir Cargo.toml\necho torn >Cargo.lock\nexit 1\n",
+    )
+    .unwrap();
+    fs::set_permissions(&cargo, fs::Permissions::from_mode(0o755)).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_docbinder-release"))
+        .arg("--root")
+        .arg(dir.path())
+        .args(["prepare", "0.1.0"])
+        .env("CARGO", cargo)
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(read(dir.path(), "CHANGELOG.md"), CHANGELOG);
+    assert_eq!(read(dir.path(), "Cargo.lock"), lock);
+    let error = String::from_utf8_lossy(&output.stderr);
+    assert!(error.contains("`cargo update --workspace` failed"), "{error}");
+    assert!(error.contains("cannot write") && error.contains("Cargo.toml"), "{error}");
+}
+
 #[test]
 fn check_fails_on_a_tag_that_does_not_match() {
     let dir = workspace();
