@@ -114,7 +114,7 @@ Không thêm ngoại lệ mới nếu chưa được đồng ý.
 ## Ngôn ngữ
 
 - **Tiếng Việt:** PR title và description, GitHub issue và tài liệu của dự án. Giữ thuật ngữ
-  tiếng Anh.
+  tiếng Anh. Người đóng góp bên ngoài được viết issue và PR bằng tiếng Anh.
 - **README:** `README.md` viết tiếng Anh, `README.vi.md` viết tiếng Việt. Đổi một file thì đổi cả hai.
 - **Tiếng Anh:** mọi thứ hiển thị trong app và CLI (thông báo, lỗi, help), tên trong code, doc comment.
 

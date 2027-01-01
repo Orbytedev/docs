@@ -41,7 +41,7 @@ UPDATE_SCHEMAS=1 cargo test -p docbinder-model --test schemas schemas_match
 
 - Viết test trước.
 - Không thêm comment vào code, trừ các ngoại lệ trong [CLAUDE.md](CLAUDE.md#không-viết-comment).
-- PR title và description viết bằng tiếng Việt hoặc tiếng Anh. Thông báo, lỗi và help của CLI, tên trong
+- PR title và description viết bằng tiếng Việt; người đóng góp bên ngoài được viết bằng tiếng Anh. Thông báo, lỗi và help của CLI, tên trong
   code và doc comment viết bằng tiếng Anh.
 - PR đổi hành vi thì thêm một dòng vào mục `Unreleased` của [CHANGELOG.md](CHANGELOG.md).
 - Đổi `README.md` thì đổi cả `README.vi.md`.
