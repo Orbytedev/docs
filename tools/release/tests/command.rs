@@ -112,3 +112,18 @@ fn every_crate_has_the_same_version() {
         assert_eq!(package["version"], env!("CARGO_PKG_VERSION"), "{}", package["name"]);
     }
 }
+
+#[test]
+fn tag_prints_only_the_name_of_a_new_tag() {
+    let dir = workspace();
+    let previous = dir.path().join("previous.toml");
+    fs::write(&previous, read(dir.path(), "Cargo.toml")).unwrap();
+    let tag = || release(dir.path(), &["tag", "--previous", previous.to_str().unwrap()]);
+    let unchanged = tag();
+    assert!(unchanged.status.success());
+    assert_eq!(String::from_utf8_lossy(&unchanged.stdout), "");
+    assert!(release(dir.path(), &["prepare", "0.1.0"]).status.success());
+    let raised = tag();
+    assert!(raised.status.success());
+    assert_eq!(String::from_utf8_lossy(&raised.stdout), "v0.1.0\n");
+}

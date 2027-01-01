@@ -13,7 +13,7 @@ versions follow [SemVer](https://semver.org/). The CLI, API and web share one ve
 - `docs serve`: previews docs locally, with tabs and a menu.
 - Internal links `leaf://`, `space://` and `sym://`, with targets picked for the docspace being read.
 - JSON Schemas for `docleaf.yaml`, `docspace.yaml`, `docspace.lock` and the JSON files in a package.
-- `docs` binaries for macOS, Linux and Windows with SHA-256 checksums, published when a `vX.Y.Z` tag is pushed.
+- `docs` binaries for macOS, Linux and Windows with SHA-256 checksums, published when a release pull request is merged or a `vX.Y.Z` tag is pushed.
 - Release archives include the license notices of third-party libraries (`THIRD-PARTY-LICENSES.md`).
 
 ### Changed

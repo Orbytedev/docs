@@ -1,4 +1,4 @@
-use docbinder_release::{check, prepare};
+use docbinder_release::{check, new_tag, prepare};
 use semver::Version;
 
 const EMPTY: &str = "# Changelog\n\n## [Unreleased]\n";
@@ -109,4 +109,31 @@ fn a_release_splits_the_unreleased_heading_not_text_that_mentions_it() {
 fn a_yanked_release_keeps_its_date() {
     let changelog = "## [Unreleased]\n## [0.1.0] - 2026-12-26 [YANKED]\n- A thing.\n";
     assert_eq!(check(&version("0.1.0"), changelog, None), Ok(()));
+}
+
+#[test]
+fn a_higher_version_gets_a_tag() {
+    let cases = [
+        ("0.0.0", "0.1.0", RELEASED, "v0.1.0"),
+        ("0.1.0-rc.2", "0.1.0", RELEASED, "v0.1.0"),
+        ("0.1.0", "0.2.0-rc.1", PENDING, "v0.2.0-rc.1"),
+    ];
+    for (before, after, changelog, tag) in cases {
+        let found = new_tag(&manifest(before), &manifest(after), changelog);
+        assert_eq!(found, Ok(Some(tag.to_owned())), "{before} -> {after}");
+    }
+}
+
+#[test]
+fn a_version_that_did_not_go_up_gets_no_tag() {
+    for (before, after) in [("0.1.0", "0.1.0"), ("0.2.0", "0.1.0"), ("0.0.0", "0.0.0")] {
+        let found = new_tag(&manifest(before), &manifest(after), RELEASED);
+        assert_eq!(found, Ok(None), "{before} -> {after}");
+    }
+}
+
+#[test]
+fn a_higher_version_without_its_notes_is_refused() {
+    let error = new_tag(&manifest("0.1.0"), &manifest("0.2.0"), RELEASED).unwrap_err();
+    assert!(error.contains("no \"## [0.2.0] - YYYY-MM-DD\" section"), "{error}");
 }
