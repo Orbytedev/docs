@@ -4,7 +4,7 @@ use std::process::Command;
 #[test]
 fn coverage_below_a_limit_fails_the_command() {
     let directory = tempfile::tempdir().unwrap();
-    let root = directory.path();
+    let root = &fs::canonicalize(directory.path()).unwrap();
     let parts = [
         "crates/link/src/a.rs",
         "crates/adapters/src/markdown/a.rs",
@@ -28,8 +28,9 @@ fn coverage_below_a_limit_fails_the_command() {
             .arg(root.join("lcov.info"))
             .output()
             .unwrap()
-            .status
     };
-    assert!(run(report(1)).success());
-    assert!(!run(report(0)).success());
+    assert!(run(report(1)).status.success());
+    let below = run(report(0));
+    assert!(!below.status.success());
+    assert!(String::from_utf8_lossy(&below.stdout).contains("FAIL total"));
 }
