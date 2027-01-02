@@ -1,0 +1,8 @@
+<h1 id="file-format">File format<a class="anchor" href="#file-format" aria-label="Link to this section">#</a></h1>
+<p>An upgrade image is a header followed by the application.</p>
+<h2 id="header">Header<a class="anchor" href="#header" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-c"><span class="hl-type">struct</span> <span class="hl-type">example_image_header</span> {
+  <span class="hl-type">uint32_t</span> magic;
+  <span class="hl-type">uint32_t</span> length;
+};</code></pre>
+<p>Back to the <a data-ref="leaf://bootloader-guide/01-overview">overview</a>.</p>

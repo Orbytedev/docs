@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "network-guide",
+  "version": "12.0.0",
+  "pages": [
+    {
+      "id": "networks",
+      "title": "Networks",
+      "anchors": [
+        {
+          "id": "networks",
+          "title": "Networks"
+        }
+      ]
+    }
+  ],
+  "symbols": []
+}

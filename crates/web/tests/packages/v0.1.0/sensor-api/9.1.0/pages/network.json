@@ -1,0 +1,526 @@
+{
+  "schema": 1,
+  "id": "network",
+  "title": "Network",
+  "content": [
+    {
+      "type": "heading",
+      "level": 1,
+      "anchor": "network",
+      "children": [
+        {
+          "type": "text",
+          "value": "Network"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "children": [
+        {
+          "type": "text",
+          "value": "Starts and stops the network."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "children": [
+        {
+          "type": "text",
+          "value": "Read the "
+        },
+        {
+          "type": "link",
+          "ref": {
+            "kind": "leaf",
+            "leaf": "bootloader-guide",
+            "page": "01-overview"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "bootloader guide"
+            }
+          ],
+          "source": {
+            "file": "include/example_network.h",
+            "line": 2
+          }
+        },
+        {
+          "type": "text",
+          "value": " first, then the "
+        },
+        {
+          "type": "link",
+          "ref": {
+            "kind": "leaf",
+            "leaf": "bootloader-guide",
+            "page": "02-format",
+            "anchor": "header"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "image header"
+            }
+          ],
+          "source": {
+            "file": "include/example_network.h",
+            "line": 2
+          }
+        },
+        {
+          "type": "text",
+          "value": ". Gateway networks are in the "
+        },
+        {
+          "type": "link",
+          "ref": {
+            "kind": "space",
+            "space": "gateway",
+            "leaf": "network-guide",
+            "page": "networks"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "Gateway docs"
+            }
+          ],
+          "source": {
+            "file": "include/example_network.h",
+            "line": 2
+          }
+        },
+        {
+          "type": "text",
+          "value": "."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "anchor": "enumerations",
+      "children": [
+        {
+          "type": "text",
+          "value": "Enumerations"
+        }
+      ]
+    },
+    {
+      "type": "symbol",
+      "name": "example_status_t",
+      "kind": "enum",
+      "anchor": "example_status_t",
+      "signature": "enum example_status_t",
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "Result of a network call."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "strong",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Values"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              {
+                "header": true,
+                "colspan": 1,
+                "rowspan": 1,
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Name"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "header": true,
+                "colspan": 1,
+                "rowspan": 1,
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Description"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "header": false,
+                "colspan": 1,
+                "rowspan": 1,
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "children": [
+                      {
+                        "type": "code",
+                        "value": "EXAMPLE_OK"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "header": false,
+                "colspan": 1,
+                "rowspan": 1,
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Success."
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "header": false,
+                "colspan": 1,
+                "rowspan": 1,
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "children": [
+                      {
+                        "type": "code",
+                        "value": "EXAMPLE_BUSY"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "header": false,
+                "colspan": 1,
+                "rowspan": 1,
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "The network is already running."
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "anchor": "functions",
+      "children": [
+        {
+          "type": "text",
+          "value": "Functions"
+        }
+      ]
+    },
+    {
+      "type": "symbol",
+      "name": "example_network_start",
+      "kind": "function",
+      "anchor": "example_network_start",
+      "signature": "example_status_t example_network_start(int channel)",
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "Starts the network."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "strong",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Parameters"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "rows": [
+            [
+              {
+                "header": true,
+                "colspan": 1,
+                "rowspan": 1,
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Name"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "header": true,
+                "colspan": 1,
+                "rowspan": 1,
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Direction"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "header": true,
+                "colspan": 1,
+                "rowspan": 1,
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Description"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "header": false,
+                "colspan": 1,
+                "rowspan": 1,
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "children": [
+                      {
+                        "type": "code",
+                        "value": "channel"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "header": false,
+                "colspan": 1,
+                "rowspan": 1,
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "in"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "header": false,
+                "colspan": 1,
+                "rowspan": 1,
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Radio channel, 11 to 26."
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "strong",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Returns"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "EXAMPLE_OK, or EXAMPLE_BUSY if it is running."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "strong",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "See also"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "ref": {
+                "kind": "leaf",
+                "leaf": "sensor-api",
+                "page": "network",
+                "anchor": "example_network_stop"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "example_network_stop"
+                }
+              ],
+              "source": {
+                "file": "include/example_network.h",
+                "line": 24
+              }
+            },
+            {
+              "type": "text",
+              "value": ", "
+            },
+            {
+              "type": "link",
+              "ref": {
+                "kind": "sym",
+                "leaf": "sensor-api",
+                "name": "example_network_stop"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "stop"
+                }
+              ],
+              "source": {
+                "file": "include/example_network.h",
+                "line": 24
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "symbol",
+      "name": "example_network_stop",
+      "kind": "function",
+      "anchor": "example_network_stop",
+      "signature": "void example_network_stop(void)",
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "Stops the network started by "
+            },
+            {
+              "type": "link",
+              "ref": {
+                "kind": "leaf",
+                "leaf": "sensor-api",
+                "page": "network",
+                "anchor": "example_network_start"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "example_network_start"
+                }
+              ],
+              "source": {
+                "file": "include/example_network.h",
+                "line": 27
+              }
+            },
+            {
+              "type": "text",
+              "value": "."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

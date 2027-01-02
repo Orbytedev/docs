@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "id": "networks",
+  "title": "Networks",
+  "content": [
+    {
+      "type": "heading",
+      "level": 1,
+      "anchor": "networks",
+      "children": [
+        {
+          "type": "text",
+          "value": "Networks"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "children": [
+        {
+          "type": "text",
+          "value": "Nodes in a gateway network relay messages for each other."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "children": [
+        {
+          "type": "text",
+          "value": "To upgrade a node, read the "
+        },
+        {
+          "type": "link",
+          "ref": {
+            "kind": "leaf",
+            "leaf": "bootloader-guide",
+            "page": "01-overview"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "bootloader guide"
+            }
+          ],
+          "source": {
+            "file": "networks.dita",
+            "line": 7
+          }
+        },
+        {
+          "type": "text",
+          "value": " and the "
+        },
+        {
+          "type": "link",
+          "ref": {
+            "kind": "leaf",
+            "leaf": "bootloader-guide",
+            "page": "02-format"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "File format"
+            }
+          ],
+          "source": {
+            "file": "networks.dita",
+            "line": 7
+          }
+        },
+        {
+          "type": "text",
+          "value": "."
+        }
+      ]
+    },
+    {
+      "type": "note",
+      "kind": "tip",
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "Sensor has its own "
+            },
+            {
+              "type": "link",
+              "ref": {
+                "kind": "space",
+                "space": "sensor",
+                "leaf": "sensor-api"
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "value": "API reference"
+                }
+              ],
+              "source": {
+                "file": "networks.dita",
+                "line": 8
+              }
+            },
+            {
+              "type": "text",
+              "value": "."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

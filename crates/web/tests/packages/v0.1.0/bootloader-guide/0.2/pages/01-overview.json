@@ -1,0 +1,378 @@
+{
+  "schema": 1,
+  "id": "01-overview",
+  "title": "Overview",
+  "content": [
+    {
+      "type": "heading",
+      "level": 1,
+      "anchor": "overview",
+      "children": [
+        {
+          "type": "text",
+          "value": "Overview"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "children": [
+        {
+          "type": "text",
+          "value": "The bootloader checks an upgrade image before it writes the image to flash."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "rows": [
+        [
+          {
+            "header": true,
+            "colspan": 1,
+            "rowspan": 1,
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Link"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "header": true,
+            "colspan": 1,
+            "rowspan": 1,
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Written as"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "header": false,
+            "colspan": 1,
+            "rowspan": 1,
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "link",
+                    "ref": {
+                      "kind": "leaf",
+                      "leaf": "bootloader-guide",
+                      "page": "02-format",
+                      "anchor": "header"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "File format"
+                      }
+                    ],
+                    "source": {
+                      "file": "docs/01-overview.md",
+                      "line": 7
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "header": false,
+            "colspan": 1,
+            "rowspan": 1,
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "Relative path"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "header": false,
+            "colspan": 1,
+            "rowspan": 1,
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "link",
+                    "ref": {
+                      "kind": "leaf",
+                      "leaf": "bootloader-guide",
+                      "page": "02-format"
+                    },
+                    "children": [],
+                    "source": {
+                      "file": "docs/01-overview.md",
+                      "line": 8
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "header": false,
+            "colspan": 1,
+            "rowspan": 1,
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "code",
+                    "value": "leaf://"
+                  },
+                  {
+                    "type": "text",
+                    "value": ", title taken from the target"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "header": false,
+            "colspan": 1,
+            "rowspan": 1,
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "link",
+                    "ref": {
+                      "kind": "leaf",
+                      "leaf": "network-guide",
+                      "page": "networks"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Gateway networks"
+                      }
+                    ],
+                    "source": {
+                      "file": "docs/01-overview.md",
+                      "line": 9
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "header": false,
+            "colspan": 1,
+            "rowspan": 1,
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "code",
+                    "value": "leaf://"
+                  },
+                  {
+                    "type": "text",
+                    "value": " to another docleaf"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "header": false,
+            "colspan": 1,
+            "rowspan": 1,
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "link",
+                    "ref": {
+                      "kind": "space",
+                      "space": "sensor"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Sensor docs"
+                      }
+                    ],
+                    "source": {
+                      "file": "docs/01-overview.md",
+                      "line": 10
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "header": false,
+            "colspan": 1,
+            "rowspan": 1,
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "code",
+                    "value": "space://"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "header": false,
+            "colspan": 1,
+            "rowspan": 1,
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "link",
+                    "ref": {
+                      "kind": "space",
+                      "space": "gateway",
+                      "version": "12.0.0",
+                      "leaf": "network-guide",
+                      "page": "networks"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "Gateway networks, 12.0.0"
+                      }
+                    ],
+                    "source": {
+                      "file": "docs/01-overview.md",
+                      "line": 11
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "header": false,
+            "colspan": 1,
+            "rowspan": 1,
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "code",
+                    "value": "space://"
+                  },
+                  {
+                    "type": "text",
+                    "value": " with a version"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "header": false,
+            "colspan": 1,
+            "rowspan": 1,
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "link",
+                    "ref": {
+                      "kind": "sym",
+                      "leaf": "sensor-api",
+                      "name": "example_network_start"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "example_network_start()"
+                      }
+                    ],
+                    "source": {
+                      "file": "docs/01-overview.md",
+                      "line": 12
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "header": false,
+            "colspan": 1,
+            "rowspan": 1,
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "code",
+                    "value": "sym://"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "type": "note",
+      "kind": "warning",
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "Do not remove power during an upgrade."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

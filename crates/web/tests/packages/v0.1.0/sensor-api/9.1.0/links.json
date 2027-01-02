@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "links": [
+    {
+      "page": "network",
+      "ref": {
+        "kind": "leaf",
+        "leaf": "bootloader-guide",
+        "page": "01-overview"
+      },
+      "source": {
+        "file": "include/example_network.h",
+        "line": 2
+      }
+    },
+    {
+      "page": "network",
+      "ref": {
+        "kind": "leaf",
+        "leaf": "bootloader-guide",
+        "page": "02-format",
+        "anchor": "header"
+      },
+      "source": {
+        "file": "include/example_network.h",
+        "line": 2
+      }
+    },
+    {
+      "page": "network",
+      "ref": {
+        "kind": "space",
+        "space": "gateway",
+        "leaf": "network-guide",
+        "page": "networks"
+      },
+      "source": {
+        "file": "include/example_network.h",
+        "line": 2
+      }
+    },
+    {
+      "page": "network",
+      "ref": {
+        "kind": "leaf",
+        "leaf": "sensor-api",
+        "page": "network",
+        "anchor": "example_network_stop"
+      },
+      "source": {
+        "file": "include/example_network.h",
+        "line": 24
+      }
+    },
+    {
+      "page": "network",
+      "ref": {
+        "kind": "sym",
+        "leaf": "sensor-api",
+        "name": "example_network_stop"
+      },
+      "source": {
+        "file": "include/example_network.h",
+        "line": 24
+      }
+    },
+    {
+      "page": "network",
+      "ref": {
+        "kind": "leaf",
+        "leaf": "sensor-api",
+        "page": "network",
+        "anchor": "example_network_start"
+      },
+      "source": {
+        "file": "include/example_network.h",
+        "line": 27
+      }
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "links": [
+    {
+      "page": "01-overview",
+      "ref": {
+        "kind": "leaf",
+        "leaf": "bootloader-guide",
+        "page": "02-format",
+        "anchor": "header"
+      },
+      "source": {
+        "file": "docs/01-overview.md",
+        "line": 7
+      }
+    },
+    {
+      "page": "01-overview",
+      "ref": {
+        "kind": "leaf",
+        "leaf": "bootloader-guide",
+        "page": "02-format"
+      },
+      "source": {
+        "file": "docs/01-overview.md",
+        "line": 8
+      }
+    },
+    {
+      "page": "01-overview",
+      "ref": {
+        "kind": "leaf",
+        "leaf": "network-guide",
+        "page": "networks"
+      },
+      "source": {
+        "file": "docs/01-overview.md",
+        "line": 9
+      }
+    },
+    {
+      "page": "01-overview",
+      "ref": {
+        "kind": "space",
+        "space": "sensor"
+      },
+      "source": {
+        "file": "docs/01-overview.md",
+        "line": 10
+      }
+    },
+    {
+      "page": "01-overview",
+      "ref": {
+        "kind": "space",
+        "space": "gateway",
+        "version": "12.0.0",
+        "leaf": "network-guide",
+        "page": "networks"
+      },
+      "source": {
+        "file": "docs/01-overview.md",
+        "line": 11
+      }
+    },
+    {
+      "page": "01-overview",
+      "ref": {
+        "kind": "sym",
+        "leaf": "sensor-api",
+        "name": "example_network_start"
+      },
+      "source": {
+        "file": "docs/01-overview.md",
+        "line": 12
+      }
+    },
+    {
+      "page": "02-format",
+      "ref": {
+        "kind": "leaf",
+        "leaf": "bootloader-guide",
+        "page": "01-overview"
+      },
+      "source": {
+        "file": "docs/02-format.md",
+        "line": 14
+      }
+    }
+  ]
+}

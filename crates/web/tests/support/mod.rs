@@ -8,8 +8,8 @@ use std::sync::{Arc, Mutex};
 use axum::body::Body;
 use axum::http::{HeaderMap, Request, StatusCode};
 use docbinder_model::{
-    Block, Docleaf, Docspace, Lock, LockedDocleaf, LockedDocspace, Nav, Page, SchemaVersion,
-    Sha256, Xref, XrefAnchor, XrefPage, XrefSymbol, apply_aliases, plain_text,
+    Block, Docleaf, Docspace, Lock, LockedDocleaf, LockedDocspace, Manifest, Nav, Page,
+    SchemaVersion, Sha256, Xref, XrefAnchor, XrefPage, XrefSymbol, apply_aliases, plain_text,
 };
 use docbinder_web::{Site, Store, StoreError, router};
 use http_body_util::BodyExt;
@@ -147,6 +147,16 @@ impl MemoryStore {
         package
     }
 
+    pub fn add_built(&mut self, files: Files) {
+        let manifest: Manifest = serde_json::from_slice(&files["manifest.json"]).unwrap();
+        let package = hash(&files["manifest.json"]);
+        self.packages.insert(package.as_str().to_owned(), files);
+        self.site.add_package(manifest.id.clone(), manifest.version, package);
+        if let Some(primary) = manifest.primary_docspace {
+            self.site.set_primary(manifest.id, primary);
+        }
+    }
+
     pub fn release(&mut self, yaml: &str) {
         let docspace = Docspace::from_yaml(yaml).unwrap();
         let docleafs = docspace
@@ -210,7 +220,7 @@ fn to_json(value: &impl serde::Serialize) -> Vec<u8> {
     serde_json::to_vec_pretty(value).unwrap()
 }
 
-fn hash(contents: &[u8]) -> Sha256 {
+pub fn hash(contents: &[u8]) -> Sha256 {
     let hex = Hasher::digest(contents).iter().fold(String::new(), |mut hex, byte| {
         write!(hex, "{byte:02x}").unwrap();
         hex

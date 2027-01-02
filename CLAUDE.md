@@ -21,6 +21,7 @@ cargo llvm-cov --workspace --locked --lcov --output-path target/lcov.info   # ne
 cargo run --locked -p docbinder-coverage -- --lcov target/lcov.info         # coverage limits
 cargo run --locked -p docbinder-release -- check    # version and CHANGELOG.md agree
 UPDATE_SCHEMAS=1 cargo test -p docbinder-model --test schemas schemas_match   # regenerate schemas/
+UPDATE_EXPECTED=1 cargo test -p docbinder-adapters --test examples          # regenerate golden output
 ```
 
 CI runs `fmt --check`, `no-comments`, `clippy`, `doc`, `test`, the coverage limits and `cargo deny`. The

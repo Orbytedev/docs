@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "items": [
+    {
+      "page": "01-overview",
+      "title": "Overview"
+    },
+    {
+      "page": "02-format",
+      "title": "File format"
+    }
+  ]
+}

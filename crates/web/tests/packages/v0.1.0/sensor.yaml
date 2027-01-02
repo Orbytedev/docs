@@ -1,0 +1,15 @@
+schema: 1
+id: sensor
+version: 9.1.0
+owner: team-sensor
+uses:
+  gateway: 12.0.0
+nav:
+  - title: Bootloading
+    items:
+      - leaf: bootloader-guide
+        version: "0.2"
+  - title: API reference
+    items:
+      - leaf: sensor-api
+        version: 9.1.0

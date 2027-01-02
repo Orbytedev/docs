@@ -1,0 +1,13 @@
+schema: 1
+id: gateway
+version: 12.0.0
+owner: team-gateway
+uses:
+  sensor: 9.1.0
+nav:
+  - title: Guides
+    items:
+      - leaf: network-guide
+        version: 12.0.0
+      - leaf: bootloader-guide
+        version: "0.2"

@@ -63,6 +63,23 @@ Sau khi workflow `Release` xanh, kiểm tra:
 - Cài được trên một máy theo mục [Installation của README](../README.md#installation).
 - Đóng issue hoặc milestone của bản đó.
 
+Với bản chính thức, mở thêm một PR đưa package do binary vừa release tạo ra vào test tương thích. Build ba
+docleaf mẫu từ đúng tag đó, bằng `docs` tải từ trang Releases, với Doxygen và DITA-OT của CI
+(`tools/install-doc-tools.sh`):
+
+```sh
+git switch --detach vX.Y.Z
+for docleaf in examples/docleafs/*; do /path/to/docs build "$docleaf" --out /tmp/packages; done
+git switch -
+cp -r /tmp/packages crates/web/tests/packages/vX.Y.Z
+for docspace in sensor gateway; do
+  git show "vX.Y.Z:examples/docspaces/$docspace/docspace.yaml" > "crates/web/tests/packages/vX.Y.Z/$docspace.yaml"
+done
+```
+
+Không sửa hay xoá package của bản cũ để test xanh. Nếu cố ý đổi format thì tăng `schema` và ghi vào
+`CHANGELOG.md`.
+
 ## Tag được tạo thế nào
 
 Khi CI của một lần push lên `main` xanh, workflow `Tag release` so version trong `Cargo.toml` với commit

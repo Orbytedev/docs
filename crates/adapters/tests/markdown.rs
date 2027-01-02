@@ -1,36 +1,10 @@
 mod support;
 
-use std::fs;
-use std::path::Path;
-
-use docbinder_adapters::adapt;
-use docbinder_model::Docleaf;
 use serde_json::{Value, json};
 use support::{body, content, docleaf, paragraph, problems, read, read_source, text};
 
 fn cell(header: bool, children: Value) -> Value {
     json!({ "header": header, "colspan": 1, "rowspan": 1, "children": children })
-}
-
-#[test]
-fn bootloader_guide_matches_the_expected_files() {
-    let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let root = crate_dir.join("../../examples/docleafs/bootloader-guide");
-    let config =
-        Docleaf::from_yaml(&fs::read_to_string(root.join("docleaf.yaml")).unwrap()).unwrap();
-    let adapted = adapt(&root, &config, &config.sources[0]);
-
-    assert_eq!(problems(&adapted), Vec::<String>::new());
-    let ids: Vec<_> = adapted.pages.iter().map(|page| page.id.as_str()).collect();
-    assert_eq!(ids, ["01-overview", "02-format"]);
-    let expected = |name: &str| -> Value {
-        let path = crate_dir.join("tests/expected/bootloader-guide").join(name);
-        serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap()
-    };
-    for page in &adapted.pages {
-        assert_eq!(serde_json::to_value(page).unwrap(), expected(&format!("{}.json", page.id)));
-    }
-    assert_eq!(serde_json::to_value(&adapted.nav).unwrap(), expected("nav.json"));
 }
 
 #[test]
