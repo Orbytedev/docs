@@ -4,9 +4,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use docbinder_model::{Links, Manifest, Nav, Page, Symbols, Xref};
+use docbinder_model::{Docspace, Links, Manifest, Nav, Page, Symbols, Xref};
 use serde::de::DeserializeOwned;
-use support::{MemoryStore, examples, hash};
+use support::{MemoryStore, hash};
 
 type Files = BTreeMap<String, Vec<u8>>;
 
@@ -30,6 +30,17 @@ fn directories(path: &Path) -> Vec<PathBuf> {
 fn packages(release: &Path) -> Vec<Files> {
     let versions = directories(release).into_iter().flat_map(|docleaf| directories(&docleaf));
     versions.map(|version| files(&version, "")).collect()
+}
+
+fn docspaces(release: &Path) -> Vec<String> {
+    let mut found: Vec<_> = fs::read_dir(release)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.extension().is_some_and(|extension| extension == "yaml"))
+        .collect();
+    found.sort();
+    assert!(!found.is_empty(), "no docspaces in {}", release.display());
+    found.iter().map(|path| fs::read_to_string(path).unwrap()).collect()
 }
 
 fn files(directory: &Path, prefix: &str) -> Files {
@@ -96,12 +107,12 @@ async fn the_web_server_shows_every_page_of_an_earlier_release() {
             }
             store.add_built(files);
         }
-        for docspace in ["sensor", "gateway"] {
-            let file = examples().join("docspaces").join(docspace).join("docspace.yaml");
-            store.release(&fs::read_to_string(file).unwrap());
+        let mut waiting = Vec::new();
+        for docspace in docspaces(&release) {
+            store.release(&docspace);
+            let id = Docspace::from_yaml(&docspace).unwrap().id;
+            waiting.push(format!("/{id}/latest/"));
         }
-
-        let mut waiting = vec!["/sensor/latest/".to_owned(), "/gateway/latest/".to_owned()];
         let mut seen = BTreeSet::new();
         while let Some(path) = waiting.pop() {
             if !seen.insert(path.clone()) {

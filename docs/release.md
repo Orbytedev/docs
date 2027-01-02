@@ -72,6 +72,9 @@ git switch --detach vX.Y.Z
 for docleaf in examples/docleafs/*; do /path/to/docs build "$docleaf" --out /tmp/packages; done
 git switch -
 cp -r /tmp/packages crates/web/tests/packages/vX.Y.Z
+for docspace in sensor gateway; do
+  git show "vX.Y.Z:examples/docspaces/$docspace/docspace.yaml" > "crates/web/tests/packages/vX.Y.Z/$docspace.yaml"
+done
 ```
 
 Không sửa hay xoá package của bản cũ để test xanh. Nếu cố ý đổi format thì tăng `schema` và ghi vào
