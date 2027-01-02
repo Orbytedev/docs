@@ -6,6 +6,8 @@ versions follow [SemVer](https://semver.org/). The CLI, API and web share one ve
 
 ## [Unreleased]
 
+## [0.1.0] - 2027-01-02
+
 ### Added
 
 - `docs build`: builds the package of a docleaf from Markdown, Doxygen or DITA.

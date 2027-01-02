@@ -9,8 +9,8 @@ Công cụ hợp nhất docs: compile nhiều định dạng nguồn về một 
 chương thành docs của từng sản phẩm.
 
 > [!NOTE]
-> Dự án đang phát triển và chưa có bản phát hành chính thức. Hiện mọi thứ chạy trên máy: build, kiểm tra và xem
-> docs. Publish lên server chưa làm, xem [Roadmap](#roadmap).
+> Dự án đang phát triển, các bản `0.x` vẫn có thể phá tương thích. Hiện mọi thứ chạy trên máy: build, kiểm tra
+> và xem docs. Publish lên server chưa làm, xem [Roadmap](#roadmap).
 
 ![Trang docs do docs serve hiển thị](docs/images/serve.png)
 
@@ -47,7 +47,7 @@ chương thành docs của từng sản phẩm.
 
 ## Cài đặt
 
-Trang [Releases](https://github.com/Orbytedev/docs/releases) hiện chỉ có bản thử.
+Binary có ở trang [Releases](https://github.com/Orbytedev/docs/releases).
 
 ### Từ bản release
 
@@ -56,7 +56,7 @@ Có file nén cho `aarch64-apple-darwin`, `x86_64-apple-darwin`, `aarch64-unknow
 version và target của máy rồi chạy:
 
 ```sh
-VERSION=0.1.0-rc.4
+VERSION=0.1.0
 TARGET=x86_64-unknown-linux-musl
 FILE=docbinder-cli-$TARGET.tar.xz
 URL=https://github.com/Orbytedev/docs/releases/download/v$VERSION
@@ -211,7 +211,7 @@ Mỗi trang có ba bản: `pages/<id>.json`, `html/<id>.html` và `md/<id>.md`. 
 | Giai đoạn | Nội dung | Trạng thái |
 | --- | --- | --- |
 | [Prototype](https://github.com/Orbytedev/docs/issues/3) | `docs build`, `check`, `serve`; ba loại nguồn; hai docspace mẫu dùng chung một docleaf | Xong |
-| [MVP](https://github.com/Orbytedev/docs/issues/4): release công cụ | Version, changelog, build binary khi có tag | Đã có bản thử, chưa có `v0.1.0` ([#22](https://github.com/Orbytedev/docs/issues/22)) |
+| [MVP](https://github.com/Orbytedev/docs/issues/4): release công cụ | Version, changelog, build binary khi có tag | Đã phát hành `v0.1.0` |
 | MVP: kiểm tra PR | GitHub Action chạy `docs check`, kể cả PR từ fork; link tới docs đã publish | Chưa làm |
 | MVP: publish | API bằng Go, publish, duyệt nâng cấp bằng PR, rollback, website đọc docs đã publish | Chưa làm |
 | Sau MVP | Tìm kiếm, PDF, chuyển docs thật, deploy AWS và CDN, trang quản trị, preview PR, `docs diff`, docs private, ký binary | Chưa lên lịch |
