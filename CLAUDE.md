@@ -88,6 +88,12 @@ reimplement it.
 - Content in `examples/` is made up. Links in `examples/docleafs` must always work; put broken links in
   `examples/broken` and record them in the table in `examples/README.md`.
 
+## Tests and pull requests
+
+- A bug fix PR has a test that fails without the fix and passes with it. The PR description names the test.
+- Fix a failing test. Do not delete, skip or weaken it to get a green run. A flaky test gets a GitHub issue.
+- One PR does one thing. Put unrelated refactoring or cleanup in its own PR.
+
 ## No comments
 
 The default is no comment. To explain something, choose a better name, extract a function, write a test or put

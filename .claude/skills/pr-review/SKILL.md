@@ -402,6 +402,9 @@ In the Docbinder repository, also check what the diff touches:
 | CLI and CI | Unfinished or failed commands exit non-zero; docs checks on fork PRs need no secret |
 | `ui/`, `crates/web/assets` | Committed assets match their source |
 | Behaviour change | Has a line under `Unreleased` in `CHANGELOG.md` |
+| Bug fix | Has a test that would fail without the fix |
+| Tests | None deleted, skipped (`#[ignore]`, `test.skip`) or weakened to pass; a flaky test has an issue |
+| PR scope | One change; unrelated refactoring or cleanup is split out |
 
 On **delta**: prioritize “were prior blockers fixed?” then new blockers in RANGE.
 
