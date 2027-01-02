@@ -56,7 +56,7 @@ Archives exist for `aarch64-apple-darwin`, `x86_64-apple-darwin`, `aarch64-unkno
 version and your target, then:
 
 ```sh
-VERSION=0.1.0-rc.2
+VERSION=0.1.0-rc.4
 TARGET=x86_64-unknown-linux-musl
 FILE=docbinder-cli-$TARGET.tar.xz
 URL=https://github.com/Orbytedev/docs/releases/download/v$VERSION
@@ -69,7 +69,7 @@ shasum -a 256 -c "$FILE.sha256" &&
 ```
 
 `shasum` may warn about one improperly formatted line; the `OK` line is what counts. `~/.local/bin` must be on
-`PATH`. On Windows, download the `.zip`, compare `Get-FileHash` with the `.sha256`
+`PATH`. If `docs --version` shows another version, `which -a docs` lists every copy on `PATH`. On Windows, download the `.zip`, compare `Get-FileHash` with the `.sha256`
 file, extract it and put `docs.exe` in a folder on `PATH`. The binaries are not signed, so a file downloaded
 with a browser can be blocked by macOS or Windows.
 
