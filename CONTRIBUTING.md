@@ -40,6 +40,9 @@ After changing dependencies, also run `cargo deny` and `cargo about`, see [docs/
 ## Conventions
 
 - Write tests first.
+- A bug fix comes with a test that fails without the fix and passes with it. Name the test in the pull request.
+- Fix a failing test; do not delete, skip or weaken it. Open an issue for a flaky test.
+- Keep a pull request to one change. Put unrelated refactoring or cleanup in its own pull request.
 - Do not add comments to code, except the ones listed in [CLAUDE.md](CLAUDE.md#no-comments).
 - Pull request descriptions follow the [template](.github/pull_request_template.md): keep its headings and fill
   in every section. Messages, errors and help of the CLI, names in code and doc comments are in English.
