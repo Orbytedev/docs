@@ -26,8 +26,9 @@ fn coverage_below_a_limit_fails_the_command() {
             .arg(root)
             .arg("--lcov")
             .arg(root.join("lcov.info"))
-            .status()
+            .output()
             .unwrap()
+            .status
     };
     assert!(run(report(1)).success());
     assert!(!run(report(0)).success());
