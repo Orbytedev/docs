@@ -21,8 +21,8 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 cargo test --workspace --locked
 ```
 
-CI also fails when line coverage is too low: 95% of the workspace, 93% of each core part and 80% of the Rust
-lines a pull request adds. To measure it, install [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov):
+CI also fails when line coverage is below these minimums: 95% of the workspace, 93% of each core part and 80%
+of the Rust lines a pull request adds. To measure it, install [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov):
 
 ```sh
 cargo llvm-cov --workspace --locked --lcov --output-path target/lcov.info
