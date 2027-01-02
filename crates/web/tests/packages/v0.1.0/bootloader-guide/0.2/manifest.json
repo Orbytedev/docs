@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "bootloader-guide",
+  "version": "0.2",
+  "title": "Bootloader guide",
+  "owner": "team-bootloader",
+  "primary_docspace": "sensor",
+  "git": {
+    "repository": "https://github.com/orbytedev/docs",
+    "commit": "c20ed0ae66746a36312977833d349c939777d80dcf7a1b54cacac0cb742449b0"
+  },
+  "tools": {
+    "docs": "0.1.0"
+  },
+  "files": {
+    "html/01-overview.html": "a10274d92f75a7c0ccba0ee2cd483b1c0f27c6e1eb161c05c87bdfce66f26053",
+    "html/02-format.html": "819a50b275688b49b7078ebb0c3524991e34d1bc52d600f90faa1fa6a8980f2d",
+    "links.json": "157515226ea6da022b5d1f0c030cdf3c6f414229a7dc4221bd41be0eabe0ac76",
+    "md/01-overview.md": "4b2a1832c5caf9b826c2cf6926558774c3cabf4fd2d36ab4f19bcd1d8f134286",
+    "md/02-format.md": "1a2ed0e9591e411083bd4a04253d72f38dd3c5f6dcf6802975f4a0cd13cdbebf",
+    "nav.json": "934c1d83fc8273295877d5acb603a6a77ea3cde9efd189678d1e680731949bfb",
+    "pages/01-overview.json": "b99a509da987a1dbe22b690c408192a68155dee2575bfc725bae7f2f41ef8319",
+    "pages/02-format.json": "01afb5b25c166a706f95284ce49849b39e21510106b054adf756480240f1e628",
+    "symbols.json": "02c2e35722845d322a58fe07096aba4d3b9e72fc87d3796b2f508a6c443af32c",
+    "xref.json": "c64a029144a864ad0b28da51fff9c67c497207841b5f2b859e4cc45c3c58582f"
+  }
+}

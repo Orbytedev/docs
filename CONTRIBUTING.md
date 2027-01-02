@@ -43,6 +43,16 @@ Do not edit files in `schemas/` by hand. Change the types in `crates/model`, the
 UPDATE_SCHEMAS=1 cargo test -p docbinder-model --test schemas schemas_match
 ```
 
+The adapters compare their output for `examples/docleafs` with `crates/adapters/tests/expected`. After an
+intended change, or a change to the examples, regenerate it with the Doxygen and DITA-OT versions of CI, and
+read the diff:
+
+```sh
+UPDATE_EXPECTED=1 cargo test -p docbinder-adapters --test examples
+```
+
+`crates/web/tests/packages` holds packages built by released versions. Do not edit them.
+
 After changing dependencies, also run `cargo deny` and `cargo about`, see [docs/release.md](docs/release.md).
 
 ## Conventions

@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "sensor-api",
+  "version": "9.1.0",
+  "title": "Sensor API",
+  "owner": "team-sensor",
+  "primary_docspace": "sensor",
+  "git": {
+    "repository": "https://github.com/orbytedev/docs",
+    "commit": "c20ed0ae66746a36312977833d349c939777d80dcf7a1b54cacac0cb742449b0"
+  },
+  "tools": {
+    "docs": "0.1.0",
+    "doxygen": "1.17.0"
+  },
+  "files": {
+    "assets/Doxyfile.tag": "4961af0a9db6a63cbc11a9b1deec3496d8f64d6778d15ee40c7faca063299be1",
+    "html/network.html": "136d82ce87bd1cf35b4b870136f68c003759f9507faf123637ccf22822d917ef",
+    "links.json": "27edd576f35b529aeeeb715adf3ff3d2ac33d2eb059f92b334e3ed294d781a6e",
+    "md/network.md": "af06dec8b38e7ad1ffc2a38cdd46de999cedf3d9ceadb81c246be8016449c225",
+    "nav.json": "af205271e5ea61886b887023098f97d6fc866588db524be08bf104e906141c01",
+    "pages/network.json": "2c091d441e5893abd5d410ae8d85973317cad126a778bbadcf11fa2c3b28684e",
+    "symbols.json": "8aadef634aa77e3f06d3f764210449c4de6cae85ee70f99ca74b1c990cadba7d",
+    "xref.json": "db61a0a7c9952ef7282cf60b5751735cbc797d84d913ac9573349eec514f111d"
+  }
+}

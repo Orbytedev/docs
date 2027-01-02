@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "network-guide",
+  "version": "12.0.0",
+  "title": "Gateway guide",
+  "owner": "team-gateway",
+  "primary_docspace": "gateway",
+  "git": {
+    "repository": "https://github.com/orbytedev/docs",
+    "commit": "c20ed0ae66746a36312977833d349c939777d80dcf7a1b54cacac0cb742449b0"
+  },
+  "tools": {
+    "dita-ot": "4.4.0",
+    "docs": "0.1.0"
+  },
+  "files": {
+    "html/networks.html": "e45e59dbdf6526f314b109d7f2435c1f0e0ba0521b01be955147af44d6c5bd7d",
+    "links.json": "1efff389190065a0e57911f7f9cdc6c5fa86e8feaa9edb1f8970273220bc71d4",
+    "md/networks.md": "2b4456a5a2a94077827d7bb19791deb91b4f549d79f06959fbea3df1be0f8522",
+    "nav.json": "71140618241c61b056e3dcd157ff983b3c715ac2f10e72c09c0f07efb4206cec",
+    "pages/networks.json": "adfdf70f0d5a8f45b8d1c158fd5348283887ef5b7484e245738cf83dca7945bc",
+    "symbols.json": "02c2e35722845d322a58fe07096aba4d3b9e72fc87d3796b2f508a6c443af32c",
+    "xref.json": "487ac4453ea2df4b17e932356e4854f941599edf958f41c7e8225710b70abea7"
+  }
+}

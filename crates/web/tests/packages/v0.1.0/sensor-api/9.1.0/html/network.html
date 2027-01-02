@@ -1,0 +1,43 @@
+<h1 id="network">Network<a class="anchor" href="#network" aria-label="Link to this section">#</a></h1>
+<p>Starts and stops the network.</p>
+<p>Read the <a data-ref="leaf://bootloader-guide/01-overview">bootloader guide</a> first, then the <a data-ref="leaf://bootloader-guide/02-format#header">image header</a>. Gateway networks are in the <a data-ref="space://gateway/network-guide/networks">Gateway docs</a>.</p>
+<h2 id="enumerations">Enumerations<a class="anchor" href="#enumerations" aria-label="Link to this section">#</a></h2>
+<section class="symbol symbol-enum" id="example_status_t">
+<h3>example_status_t<a class="anchor" href="#example_status_t" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-c"><span class="hl-type">enum</span> <span class="hl-type">example_status_t</span></code></pre>
+<p>Result of a network call.</p>
+<p><strong>Values</strong></p>
+<table>
+<thead>
+<tr><th scope="col">Name</th><th scope="col">Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>EXAMPLE_OK</code></td><td>Success.</td></tr>
+<tr><td><code>EXAMPLE_BUSY</code></td><td>The network is already running.</td></tr>
+</tbody>
+</table>
+</section>
+<h2 id="functions">Functions<a class="anchor" href="#functions" aria-label="Link to this section">#</a></h2>
+<section class="symbol symbol-function" id="example_network_start">
+<h3>example_network_start<a class="anchor" href="#example_network_start" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-c">example_status_t <span class="hl-function">example_network_start</span>(<span class="hl-type">int</span> channel)</code></pre>
+<p>Starts the network.</p>
+<p><strong>Parameters</strong></p>
+<table>
+<thead>
+<tr><th scope="col">Name</th><th scope="col">Direction</th><th scope="col">Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>channel</code></td><td>in</td><td>Radio channel, 11 to 26.</td></tr>
+</tbody>
+</table>
+<p><strong>Returns</strong></p>
+<p>EXAMPLE_OK, or EXAMPLE_BUSY if it is running.</p>
+<p><strong>See also</strong></p>
+<p><a data-ref="leaf://sensor-api/network#example_network_stop">example_network_stop</a>, <a data-ref="sym://sensor-api/example_network_stop">stop</a></p>
+</section>
+<section class="symbol symbol-function" id="example_network_stop">
+<h3>example_network_stop<a class="anchor" href="#example_network_stop" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-c"><span class="hl-type">void</span> <span class="hl-function">example_network_stop</span>(<span class="hl-type">void</span>)</code></pre>
+<p>Stops the network started by <a data-ref="leaf://sensor-api/network#example_network_start">example_network_start</a>.</p>
+</section>

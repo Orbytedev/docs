@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "id": "bootloader-guide",
+  "version": "0.2",
+  "pages": [
+    {
+      "id": "01-overview",
+      "title": "Overview",
+      "anchors": [
+        {
+          "id": "overview",
+          "title": "Overview"
+        }
+      ]
+    },
+    {
+      "id": "02-format",
+      "title": "File format",
+      "aliases": [
+        "old-format"
+      ],
+      "anchors": [
+        {
+          "id": "file-format",
+          "title": "File format"
+        },
+        {
+          "id": "header",
+          "title": "Header",
+          "aliases": [
+            "head"
+          ]
+        }
+      ]
+    }
+  ],
+  "symbols": []
+}

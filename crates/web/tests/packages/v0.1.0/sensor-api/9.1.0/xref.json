@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "id": "sensor-api",
+  "version": "9.1.0",
+  "pages": [
+    {
+      "id": "network",
+      "title": "Network",
+      "anchors": [
+        {
+          "id": "network",
+          "title": "Network"
+        },
+        {
+          "id": "enumerations",
+          "title": "Enumerations"
+        },
+        {
+          "id": "example_status_t",
+          "title": "example_status_t"
+        },
+        {
+          "id": "functions",
+          "title": "Functions"
+        },
+        {
+          "id": "example_network_start",
+          "title": "example_network_start"
+        },
+        {
+          "id": "example_network_stop",
+          "title": "example_network_stop"
+        }
+      ]
+    }
+  ],
+  "symbols": [
+    {
+      "name": "example_status_t",
+      "kind": "enum",
+      "page": "network",
+      "anchor": "example_status_t"
+    },
+    {
+      "name": "example_network_start",
+      "kind": "function",
+      "page": "network",
+      "anchor": "example_network_start"
+    },
+    {
+      "name": "example_network_stop",
+      "kind": "function",
+      "page": "network",
+      "anchor": "example_network_stop"
+    }
+  ]
+}

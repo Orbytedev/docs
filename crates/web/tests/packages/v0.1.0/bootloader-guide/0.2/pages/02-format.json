@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "id": "02-format",
+  "title": "File format",
+  "content": [
+    {
+      "type": "heading",
+      "level": 1,
+      "anchor": "file-format",
+      "children": [
+        {
+          "type": "text",
+          "value": "File format"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "children": [
+        {
+          "type": "text",
+          "value": "An upgrade image is a header followed by the application."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "anchor": "header",
+      "children": [
+        {
+          "type": "text",
+          "value": "Header"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "c",
+      "value": "struct example_image_header {\n  uint32_t magic;\n  uint32_t length;\n};"
+    },
+    {
+      "type": "paragraph",
+      "children": [
+        {
+          "type": "text",
+          "value": "Back to the "
+        },
+        {
+          "type": "link",
+          "ref": {
+            "kind": "leaf",
+            "leaf": "bootloader-guide",
+            "page": "01-overview"
+          },
+          "children": [
+            {
+              "type": "text",
+              "value": "overview"
+            }
+          ],
+          "source": {
+            "file": "docs/02-format.md",
+            "line": 14
+          }
+        },
+        {
+          "type": "text",
+          "value": "."
+        }
+      ]
+    }
+  ]
+}

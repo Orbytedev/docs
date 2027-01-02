@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "links": [
+    {
+      "page": "networks",
+      "ref": {
+        "kind": "leaf",
+        "leaf": "bootloader-guide",
+        "page": "01-overview"
+      },
+      "source": {
+        "file": "networks.dita",
+        "line": 7
+      }
+    },
+    {
+      "page": "networks",
+      "ref": {
+        "kind": "leaf",
+        "leaf": "bootloader-guide",
+        "page": "02-format"
+      },
+      "source": {
+        "file": "networks.dita",
+        "line": 7
+      }
+    },
+    {
+      "page": "networks",
+      "ref": {
+        "kind": "space",
+        "space": "sensor",
+        "leaf": "sensor-api"
+      },
+      "source": {
+        "file": "networks.dita",
+        "line": 8
+      }
+    }
+  ]
+}
