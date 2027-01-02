@@ -23,10 +23,10 @@ cargo run --locked -p docbinder-release -- check    # version and CHANGELOG.md a
 UPDATE_SCHEMAS=1 cargo test -p docbinder-model --test schemas schemas_match   # regenerate schemas/
 ```
 
-CI runs `fmt --check`, `no-comments`, `clippy`, `doc`, `test`, the coverage limits and `cargo deny`. The limits are line coverage of 95% for the workspace, 93% for each core
-part and 80% for the Rust lines a PR adds; do not lower one to get a green run. Run `fmt --check`,
-`no-comments`, `clippy`, `doc` and `test` before pushing; after changing dependencies, also run `cargo deny`
-and `cargo about` (after `cargo fetch --locked`).
+CI runs `fmt --check`, `no-comments`, `clippy`, `doc`, `test`, the coverage limits and `cargo deny`. The
+limits are line coverage of 95% for the workspace, 93% for each core part and 80% for the Rust lines a PR
+adds; do not lower one to get a green run. Run `fmt --check`, `no-comments`, `clippy`, `doc` and `test` before
+pushing; after changing dependencies, also run `cargo deny` and `cargo about` (after `cargo fetch --locked`).
 
 For the test step, `cargo test --workspace --locked` is enough locally. Testing with the network cut off is a
 separate CI step; `CONTRIBUTING.md` shows how to run it the way CI does.
