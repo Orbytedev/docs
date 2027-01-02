@@ -215,7 +215,7 @@ The full design is in [docs/design.md](docs/design.md) (Vietnamese). Work items 
 | `ui` | TypeScript for tabs and menu, see [ui/README.md](ui/README.md) |
 | `services/api` | Go API and worker, not started |
 | `examples` | Sample docspaces and planted broken links |
-| `tools` | `no-comments`, release tooling and `offline.sh` |
+| `tools` | `no-comments`, release and coverage tooling, CI scripts |
 
 Tests need Doxygen and DITA-OT on `PATH`:
 

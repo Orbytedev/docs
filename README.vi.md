@@ -237,6 +237,8 @@ Thiết kế đầy đủ ở [docs/design.md](docs/design.md). Việc cụ th�
 | `examples` | Hai docspace mẫu có chung một docleaf, và các link hỏng cài sẵn | Có |
 | `tools/no-comments` | Báo lỗi khi code có comment ngoài các ngoại lệ trong `CLAUDE.md` | Có |
 | `tools/release` | Chuẩn bị và kiểm tra bản release, xem [docs/release.md](docs/release.md) | Có |
+| `tools/coverage` | Báo lỗi khi coverage dưới ngưỡng | Có |
+| `tools/install-doc-tools.sh` | Cài Doxygen và DITA-OT trong CI | Có |
 | `tools/offline.sh` | Chạy một lệnh khi đã chặn mạng (Linux) | Có |
 
 ### Build và test

@@ -405,6 +405,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "docbinder-coverage"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "tempfile",
+]
+
+[[package]]
 name = "docbinder-link"
 version = "0.1.0"
 dependencies = [
